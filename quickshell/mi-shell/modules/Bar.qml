@@ -1,0 +1,286 @@
+// Bar — barra superior. Todo centrado en vertical sobre la misma línea.
+//  izquierda: escritorios + ventana activa
+//  centro:    hora y fecha
+//  derecha:   música (vinilo + espectro) │ salida de audio │ CPU · GPU · RAM │ pestaña de control
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs
+import qs.components
+import qs.services
+
+PanelWindow {
+    id: bar
+    WlrLayershell.namespace: "mi-shell-bar"
+    anchors { top: true; left: true; right: true }
+    implicitHeight: Theme.barHeight
+    color: "transparent"
+
+    readonly property int itemH: 20          // alto común de los elementos de la barra
+
+    SystemClock { id: clock; precision: SystemClock.Seconds }
+
+    // fondo + borde inferior con tramo rojo
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.glass
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Theme.borderWidth
+            color: Theme.border
+            Rectangle { width: 48; height: parent.height; color: Theme.accent }
+        }
+    }
+
+    // ─────────────── IZQUIERDA ───────────────
+    RowLayout {
+        anchors { left: parent.left; leftMargin: Theme.pad; verticalCenter: parent.verticalCenter }
+        spacing: 4
+
+        Repeater {
+            model: Math.max(5, ...Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id))
+            delegate: Rectangle {
+                id: wsBtn
+                required property int index
+                readonly property int wsId: index + 1
+                readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
+                readonly property bool focused: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
+                readonly property int count: ws ? ws.toplevels.values.length : 0
+                visible: wsId <= 5 || count > 0
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 26
+                implicitHeight: bar.itemH
+                color: focused ? Theme.accent : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")
+                border.width: Theme.borderWidth
+                border.color: focused ? Theme.accent : (count > 0 ? Theme.textDim : Theme.border)
+
+                Label {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -1
+                    text: ("0" + wsBtn.wsId).slice(-2)
+                    font.pixelSize: Theme.fontSmall
+                    color: wsBtn.focused || wsBtn.count > 0 ? Theme.text : Theme.textDim
+                }
+                Row {            // un punto por ventana (máx. 4)
+                    anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
+                    spacing: 2
+                    Repeater {
+                        model: Math.min(wsBtn.count, 4)
+                        Rectangle { width: 2; height: 2; color: Theme.text }
+                    }
+                }
+                MouseArea {
+                    id: wsArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsBtn.wsId + " })")
+                }
+            }
+        }
+        Label {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.leftMargin: 8
+            Layout.maximumWidth: 340
+            text: Hyprland.activeToplevel ? "› " + Hyprland.activeToplevel.title : ""
+            color: Theme.textDim
+            font.pixelSize: Theme.fontSmall
+        }
+    }
+
+    // ─────────────── CENTRO: hora y fecha (clic = calendario) ───────────────
+    Rectangle {
+        anchors.centerIn: parent
+        width: clockRow.implicitWidth + 16
+        height: bar.itemH + 4
+        color: Ui.calendar ? Theme.surfaceHi : (clockArea.containsMouse ? Theme.surface : "transparent")
+        border.width: Ui.calendar ? Theme.borderWidth : 0
+        border.color: Theme.accent
+        MouseArea {
+            id: clockArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.toggle("calendar")
+        }
+    }
+    RowLayout {
+        id: clockRow
+        anchors.centerIn: parent
+        spacing: 10
+        Label {
+            Layout.alignment: Qt.AlignVCenter
+            text: Qt.formatDateTime(clock.date, "ddd dd MMM").toUpperCase()
+            color: Theme.textDim
+            font.pixelSize: Theme.fontSmall
+        }
+        Label {
+            Layout.alignment: Qt.AlignVCenter
+            text: Qt.formatDateTime(clock.date, "HH:mm")
+            font.family: Theme.fontDot
+            font.pixelSize: 20
+            font.weight: Font.Black
+        }
+        Label {
+            Layout.alignment: Qt.AlignVCenter
+            text: Qt.formatDateTime(clock.date, "ss")
+            color: clock.date.getSeconds() % 2 ? Theme.accent : Theme.textDim
+            font.pixelSize: Theme.fontSmall
+        }
+    }
+
+    // ─────────────── DERECHA ───────────────
+    RowLayout {
+        anchors { right: parent.right; rightMargin: Theme.pad; verticalCenter: parent.verticalCenter }
+        spacing: 12
+
+        // música: espectro · vinilo · canción.  Clic = panel de música, rueda = siguiente / anterior
+        Item {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: musicRow.implicitWidth
+            implicitHeight: bar.itemH
+            RowLayout {
+                id: musicRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Row {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredHeight: 14
+                    spacing: 2
+                    visible: Media.playing && Media.bars.length > 0
+                    Repeater {
+                        model: Media.bars
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 2
+                            height: Math.max(1, 14 * modelData)
+                            color: index % 4 === 0 ? Theme.accent : Theme.text
+                        }
+                    }
+                }
+                Vinyl {
+                    Layout.alignment: Qt.AlignVCenter
+                    size: 18
+                    art: Media.art
+                    spinning: Media.playing
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.maximumWidth: 240
+                    text: Media.player ? ((Media.playing ? "" : "❚❚ ") + (Media.artist ? Media.artist + " — " : "") + Media.title)
+                                       : "MUSIC"
+                    color: Media.playing ? Theme.text : Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Ui.toggle("music")
+                onWheel: w => { if (!Media.player) return; if (w.angleDelta.y < 0) Media.player.next(); else Media.player.previous(); }
+            }
+        }
+
+        Sep {}
+
+        // salida de audio.  Rueda = volumen, clic = silenciar
+        Item {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: audioRow.implicitWidth
+            implicitHeight: bar.itemH
+            RowLayout {
+                id: audioRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: Audio.muted ? "󰝟" : (Audio.bluetooth ? "󰂯" : "󰕾")
+                    color: Audio.bluetooth ? Theme.accent : Theme.text
+                    font.pixelSize: 13
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.maximumWidth: 140
+                    text: Audio.name.toUpperCase()
+                    color: Audio.muted ? Theme.textDim : Theme.text
+                    font.pixelSize: Theme.fontSmall
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: Math.round(Audio.volume * 100) + "%"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Audio.toggleMute()
+                onWheel: w => Audio.setVolume(Math.max(0, Math.min(1, Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))))
+            }
+        }
+
+        Sep {}
+
+        // sensores: ■ CPU 45° 12% OK
+        Repeater {
+            model: [
+                { name: "CPU", main: SysMon.cpuTemp + "°", sub: SysMon.cpuUse + "%", lvl: SysMon.cpuLevel },
+                { name: "GPU", main: SysMon.gpuTemp + "°", sub: SysMon.gpuUse + "%", lvl: SysMon.gpuLevel },
+                { name: "RAM", main: (SysMon.ramUsedMb / 1024).toFixed(1) + "G", sub: SysMon.ramUse + "%", lvl: SysMon.ramLevel }
+            ]
+            RowLayout {
+                required property var modelData
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 5
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 6
+                    implicitHeight: 6
+                    color: SysMon.color(modelData.lvl)
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: modelData.name
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: modelData.main
+                    font.pixelSize: Theme.fontSmall
+                }
+                Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: modelData.sub + " " + SysMon.word(modelData.lvl)
+                    color: modelData.lvl === 0 ? Theme.textDim : SysMon.color(modelData.lvl)
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+        }
+
+        Sep {}
+
+        // pestaña del centro de control
+        Rectangle {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 26
+            implicitHeight: bar.itemH
+            color: Ui.control ? Theme.accent : (tabArea.containsMouse ? Theme.surfaceHi : "transparent")
+            border.width: Theme.borderWidth
+            border.color: Ui.control ? Theme.accent : Theme.border
+            Label { anchors.centerIn: parent; text: Ui.control ? "▴" : "▾"; font.pixelSize: Theme.fontSmall }
+            MouseArea {
+                id: tabArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Ui.toggle("control")
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+//@ pragma IconTheme YAMIS-Nothing
+//@ pragma Env QS_NO_RELOAD_POPUP=1
+
+// shell.qml — punto de entrada de mi-shell.  Arranca con: qs -c mi-shell
+//
+//   Theme.qml / Config.qml   apariencia y ajustes (edita estos dos)
+//   modules/                 piezas de la pantalla (barra, dock, paneles…)
+//   services/                datos (música, audio, sensores, chat…)
+//   components/              bloques reutilizables (botones, textos, iconos)
+//
+// Atajos (ver ~/Projects/dotfiles/hypr/hyprland.lua):
+//   Super+A chat IA · Super+N notas/portapapeles · Super+Tab agentes/ventanas
+//   Super+R lanzador · Super+Escape centro de control
+import QtQuick
+import Quickshell
+import qs.modules
+
+ShellRoot {
+    Wallpaper {}    // Super+W: normal ⇄ puntos
+    Bar {}
+    Dock {}
+    ChatPanel {}
+    NotesPanel {}
+    ControlCenter {}
+    Overview {}
+    Launcher {}
+    CalendarPanel {}
+    MusicPanel {}
+    NowPlaying {}
+    Notifications {}
+    Ipc {}
+}

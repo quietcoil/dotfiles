@@ -1,0 +1,196 @@
+-- ════════════════════════════════════════════════════════════════════════
+--  Hyprland — configuración para mi-shell  (Hyprland 0.55+, configuración en Lua)
+--  Enlazado en ~/.config/hypr/hyprland.lua  (ver scripts/usar-shell.sh)
+--  Comprobar sin aplicar:  Hyprland --verify-config -c ~/Projects/dotfiles/hypr/hyprland.lua
+-- ════════════════════════════════════════════════════════════════════════
+
+local qs       = "qs -c mi-shell"
+local ui       = qs .. " ipc call ui "          -- paneles del shell
+local terminal = "kitty"
+local files    = "dolphin"
+local browser  = "helium"
+
+-- ── pantalla ──────────────────────────────────────────────────────────────
+hl.monitor({ output = "", mode = "1920x1080@60", position = "auto", scale = 1 })
+
+-- ── entorno (NVIDIA + temas) ──────────────────────────────────────────────
+hl.env("XCURSOR_THEME",   "Simp1e-Adw-Dark")
+hl.env("XCURSOR_SIZE",    "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
+hl.env("QT_QPA_PLATFORMTHEME", "kde")           -- apps Qt (Dolphin, Kate…) con el estilo de KDE: colores EVA Nothing, Klassy cuadrado, Inter
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+hl.env("SSH_AUTH_SOCK", os.getenv("XDG_RUNTIME_DIR") .. "/ssh-agent.socket")   -- agente SSH (systemctl --user ssh-agent.socket)
+hl.config({ cursor = { no_hardware_cursors = 1 } })   -- NVIDIA: evita el cursor invisible
+
+-- ── arranque ──────────────────────────────────────────────────────────────
+hl.on("hyprland.start", function()
+    hl.exec_cmd(qs)                                                  -- barra, dock, paneles, notificaciones
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")            -- ventanas de contraseña (polkit)
+    hl.exec_cmd("wl-clip-persist --clipboard regular")               -- lo copiado sobrevive al cerrar la app
+    hl.exec_cmd("wl-paste --type text  --watch cliphist store")      -- historial del portapapeles
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("hyprctl setcursor Simp1e-Adw-Dark 24")
+    -- apps GTK con el tema MiShell (scripts/tema-gtk.sh); KDE puede cambiarlo al iniciar su sesión
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme MiShell")
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme YAMIS-Nothing")
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
+end)
+
+-- ── aspecto: cuadrado, bordes finos, transparencia suave ──────────────────
+hl.config({
+    general = {
+        gaps_in     = 4,
+        gaps_out    = 8,
+        border_size = 1,
+        col = {
+            active_border   = "rgba(d71921ff)",     -- rojo EVA/Nothing: la ventana activa
+            inactive_border = "rgba(2a2a2aff)",
+        },
+        resize_on_border = true,
+        allow_tearing    = false,
+        layout           = "dwindle",
+    },
+    decoration = {
+        rounding         = 0,                       -- ventanas cuadradas
+        active_opacity   = 0.97,
+        inactive_opacity = 0.90,
+        fullscreen_opacity = 1.0,
+        dim_inactive     = false,
+        shadow = { enabled = false },
+        blur = {
+            enabled = true,
+            size    = 6,
+            passes  = 2,
+            noise   = 0.02,
+            vibrancy = 0.1,
+        },
+    },
+    dwindle = { preserve_split = true },
+    master  = { new_status = "master", mfact = 0.55 },
+    animations = { enabled = true },
+    input = {
+        kb_layout    = "es",
+        follow_mouse = 1,
+        numlock_by_default = true,
+        sensitivity  = 0,
+    },
+    misc = {
+        force_default_wallpaper  = 0,
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+        background_color         = "rgb(000000)",
+        focus_on_activate        = true,
+        middle_click_paste       = false,
+    },
+    ecosystem = { no_update_news = true, no_donation_nag = true },
+})
+
+-- ── animaciones: suaves, sin rebotes (~250 ms) ────────────────────────────
+hl.curve("salida",  { type = "bezier", points = { {0.16, 1},  {0.3, 1}  } })   -- desacelera al llegar
+hl.curve("entrada", { type = "bezier", points = { {0.7, 0},   {0.84, 0} } })   -- acelera al irse
+hl.curve("lineal",  { type = "bezier", points = { {0, 0},     {1, 1}    } })
+
+hl.animation({ leaf = "global",      enabled = true, speed = 4,   bezier = "salida" })
+hl.animation({ leaf = "windowsIn",   enabled = true, speed = 3,   bezier = "salida",  style = "popin 92%" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 2,   bezier = "entrada", style = "popin 92%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 3,   bezier = "salida" })
+hl.animation({ leaf = "border",      enabled = true, speed = 3,   bezier = "lineal" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 3,   bezier = "salida" })
+hl.animation({ leaf = "layers",      enabled = true, speed = 3,   bezier = "salida",  style = "fade" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "salida",  style = "slide" })
+
+-- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
+hl.layer_rule({
+    name = "mi-shell-blur",
+    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab)$" },
+    blur = true,
+    ignore_alpha = 0.3,
+})
+hl.layer_rule({     -- los paneles ya se dibujan solos: sin animación de Hyprland encima
+    name = "mi-shell-no-anim",
+    match = { namespace = "^mi-shell-(wallpaper|overview|dock)$" },
+    no_anim = true,
+})
+
+-- ── reglas de ventanas ────────────────────────────────────────────────────
+hl.window_rule({
+    name  = "flotantes",
+    match = { class = "^(org.pulseaudio.pavucontrol|io.missioncenter.MissionCenter|nm-connection-editor|org.kde.kcalc)$" },
+    float = true,
+})
+hl.window_rule({    -- Steam y los juegos: escritorio 4, como en KDE
+    name  = "steam-juegos",
+    match = { class = "^(steam|steam_app_.*)$" },
+    workspace = "4 silent",
+})
+hl.window_rule({    -- juegos a pantalla completa sin transparencia
+    name  = "juegos-opacos",
+    match = { class = "^steam_app_.*$" },
+    opaque = true,
+})
+
+-- ════════════════════════════════════════════════════════════════════════
+--  ATAJOS   (SUPER = tecla Windows)
+-- ════════════════════════════════════════════════════════════════════════
+local M = "SUPER"
+
+-- apps
+hl.bind(M .. " + Return", hl.dsp.exec_cmd(terminal))
+hl.bind(M .. " + Q",      hl.dsp.exec_cmd(terminal))
+hl.bind(M .. " + E",      hl.dsp.exec_cmd(files))
+hl.bind(M .. " + B",      hl.dsp.exec_cmd(browser))
+
+-- shell (mi-shell)
+hl.bind(M .. " + R",      hl.dsp.exec_cmd(ui .. "launcher"))
+hl.bind(M .. " + A",      hl.dsp.exec_cmd(ui .. "chat"))
+hl.bind(M .. " + N",      hl.dsp.exec_cmd(ui .. "notes"))
+hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))
+hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
+hl.bind(M .. " + L",      hl.dsp.exec_cmd("hyprlock"))
+hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
+
+-- ventanas
+hl.bind(M .. " + C",         hl.dsp.window.close())
+hl.bind(M .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(M .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind(M .. " + M",         hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
+hl.bind(M .. " + J",         hl.dsp.layout("togglesplit"))
+hl.bind(M .. " + P",         hl.dsp.window.pseudo())
+
+-- agentes: agrupar ventanas en pestañas (varias terminales en el mismo hueco)
+hl.bind(M .. " + G",         hl.dsp.group.toggle())
+hl.bind(M .. " + comma",     hl.dsp.group.prev())
+hl.bind(M .. " + period",    hl.dsp.group.next())
+
+-- mover el foco / la ventana con las flechas
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(M .. " + " .. d,           hl.dsp.focus({ direction = d }))
+    hl.bind(M .. " + SHIFT + " .. d,   hl.dsp.window.move({ direction = d }))
+end
+
+-- escritorios 1-9 (SHIFT = llevar la ventana)
+for i = 1, 9 do
+    hl.bind(M .. " + " .. i,           hl.dsp.focus({ workspace = i }))
+    hl.bind(M .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+end
+hl.bind(M .. " + S",         hl.dsp.workspace.toggle_special("scratch"))           -- escritorio "bolsillo"
+hl.bind(M .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
+hl.bind(M .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(M .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+
+-- ratón: SUPER + arrastrar = mover, SUPER + botón derecho = redimensionar
+hl.bind(M .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(M .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- teclas multimedia
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPause",       hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("playerctl previous"),   { locked = true })

@@ -1,0 +1,43 @@
+// Config.qml — ajustes personales.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+Singleton {
+    readonly property string home: Quickshell.env("HOME")
+
+    // fondo de pantalla
+    // fondo: dos versiones; Super+W cambia entre ellas "imprimiéndolas" (modules/Wallpaper.qml)
+    //   alternativa ASCII:  wallpapers/tools/ascii_wallpaper.py
+    //   orden de dibujo:    wallpapers/tools/print_order.py  (la rejilla que imprime ascii_wallpaper.py)
+    readonly property string wallpaper:      home + "/.local/share/wallpapers/EVA-01.jpg"
+    readonly property string wallpaperAlt:   home + "/.local/share/wallpapers/EVA-01-ascii.png"
+    readonly property string wallpaperAltOrder: "order-ascii.png"     // en assets/wallpaper/
+    readonly property int wallpaperDrawMs: 4000       // duración de la "impresión" (contorno + relleno)
+
+    // dock: apps fijas (id del .desktop + texto para reconocer su ventana por appId).
+    // Las apps abiertas que no estén aquí aparecen también, a la derecha de la línea.
+    // Iconos: tema YAMIS-Nothing (scripts/tema-iconos.sh); los que no estén, en blanco y negro.
+    readonly property var dockApps: [
+        { id: "org.kde.dolphin", match: "dolphin" },
+        { id: "helium",          match: "helium" },
+        { id: "steam",           match: "steam" }
+    ]
+
+    // notas rápidas (texto plano / markdown)
+    readonly property string notesFile: home + "/Documents/notas.md"
+
+    // chat IA
+    readonly property string claudeSystemPrompt: "You are a quick assistant living in the desktop bar, used for fast lookups. Be brief and direct. Search the web when the answer may be recent or you are not sure; otherwise answer directly. Cite sources as short links. Reply in the language the user writes in. Use markdown only when it helps."
+    readonly property string localModel: "qwen2.5:7b"                  // modelo de Ollama (general, buen español)
+    readonly property string localUrl: "http://127.0.0.1:11434/api/chat"
+
+    // música: la app que se abre desde el panel (y la que manda en la barra)
+    readonly property string musicApp: "spotify-launcher"
+
+    // umbrales: temperatura (°C) y RAM (%) -> [alto, crítico]
+    readonly property var ramUse: [75, 90]
+    readonly property var cpuTemp: [70, 85]
+    readonly property var gpuTemp: [75, 87]
+}

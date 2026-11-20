@@ -1,0 +1,189 @@
+// ControlCenter — se despliega desde la pestaña ▾ de la barra (o Super+Escape).
+// Audio, Bluetooth, red, accesos al sistema y apagado.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Bluetooth
+import Quickshell.Networking
+import qs
+import qs.components
+import qs.services
+
+PanelWindow {
+    id: win
+    WlrLayershell.namespace: "mi-shell-control"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: Ui.control ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; right: true }
+    margins { top: Theme.barHeight; right: 8 }
+    implicitWidth: 380
+    implicitHeight: content.implicitHeight + 2 * Theme.pad
+    color: "transparent"
+    visible: Ui.control
+
+    // clic fuera = cerrar
+    HyprlandFocusGrab {
+        active: Ui.control
+        windows: [win]
+        onCleared: Ui.control = false
+    }
+
+    readonly property var adapter: Bluetooth.defaultAdapter
+    property string confirm: ""        // acción de apagado pendiente de confirmar
+
+    Box {
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: Ui.control = false
+
+        ColumnLayout {
+            id: content
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.pad }
+            spacing: Theme.gap
+
+            Label {
+                text: "CONTROL"
+                font.family: Theme.fontDot
+                font.pixelSize: 22
+                font.weight: Font.Black
+            }
+
+            // ── AUDIO ──
+            Section { Layout.fillWidth: true; title: "sound" }
+            RowLayout {
+                Layout.fillWidth: true
+                Btn { text: Audio.muted ? "󰝟" : "󰕾"; fontSize: 14; active: Audio.muted; onClicked: Audio.toggleMute() }
+                Slider {
+                    Layout.fillWidth: true
+                    value: Audio.volume
+                    onMoved: v => Audio.setVolume(v)
+                }
+                Label { text: Math.round(Audio.volume * 100) + "%"; Layout.preferredWidth: 36 }
+            }
+            Repeater {
+                model: Audio.sinks
+                delegate: Btn {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: (modelData.name.startsWith("bluez") ? "󰂯  " : "󰕾  ") + Audio.shortName(modelData)
+                    active: Audio.sink === modelData
+                    onClicked: Audio.use(modelData)
+                }
+            }
+
+            // ── BLUETOOTH ──
+            RowLayout {
+                Layout.fillWidth: true
+                Section { Layout.fillWidth: true; title: "bluetooth" }
+                Btn {
+                    visible: win.adapter !== null
+                    text: win.adapter && win.adapter.discovering ? "SCANNING…" : "SCAN"
+                    active: win.adapter !== null && win.adapter.discovering
+                    onClicked: win.adapter.discovering = !win.adapter.discovering
+                }
+                Btn {
+                    text: win.adapter && win.adapter.enabled ? "ON" : "OFF"
+                    active: win.adapter !== null && win.adapter.enabled
+                    onClicked: if (win.adapter) win.adapter.enabled = !win.adapter.enabled
+                }
+            }
+            Label {
+                visible: win.adapter === null
+                text: "No Bluetooth adapter"
+                color: Theme.textDim
+                font.pixelSize: Theme.fontSmall
+            }
+            Repeater {
+                // emparejados primero; durante la búsqueda, también los nuevos con nombre
+                model: win.adapter && win.adapter.enabled
+                       ? Bluetooth.devices.values.filter(d => d.paired || (win.adapter.discovering && d.name))
+                                                 .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired))
+                       : []
+                delegate: RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Rectangle { implicitWidth: 6; implicitHeight: 6; color: modelData.connected ? Theme.ok : Theme.border }
+                    Label {
+                        Layout.fillWidth: true
+                        text: modelData.name + (modelData.batteryAvailable ? "  " + Math.round(modelData.battery * 100) + "%" : "")
+                        color: modelData.connected ? Theme.text : Theme.textDim
+                        font.pixelSize: Theme.fontSmall
+                    }
+                    Btn {
+                        text: modelData.pairing ? "…" : (modelData.connected ? "DISCONNECT" : (modelData.paired ? "CONNECT" : "PAIR"))
+                        onClicked: {
+                            if (modelData.connected) modelData.disconnect();
+                            else if (modelData.paired) modelData.connect();
+                            else { modelData.trusted = true; modelData.pair(); }
+                        }
+                    }
+                }
+            }
+
+            // ── RED ──
+            Section { Layout.fillWidth: true; title: "network" }
+            Repeater {
+                model: Networking.devices.values
+                delegate: RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Rectangle { implicitWidth: 6; implicitHeight: 6; color: modelData.connected ? Theme.ok : Theme.border }
+                    Label {
+                        Layout.fillWidth: true
+                        text: modelData.name + (modelData.address ? "  " + modelData.address : "")
+                        font.pixelSize: Theme.fontSmall
+                        color: modelData.connected ? Theme.text : Theme.textDim
+                    }
+                    Label {
+                        text: modelData.connected ? "CONNECTED" : "—"
+                        color: modelData.connected ? Theme.ok : Theme.textDim
+                        font.pixelSize: Theme.fontSmall
+                    }
+                }
+            }
+
+            // ── SISTEMA ──
+            Section { Layout.fillWidth: true; title: "system" }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: 6
+                rowSpacing: 6
+                Btn { Layout.fillWidth: true; text: "SETTINGS";   onClicked: { Ui.control = false; Quickshell.execDetached(["systemsettings"]); } }
+                Btn { Layout.fillWidth: true; text: "AUDIO";     onClicked: { Ui.control = false; Quickshell.execDetached(["pavucontrol"]); } }
+                Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["missioncenter"]); } }
+                Btn { Layout.fillWidth: true; text: "LOCK";  onClicked: { Ui.control = false; Quickshell.execDetached(["hyprlock"]); } }
+                Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: Ui.toggle("notes") }
+                Btn { Layout.fillWidth: true; text: "AI";        onClicked: Ui.toggle("chat") }
+            }
+            // apagado con confirmación: primer clic arma, segundo ejecuta
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: [
+                        { key: "logout",   label: "LOG OUT" },
+                        { key: "reboot",   label: "REBOOT" },
+                        { key: "poweroff", label: "SHUT DOWN" }
+                    ]
+                    delegate: Btn {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        text: win.confirm === modelData.key ? "SURE?" : modelData.label
+                        danger: true
+                        active: win.confirm === modelData.key
+                        onClicked: {
+                            if (win.confirm !== modelData.key) { win.confirm = modelData.key; disarm.restart(); return; }
+                            if (modelData.key === "logout") Hyprland.dispatch("hl.dsp.exit()");
+                            else Quickshell.execDetached(["systemctl", modelData.key]);
+                        }
+                    }
+                }
+            }
+            Timer { id: disarm; interval: 3000; onTriggered: win.confirm = "" }
+        }
+    }
+}

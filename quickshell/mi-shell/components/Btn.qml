@@ -1,0 +1,35 @@
+// Btn — botón cuadrado tipo [ TEXTO ]. Borde fino; se ilumina al pasar el ratón.
+import QtQuick
+import qs
+
+Rectangle {
+    id: root
+    property string text: ""
+    property bool active: false          // resaltado en rojo
+    property bool danger: false          // texto rojo
+    property int fontSize: Theme.fontSmall
+    signal clicked()
+
+    implicitWidth: lbl.implicitWidth + 16
+    implicitHeight: 24
+    color: active ? Theme.accent : (area.containsMouse ? Theme.surfaceHi : "transparent")
+    border.width: Theme.borderWidth
+    border.color: active ? Theme.accent : (area.containsMouse ? Theme.textDim : Theme.border)
+
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+    Label {
+        id: lbl
+        anchors.centerIn: parent
+        text: root.text
+        font.pixelSize: root.fontSize
+        color: root.active ? Theme.text : (root.danger ? Theme.accent : Theme.text)
+    }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+}
