@@ -48,13 +48,32 @@ PanelWindow {
                 readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
                 readonly property bool focused: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
                 readonly property int count: ws ? ws.toplevels.values.length : 0
-                visible: wsId <= 5 || count > 0
+                readonly property string agent: Agents.kind(wsId)       // "waiting" | "done" | ""
+                visible: wsId <= 5 || count > 0 || agent !== ""
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: 26
                 implicitHeight: bar.itemH
                 color: focused ? Theme.accent : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")
-                border.width: Theme.borderWidth
-                border.color: focused ? Theme.accent : (count > 0 ? Theme.textDim : Theme.border)
+                border.color: focused ? Theme.accent
+                            : agent === "waiting" ? Theme.accent
+                            : agent === "done" ? Theme.ok
+                            : (count > 0 ? Theme.textDim : Theme.border)
+                border.width: agent !== "" && !focused ? 2 : Theme.borderWidth
+
+                // agente esperándote: el borde rojo parpadea; terminado: esquina verde
+                SequentialAnimation on opacity {
+                    running: wsBtn.agent === "waiting" && !wsBtn.focused
+                    loops: Animation.Infinite
+                    onRunningChanged: if (!running) wsBtn.opacity = 1
+                    NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1.0;  duration: 600; easing.type: Easing.InOutSine }
+                }
+                Rectangle {
+                    visible: wsBtn.agent === "done" && !wsBtn.focused
+                    anchors { top: parent.top; right: parent.right }
+                    width: 5; height: 5
+                    color: Theme.ok
+                }
 
                 Label {
                     anchors.centerIn: parent

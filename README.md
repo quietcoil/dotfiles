@@ -5,8 +5,11 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Ruta | Qué es |
 |---|---|
 | `quickshell/mi-shell/` | el shell (enlazado en `~/.config/quickshell/mi-shell`) |
-| `hypr/hyprland.lua` | config de Hyprland para mi-shell |
-| `scripts/usar-shell.sh` | cambiar entre mi-shell y Frameshell |
+| `hypr/hyprland.lua` | config de Hyprland (enlazada en `~/.config/hypr/hyprland.lua`) |
+| `hypr/hypridle.conf` | bloqueo y apagado de pantalla por inactividad |
+| `kitty/kitty.conf` | terminal con la paleta EVA Nothing |
+| `gtk/MiShell/` | tema GTK (lo instala `scripts/tema-gtk.sh`) |
+| `claude/settings.json` | hooks de Claude Code: avisos de agentes (`scripts/claude-aviso.sh`) |
 | `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 
@@ -21,7 +24,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+N | notas + portapapeles |
 | Super+Tab | vista de agentes (todas las ventanas en directo) |
 | Super+Escape | centro de control |
-| Super+L | bloquear |
+| Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
 | Super+C · V · F · M | cerrar · flotante · pantalla completa · maximizar |
 | Super+G · , · . | agrupar en pestañas · pestaña anterior · siguiente |

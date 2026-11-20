@@ -28,5 +28,6 @@ ShellRoot {
     MusicPanel {}
     NowPlaying {}
     Notifications {}
+    Lock {}
     Ipc {}
 }

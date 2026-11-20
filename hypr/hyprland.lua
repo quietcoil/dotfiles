@@ -30,6 +30,7 @@ hl.config({ cursor = { no_hardware_cursors = 1 } })   -- NVIDIA: evita el cursor
 hl.on("hyprland.start", function()
     hl.exec_cmd(qs)                                                  -- barra, dock, paneles, notificaciones
     hl.exec_cmd("systemctl --user start hyprpolkitagent")            -- ventanas de contraseña (polkit)
+    hl.exec_cmd("hypridle")                                          -- bloquear / apagar pantalla por inactividad (hypridle.conf)
     hl.exec_cmd("wl-clip-persist --clipboard regular")               -- lo copiado sobrevive al cerrar la app
     hl.exec_cmd("wl-paste --type text  --watch cliphist store")      -- historial del portapapeles
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
@@ -85,6 +86,7 @@ hl.config({
         background_color         = "rgb(000000)",
         focus_on_activate        = true,
         middle_click_paste       = false,
+        allow_session_lock_restore = true,          -- si el shell se cae con la pantalla bloqueada, se puede relanzar
     },
     ecosystem = { no_update_news = true, no_donation_nag = true },
 })
@@ -150,7 +152,7 @@ hl.bind(M .. " + A",      hl.dsp.exec_cmd(ui .. "chat"))
 hl.bind(M .. " + N",      hl.dsp.exec_cmd(ui .. "notes"))
 hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))
 hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
-hl.bind(M .. " + L",      hl.dsp.exec_cmd("hyprlock"))
+hl.bind(M .. " + L",      hl.dsp.exec_cmd(ui .. "lock"))                          -- pantalla de bloqueo propia
 hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
 
 -- ventanas

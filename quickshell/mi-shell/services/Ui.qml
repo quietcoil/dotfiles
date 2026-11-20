@@ -13,6 +13,7 @@ Singleton {
     property bool launcher: false
     property bool music: false
     property bool calendar: false
+    property bool locked: false       // pantalla de bloqueo (modules/Lock.qml)
 
     function closeAll() {
         chat = false; notes = false; control = false; overview = false; launcher = false; music = false; calendar = false;

@@ -154,8 +154,8 @@ PanelWindow {
                 rowSpacing: 6
                 Btn { Layout.fillWidth: true; text: "SETTINGS";   onClicked: { Ui.control = false; Quickshell.execDetached(["systemsettings"]); } }
                 Btn { Layout.fillWidth: true; text: "AUDIO";     onClicked: { Ui.control = false; Quickshell.execDetached(["pavucontrol"]); } }
-                Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["missioncenter"]); } }
-                Btn { Layout.fillWidth: true; text: "LOCK";  onClicked: { Ui.control = false; Quickshell.execDetached(["hyprlock"]); } }
+                Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["plasma-systemmonitor"]); } }
+                Btn { Layout.fillWidth: true; text: "LOCK";  onClicked: { Ui.closeAll(); Ui.locked = true; } }
                 Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: Ui.toggle("notes") }
                 Btn { Layout.fillWidth: true; text: "AI";        onClicked: Ui.toggle("chat") }
             }

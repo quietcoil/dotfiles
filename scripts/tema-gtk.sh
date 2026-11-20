@@ -1,36 +1,13 @@
 #!/usr/bin/env bash
-# Tema GTK "MiShell": las apps GTK/GNOME (Nautilus, pavucontrol, diálogos de archivos…)
-# con la paleta EVA Nothing y esquinas cuadradas. Parte del tema "Frame" de Frameshell,
-# sin modificarlo. Vuelve a ejecutarlo si cambias la paleta.
+# Tema GTK "MiShell": las apps GTK/GNOME (pavucontrol, diálogos de archivos…)
+# con la paleta EVA Nothing y esquinas cuadradas. Instala el tema y la configuración GTK.
 set -euo pipefail
-SRC="$HOME/.local/share/themes/Frame"
+# El tema vive en el repo (gtk/MiShell); se copia a ~/.local/share/themes/MiShell.
+# (Se creó a partir del tema "Frame" de Frameshell con la paleta EVA Nothing y todo cuadrado.)
+SRC="$(cd "$(dirname "$0")/.." && pwd)/gtk/MiShell"
 DST="$HOME/.local/share/themes/MiShell"
 [[ -d $SRC ]] || { echo "No encuentro $SRC"; exit 1; }
-
-rm -rf "$DST"; cp -a "$SRC" "$DST"
-sed -i 's/^Name=.*/Name=MiShell/' "$DST/index.theme" 2>/dev/null || true
-
-# paleta Frame -> EVA Nothing
-for f in "$DST"/gtk-3.0/*.css "$DST"/gtk-4.0/*.css; do
-    sed -i \
-        -e 's/accent_bg_color #ffffff/accent_bg_color #d71921/g'  -e 's/accent_fg_color #1a1a1a/accent_fg_color #ffffff/g' \
-        -e 's/accent_color #ffffff/accent_color #ff3b45/g' \
-        -e 's/--accent-bg-color: *#ffffff/--accent-bg-color: #d71921/g' -e 's/--accent-fg-color: *#1a1a1a/--accent-fg-color: #ffffff/g' \
-        -e 's/--accent-color: *#ffffff/--accent-color: #ff3b45/g' \
-        -e 's/#ff6b6b/#d71921/Ig' -e 's/#8fd694/#7fb03a/Ig' -e 's/#ffb454/#e28c2f/Ig' \
-        -e 's/#1a1a1a/#0e0e0e/Ig' -e 's/#1f1f1f/#0a0a0a/Ig' -e 's/#1c1c1c/#0a0a0a/Ig' \
-        -e 's/#222222/#1a1a1a/Ig' -e 's/#313131/#2a2a2a/Ig' \
-        "$f"
-done
-
-# esquinas cuadradas en todo (brutalismo)
-for v in 3.0 4.0; do
-    cat >> "$DST/gtk-$v/gtk.css" <<'CSS'
-
-/* mi-shell: todo cuadrado */
-* { border-radius: 0; }
-CSS
-done
+rm -rf "$DST"; mkdir -p "$(dirname "$DST")"; cp -a "$SRC" "$DST"
 
 # ~/.config/gtk-*: usar el tema, YAMIS-Nothing, Inter
 mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
