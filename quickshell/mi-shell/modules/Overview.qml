@@ -1,5 +1,5 @@
-// Overview — Super+Tab: todas las ventanas por escritorio, con vista en directo.
-// Pensado para vigilar varios agentes a la vez. Clic = ir a esa ventana. Esc = cerrar.
+// Overview — Super+Tab: todas las ventanas de los escritorios 1, 2, 3…, con vista en directo.
+// (El espacio de código va aparte: Super+D, modules/CodeView.qml.) Clic = ir a esa ventana. Esc = cerrar.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -46,14 +46,14 @@ PanelWindow {
 
             RowLayout {
                 Label {
-                    text: "AGENTS"
+                    text: "WINDOWS"
                     font.family: Theme.fontDot
                     font.pixelSize: 30
                     font.weight: Font.Black
                 }
                 Label {
                     Layout.leftMargin: 14
-                    text: Hyprland.toplevels.values.length + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click = go · esc = close"
+                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click = go · esc = close"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }

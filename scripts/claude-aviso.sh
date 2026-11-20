@@ -15,7 +15,7 @@ proj="$(basename "${cwd:-$PWD}")"
 clients="$(hyprctl clients -j 2>/dev/null)" || exit 0
 pid=$$ ws="" addr=""
 while [[ -n $pid && $pid -gt 1 ]]; do
-    hit="$(jq -r --argjson p "$pid" 'first(.[] | select(.pid == $p) | "\(.workspace.id) \(.address)") // empty' <<<"$clients")"
+    hit="$(jq -r --argjson p "$pid" 'first(.[] | select(.pid == $p) | "\(.workspace.name) \(.address)") // empty' <<<"$clients")"
     if [[ -n $hit ]]; then read -r ws addr <<<"$hit"; break; fi
     pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
 done
@@ -24,7 +24,11 @@ done
 active="$(hyprctl activewindow -j 2>/dev/null | jq -r '.address // empty')"
 [[ -n $addr && $addr == "$active" ]] && exit 0
 
-where="${ws:+ws $(printf '%02d' "$ws") · }$proj"
+case "$ws" in
+    special:code) where="code · $proj" ;;
+    "")           where="$proj" ;;
+    *)            where="ws $(printf '%02d' "$ws" 2>/dev/null || echo "$ws") · $proj" ;;
+esac
 if [[ $event == Notification ]]; then
     notify-send -a "Claude Code" -u critical "AGENT NEEDS YOU · $where" "${msg:-Waiting for your input}"
     kind=waiting
@@ -32,5 +36,5 @@ else
     notify-send -a "Claude Code" "AGENT DONE · $where" "Finished its turn"
     kind=done
 fi
-[[ -n $ws ]] && qs -c mi-shell ipc call agents mark "$ws" "$kind" >/dev/null 2>&1
+[[ -n $ws ]] && qs -c mi-shell ipc call agents mark "$ws" "$kind" "$addr" >/dev/null 2>&1
 exit 0

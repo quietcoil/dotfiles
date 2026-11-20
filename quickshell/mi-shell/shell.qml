@@ -9,7 +9,7 @@
 //   components/              bloques reutilizables (botones, textos, iconos)
 //
 // Atajos (ver ~/Projects/dotfiles/hypr/hyprland.lua):
-//   Super+A chat IA · Super+N notas/portapapeles · Super+Tab agentes/ventanas
+//   Super+A chat IA · Super+N notas/portapapeles · Super+Tab ventanas · Super+D código
 //   Super+R lanzador · Super+Escape centro de control
 import QtQuick
 import Quickshell
@@ -23,6 +23,7 @@ ShellRoot {
     NotesPanel {}
     ControlCenter {}
     Overview {}
+    CodeView {}
     Launcher {}
     CalendarPanel {}
     MusicPanel {}

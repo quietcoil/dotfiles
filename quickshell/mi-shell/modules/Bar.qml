@@ -39,6 +39,43 @@ PanelWindow {
         anchors { left: parent.left; leftMargin: Theme.pad; verticalCenter: parent.verticalCenter }
         spacing: 4
 
+        // espacio de código (Super+D): nº de sesiones; rojo si un agente te espera
+        Rectangle {
+            id: codeBtn
+            readonly property var space: Hyprland.workspaces.values.find(w => w.name === "special:code") ?? null
+            readonly property int count: space ? space.toplevels.values.length : 0
+            readonly property string agent: Agents.kind("special:code")
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 6
+            implicitWidth: codeRow.implicitWidth + 12
+            implicitHeight: bar.itemH
+            color: Ui.code ? Theme.accent : (codeArea.containsMouse ? Theme.surfaceHi : "transparent")
+            border.width: agent !== "" ? 2 : Theme.borderWidth
+            border.color: agent === "waiting" ? Theme.accent : agent === "done" ? Theme.ok
+                        : (count > 0 ? Theme.textDim : Theme.border)
+            SequentialAnimation on opacity {
+                running: codeBtn.agent === "waiting"
+                loops: Animation.Infinite
+                onRunningChanged: if (!running) codeBtn.opacity = 1
+                NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1.0;  duration: 600; easing.type: Easing.InOutSine }
+            }
+            Row {
+                id: codeRow
+                anchors.centerIn: parent
+                spacing: 5
+                Label { text: "</>"; font.pixelSize: Theme.fontSmall; font.bold: true; color: codeBtn.count > 0 || Ui.code ? Theme.text : Theme.textDim }
+                Label { visible: codeBtn.count > 0; text: codeBtn.count; font.pixelSize: Theme.fontSmall; color: Ui.code ? Theme.text : Theme.textDim }
+            }
+            MouseArea {
+                id: codeArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Ui.toggle("code")
+            }
+        }
+
         Repeater {
             model: Math.max(5, ...Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id))
             delegate: Rectangle {
@@ -48,7 +85,7 @@ PanelWindow {
                 readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
                 readonly property bool focused: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
                 readonly property int count: ws ? ws.toplevels.values.length : 0
-                readonly property string agent: Agents.kind(wsId)       // "waiting" | "done" | ""
+                readonly property string agent: Agents.kind(String(wsId))   // "waiting" | "done" | ""
                 visible: wsId <= 5 || count > 0 || agent !== ""
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: 26

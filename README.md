@@ -22,7 +22,9 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+R | lanzador |
 | Super+A | chat IA (Claude / local) |
 | Super+N | notas + portapapeles |
-| Super+Tab | vista de agentes (todas las ventanas en directo) |
+| Super+Tab | ventanas de los escritorios 1–9, en directo |
+| Super+D | **espacio de código**: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sesiones en directo |
+| Super+Shift+D · Super+Ctrl+D | llevar ventana al espacio de código · mostrarlo / ocultarlo |
 | Super+Escape | centro de control |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |

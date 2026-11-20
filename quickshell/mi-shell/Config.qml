@@ -25,6 +25,9 @@ Singleton {
         { id: "steam",           match: "steam" }
     ]
 
+    // espacio de código (Super+D): carpeta de proyectos
+    readonly property string projectsDir: home + "/Projects"
+
     // notas rápidas (texto plano / markdown)
     readonly property string notesFile: home + "/Documents/notas.md"
 

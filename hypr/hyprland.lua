@@ -124,6 +124,11 @@ hl.window_rule({
     match = { class = "^(org.pulseaudio.pavucontrol|io.missioncenter.MissionCenter|nm-connection-editor|org.kde.kcalc)$" },
     float = true,
 })
+hl.window_rule({    -- espacio de código (Super+D): lo que abre la vista CODE (clase code-…) y VS Code
+    name  = "espacio-codigo",
+    match = { class = "^(code-.*|[Cc]ode)$" },
+    workspace = "special:code",
+})
 hl.window_rule({    -- Steam y los juegos: escritorio 4, como en KDE
     name  = "steam-juegos",
     match = { class = "^(steam|steam_app_.*)$" },
@@ -150,7 +155,10 @@ hl.bind(M .. " + B",      hl.dsp.exec_cmd(browser))
 hl.bind(M .. " + R",      hl.dsp.exec_cmd(ui .. "launcher"))
 hl.bind(M .. " + A",      hl.dsp.exec_cmd(ui .. "chat"))
 hl.bind(M .. " + N",      hl.dsp.exec_cmd(ui .. "notes"))
-hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))
+hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))                      -- ventanas de los escritorios 1-9
+hl.bind(M .. " + D",      hl.dsp.exec_cmd(ui .. "code"))                          -- espacio de código: proyectos y sesiones
+hl.bind(M .. " + SHIFT + D", hl.dsp.window.move({ workspace = "special:code" }))  -- llevar la ventana al espacio de código
+hl.bind(M .. " + CTRL + D",  hl.dsp.workspace.toggle_special("code"))             -- mostrar / ocultar el espacio de código
 hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
 hl.bind(M .. " + L",      hl.dsp.exec_cmd(ui .. "lock"))                          -- pantalla de bloqueo propia
 hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
