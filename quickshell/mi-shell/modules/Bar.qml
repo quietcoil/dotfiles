@@ -39,17 +39,18 @@ PanelWindow {
         anchors { left: parent.left; leftMargin: Theme.pad; verticalCenter: parent.verticalCenter }
         spacing: 4
 
-        // espacio de código (Super+D): nº de sesiones; rojo si un agente te espera
+        // escritorio de desarrollo (Super+D): nº de ventanas; rojo si un agente te espera
         Rectangle {
             id: codeBtn
-            readonly property var space: Hyprland.workspaces.values.find(w => w.name === "special:code") ?? null
+            readonly property var space: Hyprland.workspaces.values.find(w => w.id === Config.codeWorkspace) ?? null
             readonly property int count: space ? space.toplevels.values.length : 0
-            readonly property string agent: Agents.kind("special:code")
+            readonly property bool here: Hyprland.focusedWorkspace?.id === Config.codeWorkspace
+            readonly property string agent: Agents.kind(String(Config.codeWorkspace))
             Layout.alignment: Qt.AlignVCenter
             Layout.rightMargin: 6
             implicitWidth: codeRow.implicitWidth + 12
             implicitHeight: bar.itemH
-            color: Ui.code ? Theme.accent : (codeArea.containsMouse ? Theme.surfaceHi : "transparent")
+            color: here ? Theme.accent : (codeArea.containsMouse ? Theme.surfaceHi : "transparent")
             border.width: agent !== "" ? 2 : Theme.borderWidth
             border.color: agent === "waiting" ? Theme.accent : agent === "done" ? Theme.ok
                         : (count > 0 ? Theme.textDim : Theme.border)
@@ -64,15 +65,15 @@ PanelWindow {
                 id: codeRow
                 anchors.centerIn: parent
                 spacing: 5
-                Label { text: "</>"; font.pixelSize: Theme.fontSmall; font.bold: true; color: codeBtn.count > 0 || Ui.code ? Theme.text : Theme.textDim }
-                Label { visible: codeBtn.count > 0; text: codeBtn.count; font.pixelSize: Theme.fontSmall; color: Ui.code ? Theme.text : Theme.textDim }
+                Label { text: "</>"; font.pixelSize: Theme.fontSmall; font.bold: true; color: codeBtn.count > 0 || codeBtn.here ? Theme.text : Theme.textDim }
+                Label { visible: codeBtn.count > 0; text: codeBtn.count; font.pixelSize: Theme.fontSmall; color: codeBtn.here ? Theme.text : Theme.textDim }
             }
             MouseArea {
                 id: codeArea
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Ui.toggle("code")
+                onClicked: Projects.dev()
             }
         }
 

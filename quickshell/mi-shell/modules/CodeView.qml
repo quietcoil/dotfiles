@@ -1,8 +1,10 @@
-// CodeView — Super+D: el espacio de código, aparte de los escritorios 1, 2, 3…
-//  izquierda: tus proyectos (~/Projects) con rama y cambios; abre Claude, terminal o VS Code
-//  derecha:   las sesiones del espacio de código, en directo (rojo = el agente te espera,
-//             verde = terminó). Clic = ir a esa ventana. ✕ = cerrarla.
-// Las ventanas viven en el escritorio especial "code" (Super+Shift+D lleva ahí la actual).
+// CodeView — barra lateral del escritorio de desarrollo (Config.codeWorkspace, el 5).
+// Super+D: te lleva a ese escritorio y abre la barra; ya en él, la abre o la cierra.
+//  arriba: tus proyectos (~/Projects) con rama y cambios; abre Claude, terminal o VS Code
+//  abajo:  las ventanas del escritorio, en directo (rojo = el agente te espera,
+//          verde = terminó). Clic = ir a esa ventana. ✕ = cerrarla.
+// Reserva su sitio a la izquierda: las ventanas se colocan al lado, no debajo.
+// Solo se ve en el escritorio de desarrollo; al volver, sigue como la dejaste.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -14,29 +16,31 @@ import qs.services
 
 PanelWindow {
     id: win
+    readonly property bool here: Hyprland.focusedWorkspace?.id === Config.codeWorkspace
     WlrLayershell.namespace: "mi-shell-code"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: Ui.code ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; bottom: true; left: true; right: true }
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    anchors { top: true; bottom: true; left: true }
+    margins { top: 8; bottom: 8; left: 8 }
+    implicitWidth: 380
+    exclusiveZone: implicitWidth + 4
     color: "transparent"
-    visible: Ui.code
+    visible: Ui.code && here
 
-    onVisibleChanged: if (visible) { Projects.refresh(); Hyprland.refreshToplevels(); sel = 0; }
+    onVisibleChanged: if (visible) { Projects.refresh(); Hyprland.refreshToplevels(); sel = 0; box.forceActiveFocus(); }
 
-    readonly property var space: Hyprland.workspaces.values.find(w => w.name === "special:code") ?? null
+    readonly property var space: Hyprland.workspaces.values.find(w => w.id === Config.codeWorkspace) ?? null
     readonly property var sessions: space ? space.toplevels.values : []
     property int sel: 0                                  // proyecto seleccionado (teclado)
 
     function go(t) {
-        Ui.code = false;
         Hyprland.dispatch('hl.dsp.focus({ window = "address:0x' + t.address + '" })');
     }
-    function open(fn, p) { Ui.code = false; fn(p); }
+    function open(fn, p) { fn(p); }
 
-    Rectangle {
+    Box {
+        id: box
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.9)
         focus: true
         Keys.onEscapePressed: Ui.code = false
         Keys.onUpPressed: win.sel = Math.max(0, win.sel - 1)
@@ -48,17 +52,15 @@ PanelWindow {
             if (e.key === Qt.Key_T) win.open(Projects.terminal, p);
             else if (e.key === Qt.Key_E) win.open(Projects.editor, p);
         }
-        MouseArea { anchors.fill: parent; onClicked: Ui.code = false }
 
-        RowLayout {
+        ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 40
-            anchors.topMargin: Theme.barHeight + 24
-            spacing: 32
+            anchors.margins: Theme.pad
+            spacing: 10
 
             // ───────────── PROYECTOS ─────────────
             ColumnLayout {
-                Layout.preferredWidth: 400
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 10
 
@@ -66,14 +68,14 @@ PanelWindow {
                     Label {
                         text: "</> CODE"
                         font.family: Theme.fontDot
-                        font.pixelSize: 30
+                        font.pixelSize: 24
                         font.weight: Font.Black
                     }
                     Item { Layout.fillWidth: true }
-                    Btn { text: "SHOW SPACE"; onClicked: { Ui.code = false; Projects.toggleSpace(); } }
+                    Btn { text: "✕"; onClicked: Ui.code = false }
                 }
                 Label {
-                    text: "↑↓ select · enter claude · T terminal · E editor · esc close"
+                    text: "↑↓ · enter claude · T terminal · E editor · esc"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
@@ -150,103 +152,71 @@ PanelWindow {
                 }
             }
 
-            // ───────────── SESIONES ─────────────
-            ColumnLayout {
+            // ───────────── VENTANAS DEL ESCRITORIO ─────────────
+            Section { Layout.fillWidth: true; title: "on this desktop · " + win.sessions.length }
+            ListView {
+                id: slist
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 10
-
-                Label {
-                    text: win.sessions.length + " SESSIONS IN CODE SPACE"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.fontSmall
-                    font.letterSpacing: 1
-                    Layout.topMargin: 14
-                }
-                Section { Layout.fillWidth: true; title: "sessions" }
-
-                Flickable {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    contentHeight: flow.implicitHeight
-                    clip: true
-
-                    Flow {
-                        id: flow
-                        width: parent.width
-                        spacing: 12
-
-                        Repeater {
-                            model: win.sessions
-                            delegate: Rectangle {
-                                id: card
-                                required property var modelData
-                                readonly property string agent: Agents.windowKind(modelData.address)
-                                readonly property bool isActive: Hyprland.activeToplevel === modelData
-                                width: 400
-                                height: 262
-                                color: Theme.surface
-                                border.width: agent !== "" ? 2 : (isActive ? 2 : Theme.borderWidth)
-                                border.color: agent === "waiting" ? Theme.accent
-                                            : agent === "done" ? Theme.ok
-                                            : isActive ? Theme.text
-                                            : (cardArea.containsMouse ? Theme.textDim : Theme.border)
-                                SequentialAnimation on opacity {
-                                    running: card.agent === "waiting"
-                                    loops: Animation.Infinite
-                                    onRunningChanged: if (!running) card.opacity = 1
-                                    NumberAnimation { to: 0.5; duration: 600; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
-                                }
-
-                                ScreencopyView {
-                                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-                                    height: 218
-                                    captureSource: card.modelData.wayland
-                                    live: win.visible
-                                    constraintSize: Qt.size(width, height)
-                                }
-                                RowLayout {
-                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
-                                    Label {
-                                        text: card.agent === "waiting" ? "● NEEDS YOU"
-                                            : card.agent === "done" ? "● DONE" : ""
-                                        visible: text !== ""
-                                        color: card.agent === "waiting" ? Theme.accent : Theme.ok
-                                        font.pixelSize: Theme.fontSmall
-                                    }
-                                    Label {
-                                        Layout.fillWidth: true
-                                        text: card.modelData.title
-                                        color: card.isActive ? Theme.text : Theme.textDim
-                                        font.pixelSize: Theme.fontSmall
-                                    }
-                                }
-                                MouseArea {
-                                    id: cardArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: win.go(card.modelData)
-                                }
-                                Btn {
-                                    anchors { top: parent.top; right: parent.right; margins: 10 }
-                                    text: "✕"
-                                    danger: true
-                                    onClicked: if (card.modelData.wayland) card.modelData.wayland.close()
-                                }
-                            }
+                Layout.preferredHeight: Math.min(contentHeight, 34 * 8)
+                clip: true
+                spacing: 4
+                model: win.sessions
+                delegate: Rectangle {
+                    id: card
+                    required property var modelData
+                    readonly property string agent: Agents.windowKind(modelData.address)
+                    readonly property bool isActive: Hyprland.activeToplevel === modelData
+                    width: slist.width
+                    height: 30
+                    color: cardArea.containsMouse ? Theme.surfaceHi : Theme.surface
+                    border.width: agent !== "" || isActive ? 2 : Theme.borderWidth
+                    border.color: agent === "waiting" ? Theme.accent
+                                : agent === "done" ? Theme.ok
+                                : isActive ? Theme.text
+                                : (cardArea.containsMouse ? Theme.textDim : Theme.border)
+                    SequentialAnimation on opacity {
+                        running: card.agent === "waiting"
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) card.opacity = 1
+                        NumberAnimation { to: 0.5; duration: 600; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
+                    }
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
+                        spacing: 6
+                        Label {
+                            text: card.agent === "waiting" ? "●" : card.agent === "done" ? "●" : ""
+                            visible: text !== ""
+                            color: card.agent === "waiting" ? Theme.accent : Theme.ok
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: card.modelData.title
+                            color: card.isActive ? Theme.text : Theme.textDim
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Btn {
+                            text: "✕"
+                            danger: true
+                            implicitHeight: 22
+                            onClicked: if (card.modelData.wayland) card.modelData.wayland.close()
                         }
                     }
-
-                    Label {
-                        anchors.centerIn: parent
-                        visible: win.sessions.length === 0
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "NO SESSIONS YET\nopen Claude on a project →  it lands here, outside workspaces 1–9"
-                        color: Theme.textDim
-                        font.pixelSize: Theme.fontSmall
+                    MouseArea {
+                        id: cardArea
+                        anchors { fill: parent; rightMargin: 34 }
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.go(card.modelData)
                     }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    visible: slist.count === 0
+                    text: "EMPTY · open Claude on a project ↑"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
                 }
             }
         }

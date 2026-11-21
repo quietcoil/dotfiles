@@ -25,16 +25,18 @@ Singleton {
         { id: "steam",           match: "steam" }
     ]
 
-    // espacio de código (Super+D): carpeta de proyectos
+    // escritorio de desarrollo (Super+D): su número y la carpeta de proyectos
+    readonly property int codeWorkspace: 5
     readonly property string projectsDir: home + "/Projects"
 
-    // notas rápidas (texto plano / markdown)
-    readonly property string notesFile: home + "/Documents/notas.md"
+    // vault de notas: una carpeta con un .md por nota (compatible con Obsidian)
+    readonly property string notesDir: home + "/Documents/notas"
 
     // chat IA
     readonly property string claudeSystemPrompt: "You are a quick assistant living in the desktop bar, used for fast lookups. Be brief and direct. Search the web when the answer may be recent or you are not sure; otherwise answer directly. Cite sources as short links. Reply in the language the user writes in. Use markdown only when it helps."
     readonly property string localModel: "qwen2.5:7b"                  // modelo de Ollama (general, buen español)
     readonly property string localUrl: "http://127.0.0.1:11434/api/chat"
+    readonly property string localKeepAlive: "5m"                     // tras esto sin usarlo, sale de la VRAM (y al abrir un juego, al momento)
 
     // música: la app que se abre desde el panel (y la que manda en la barra)
     readonly property string musicApp: "spotify-launcher"

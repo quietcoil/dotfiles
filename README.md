@@ -23,10 +23,10 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+E · Super+B | Dolphin · Helium |
 | Super+R | lanzador |
 | Super+A | chat IA (Claude / local) |
-| Super+N | notas + portapapeles |
+| Super+N | notas (vault en ~/Documents/notas, un .md por nota) + portapapeles |
 | Super+Tab | ventanas de los escritorios 1–9, en directo |
-| Super+D | **espacio de código**: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sesiones en directo |
-| Super+Shift+D · Super+Ctrl+D | llevar ventana al espacio de código · mostrarlo / ocultarlo |
+| Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
+| Super+Shift+D | llevar la ventana al escritorio de desarrollo |
 | Super+Escape | centro de control |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |

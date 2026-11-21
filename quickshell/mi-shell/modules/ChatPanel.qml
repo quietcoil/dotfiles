@@ -87,7 +87,7 @@ Scope {
                 Section {
                     Layout.fillWidth: true
                     title: Chat.provider === "claude" ? "claude + web · " + (Chat.sessionId ? "session " + Chat.sessionId.slice(0, 8) : "new session")
-                                                      : "ollama · " + Config.localModel
+                                                      : "ollama · " + Config.localModel + (Chat.loaded ? " · in VRAM" : "")
                 }
 
                 // mensajes
@@ -125,9 +125,30 @@ Scope {
                         }
                     }
 
+                    // respuesta local escribiéndose
+                    footer: Column {
+                        width: list.width
+                        visible: Chat.live !== ""
+                        height: visible ? implicitHeight + 12 : 0
+                        topPadding: 12
+                        spacing: 3
+                        Label { text: "> LOCAL"; color: Theme.ok; font.pixelSize: Theme.fontSmall }
+                        TextEdit {
+                            width: parent.width
+                            text: Chat.live + " ▌"
+                            textFormat: TextEdit.MarkdownText
+                            readOnly: true
+                            wrapMode: TextEdit.Wrap
+                            color: Theme.text
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSize
+                            onTextChanged: Qt.callLater(() => list.positionViewAtEnd())
+                        }
+                    }
+
                     Label {
                         anchors.centerIn: parent
-                        visible: list.count === 0
+                        visible: list.count === 0 && Chat.live === ""
                         horizontalAlignment: Text.AlignHCenter
                         text: "ASK ANYTHING\nEnter send · Shift+Enter new line · Esc close"
                         color: Theme.textDim
@@ -137,7 +158,7 @@ Scope {
 
                 // "pensando…"
                 Label {
-                    visible: Chat.busy
+                    visible: Chat.busy && Chat.live === ""
                     text: "▌ thinking" + ".".repeat(dots.n)
                     color: Theme.accent
                     font.pixelSize: Theme.fontSmall

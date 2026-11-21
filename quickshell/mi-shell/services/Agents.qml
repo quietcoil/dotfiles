@@ -1,7 +1,7 @@
 // Agents — agentes de Claude Code que piden atención.
 // Lo rellena scripts/claude-aviso.sh (hooks de Claude Code) vía:
 //   qs -c mi-shell ipc call agents mark <escritorio> waiting|done <ventana>
-// <escritorio> es el nombre de Hyprland: "3", o "special:code" para el espacio de código.
+// <escritorio> es el nombre de Hyprland: "3", "5" (el de desarrollo)…
 // La marca de la ventana se borra al enfocarla; la del escritorio, al entrar en él.
 pragma Singleton
 

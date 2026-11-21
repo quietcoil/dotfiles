@@ -25,7 +25,7 @@ active="$(hyprctl activewindow -j 2>/dev/null | jq -r '.address // empty')"
 [[ -n $addr && $addr == "$active" ]] && exit 0
 
 case "$ws" in
-    special:code) where="code · $proj" ;;
+    5)            where="dev · $proj" ;;
     "")           where="$proj" ;;
     *)            where="ws $(printf '%02d' "$ws" 2>/dev/null || echo "$ws") · $proj" ;;
 esac

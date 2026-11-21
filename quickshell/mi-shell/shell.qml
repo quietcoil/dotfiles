@@ -14,6 +14,7 @@
 import QtQuick
 import Quickshell
 import qs.modules
+import qs.services
 
 ShellRoot {
     Wallpaper {}    // Super+W: normal ⇄ puntos
@@ -31,4 +32,7 @@ ShellRoot {
     Notifications {}
     Lock {}
     Ipc {}
+
+    // servicios que trabajan aunque no se vea nada: avisos de eventos
+    readonly property var _events: Events
 }

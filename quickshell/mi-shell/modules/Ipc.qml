@@ -14,7 +14,7 @@ IpcHandler {
     function launcher(): void { Ui.toggle("launcher"); }
     function music(): void { Ui.toggle("music"); }
     function calendar(): void { Ui.toggle("calendar"); }
-    function code(): void { Ui.toggle("code"); }
+    function code(): void { Projects.dev(); }
     function lock(): void { Ui.closeAll(); Ui.locked = true; }
     function close(): void { Ui.closeAll(); }
 }

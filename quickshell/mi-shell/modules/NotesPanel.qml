@@ -1,5 +1,7 @@
-// NotesPanel — borde derecho: notas rápidas + historial del portapapeles (como en macOS).
+// NotesPanel — borde derecho: el vault de notas (services/Notes.qml) + historial del portapapeles.
 // Pestaña en el borde; clic o Super+N. Esc cierra. Las notas se guardan solas.
+// Arriba: buscar (nombre o contenido) y la lista; Enter en la búsqueda abre la primera o, si no
+// hay ninguna, crea una con ese nombre. Doble clic en el título de la nota = renombrar.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -10,6 +12,7 @@ import qs.components
 import qs.services
 
 Scope {
+    id: root
     // ── pestaña del borde ──
     PanelWindow {
         WlrLayershell.namespace: "mi-shell-tab"
@@ -43,14 +46,26 @@ Scope {
         }
     }
 
-    // ── archivo de notas ──
+    // ── la nota abierta ──
+    property bool loading: false
     FileView {
         id: file
-        path: Config.notesFile
+        path: Notes.current !== "" ? Notes.path(Notes.current) : ""
         atomicWrites: true
+        blockWrites: true                                   // guardar antes de renombrar o cambiar de nota
         printErrors: false
-        onLoaded: if (!editor.activeFocus) editor.text = file.text()
+        watchChanges: true                                  // si la editas fuera (Obsidian, Kate…)
+        onFileChanged: if (!saveTimer.running) reload()
+        onLoaded: { if (!saveTimer.running) root.put(file.text()); }
+        onLoadFailed: root.put("")
     }
+    property string firstText: ""            // si el archivo carga antes de que exista el editor
+    property bool editorReady: false
+    function put(t) {
+        if (!editorReady) { firstText = t; return; }
+        loading = true; editor.text = t; loading = false;
+    }
+    function flush() { if (saveTimer.running) { saveTimer.stop(); file.setText(editor.text); } }
     Timer {          // guardar 600 ms después de dejar de escribir
         id: saveTimer
         interval: 600
@@ -66,11 +81,11 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         anchors { right: true; top: true; bottom: true }
         margins { right: 8; top: Theme.barHeight + 8; bottom: 8 }
-        implicitWidth: 400
+        implicitWidth: 440
         color: "transparent"
         visible: Ui.notes
 
-        onVisibleChanged: if (visible) { Clip.refresh(); editor.forceActiveFocus(); }
+        onVisibleChanged: if (visible) { Clip.refresh(); Notes.refresh(); editor.forceActiveFocus(); } else root.flush()
 
         Box {
             anchors.fill: parent
@@ -94,14 +109,142 @@ Scope {
                         color: saveTimer.running ? Theme.warn : Theme.textDim
                         font.pixelSize: Theme.fontSmall
                     }
+                    Btn { text: "+ NEW"; onClicked: { root.flush(); Notes.create(search.text); search.text = ""; editor.forceActiveFocus(); } }
                     Btn { text: "✕"; onClicked: Ui.notes = false }
                 }
-                Section { Layout.fillWidth: true; title: Config.notesFile.replace(Config.home, "~") }
-
-                // editor de notas
+                // buscar
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: parent.height * 0.5
+                    implicitHeight: 28
+                    color: Theme.surface
+                    border.width: Theme.borderWidth
+                    border.color: search.activeFocus ? Theme.accent : Theme.border
+                    Label { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "/"; color: Theme.accent }
+                    TextInput {
+                        id: search
+                        anchors.fill: parent
+                        anchors.leftMargin: 22
+                        anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.text
+                        selectionColor: Theme.accent
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSize
+                        clip: true
+                        onTextChanged: Notes.query = text
+                        Keys.onReturnPressed: {
+                            root.flush();
+                            if (Notes.shown.length > 0) Notes.open(Notes.shown[0].name);
+                            else Notes.create(text);
+                            text = "";
+                            editor.forceActiveFocus();
+                        }
+                        Keys.onEscapePressed: { if (text !== "") text = ""; else editor.forceActiveFocus(); }
+                        Keys.onDownPressed: notes.forceActiveFocus()
+                    }
+                    Label {
+                        anchors.fill: parent
+                        anchors.leftMargin: 22
+                        visible: search.text === ""
+                        text: "search " + Notes.list.length + " notes · Enter open / create"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontSmall
+                    }
+                }
+
+                // lista del vault
+                ListView {
+                    id: notes
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(contentHeight, 26 * 5 + 4 * 4)
+                    clip: true
+                    spacing: 4
+                    model: Notes.shown
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool open: modelData.name === Notes.current
+                        width: notes.width
+                        height: 26
+                        color: open ? Theme.surfaceHi : (nrow.containsMouse ? Theme.surfaceHi : Theme.surface)
+                        border.width: Theme.borderWidth
+                        border.color: open ? Theme.accent : ((nrow.containsMouse || (ListView.isCurrentItem && notes.activeFocus)) ? Theme.textDim : Theme.border)
+                        Label {
+                            anchors { left: parent.left; right: when.left; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                            text: modelData.name
+                            color: open ? Theme.text : Theme.textDim
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Label {
+                            id: when
+                            anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                            text: Qt.formatDateTime(new Date(modelData.mtime * 1000), "dd MMM").toUpperCase()
+                            color: Theme.textDim
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        MouseArea {
+                            id: nrow
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { root.flush(); Notes.open(modelData.name); editor.forceActiveFocus(); }
+                        }
+                    }
+                    Keys.onReturnPressed: { if (currentIndex >= 0) { root.flush(); Notes.open(Notes.shown[currentIndex].name); editor.forceActiveFocus(); } }
+                    Keys.onUpPressed: { if (currentIndex <= 0) search.forceActiveFocus(); else decrementCurrentIndex(); }
+                    Keys.onEscapePressed: Ui.notes = false
+                    Label {
+                        anchors.centerIn: parent
+                        visible: notes.count === 0 && search.text !== ""
+                        text: "NO MATCH · Enter creates \"" + search.text + "\""
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontSmall
+                    }
+                }
+
+                // título de la nota: doble clic para renombrar · DEL la manda a la papelera
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Label { text: "//"; color: Theme.accent; font.pixelSize: Theme.fontSmall }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 22
+                        Label {
+                            anchors.fill: parent
+                            visible: !title.visible
+                            text: Notes.current.toUpperCase()
+                            font.letterSpacing: 1
+                            MouseArea { anchors.fill: parent; onDoubleClicked: { title.text = Notes.current; title.visible = true; title.forceActiveFocus(); title.selectAll(); } }
+                        }
+                        TextInput {
+                            id: title
+                            anchors.fill: parent
+                            visible: false
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.text
+                            selectionColor: Theme.accent
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSize
+                            function done(ok) { if (ok) { root.flush(); Notes.rename(Notes.current, text); } visible = false; editor.forceActiveFocus(); }
+                            Keys.onReturnPressed: done(true)
+                            Keys.onEscapePressed: done(false)
+                            onActiveFocusChanged: if (!activeFocus && visible) done(true)
+                        }
+                    }
+                    Btn {
+                        property bool sure: false
+                        text: sure ? "SURE?" : "DEL"
+                        danger: true
+                        visible: Notes.current !== ""
+                        onClicked: { if (sure) { saveTimer.stop(); Notes.trash(Notes.current); sure = false; } else { sure = true; unsure.restart(); } }
+                        Timer { id: unsure; interval: 3000; onTriggered: parent.sure = false }
+                    }
+                }
+
+                // editor de la nota
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
                     color: Theme.surface
                     border.width: Theme.borderWidth
                     border.color: editor.activeFocus ? Theme.accent : Theme.border
@@ -126,9 +269,11 @@ Scope {
                             font.pixelSize: Theme.fontSize
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
-                            onTextChanged: if (activeFocus) saveTimer.restart()
+                            readOnly: Notes.current === ""
+                            onTextChanged: if (!root.loading && Notes.current !== "") saveTimer.restart()
                             onCursorRectangleChanged: flick.follow(cursorRectangle)
                             Keys.onEscapePressed: Ui.notes = false
+                            Component.onCompleted: { root.editorReady = true; root.put(root.firstText); }
                         }
                     }
                 }
@@ -142,7 +287,7 @@ Scope {
                 ListView {
                     id: clips
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: 30 * 6 + 4 * 5
                     clip: true
                     spacing: 4
                     model: Clip.entries
