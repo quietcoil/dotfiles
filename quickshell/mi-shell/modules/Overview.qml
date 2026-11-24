@@ -1,8 +1,11 @@
 // Overview — Super+Tab: todas las ventanas de los escritorios 1, 2, 3…, con vista en directo.
-// (El espacio de código va aparte: Super+D, modules/CodeView.qml.) Clic = ir a esa ventana. Esc = cerrar.
+// (El espacio de código va aparte: Super+D, modules/CodeView.qml.)
+// Clic = ir a esa ventana · arrastrar a un escritorio (fila de arriba o su sección) = mandarla allí
+// · ratón encima + 1-9 = mandarla a ese escritorio · Esc = cerrar.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs
@@ -26,16 +29,56 @@ PanelWindow {
         .filter(w => w.id > 0 && w.toplevels.values.length > 0)
         .sort((a, b) => a.id - b.id)
 
+    property var dragging: null   // ventana que se está arrastrando
+    property var hovered: null    // ventana bajo el ratón (para 1-9)
+
     function go(t) {
         Ui.overview = false;
         Hyprland.dispatch('hl.dsp.focus({ window = "address:0x' + t.address + '" })');
     }
 
+    function windowsIn(id) {
+        const w = Hyprland.workspaces.values.find(w => w.id === id);
+        return w ? w.toplevels.values.length : 0;
+    }
+
+    // Hyprland (API Lua) solo mueve la ventana ACTIVA y la sigue: así que, en un solo lote,
+    // se enfoca la ventana, se mueve y se vuelve al escritorio en el que estabas.
+    property var queue: []
+    function moveTo(t, ws) {
+        if (!t || (t.workspace && t.workspace.id === ws)) return;
+        const back = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : ws;
+        queue.push("dispatch hl.dsp.focus({ window = \"address:0x" + t.address + "\" }) ; "
+                 + "dispatch hl.dsp.window.move({ workspace = " + ws + " }) ; "
+                 + "dispatch hl.dsp.focus({ workspace = " + back + " })");
+        runQueue();
+    }
+    function runQueue() {
+        if (mover.running || queue.length === 0) return;
+        mover.command = ["hyprctl", "--batch", queue.shift()];
+        mover.running = true;
+    }
+    Process {
+        id: mover
+        onExited: {
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshToplevels();
+            win.runQueue();
+        }
+    }
+
     Rectangle {
+        id: overlay
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.88)
         focus: true
         Keys.onEscapePressed: Ui.overview = false
+        Keys.onPressed: event => {
+            if (win.hovered && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                win.moveTo(win.hovered, event.key - Qt.Key_0);
+                event.accepted = true;
+            }
+        }
         MouseArea { anchors.fill: parent; onClicked: Ui.overview = false }
 
         ColumnLayout {
@@ -53,9 +96,52 @@ PanelWindow {
                 }
                 Label {
                     Layout.leftMargin: 14
-                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click = go · esc = close"
+                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click = go · drag / hover + 1-9 = move · esc = close"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
+                }
+            }
+
+            // escritorios 1-9 como destinos (también los vacíos). Clic = ir a ese escritorio.
+            Row {
+                spacing: 8
+                Repeater {
+                    model: 9
+                    delegate: Rectangle {
+                        id: chip
+                        required property int index
+                        readonly property int wsId: index + 1
+                        readonly property int count: win.windowsIn(wsId)
+                        readonly property bool current: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
+                        width: 64
+                        height: 44
+                        color: chipDrop.containsDrag ? Theme.accent : Theme.surface
+                        border.width: current ? 2 : Theme.borderWidth
+                        border.color: current ? Theme.accent : (chipArea.containsMouse ? Theme.text : Theme.border)
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: ("0" + chip.wsId).slice(-2) + (chip.count > 0 ? "  ·" + chip.count : "")
+                            color: chipDrop.containsDrag ? Theme.surface : (chip.count > 0 ? Theme.text : Theme.textDim)
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        MouseArea {
+                            id: chipArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Ui.overview = false;
+                                Hyprland.dispatch("hl.dsp.focus({ workspace = " + chip.wsId + " })");
+                            }
+                        }
+                        DropArea {
+                            id: chipDrop
+                            anchors.fill: parent
+                            keys: ["mi-shell-window"]
+                            onDropped: win.moveTo(win.dragging, chip.wsId)
+                        }
+                    }
                 }
             }
 
@@ -72,53 +158,103 @@ PanelWindow {
 
                     Repeater {
                         model: win.spaces
-                        delegate: Column {
+                        delegate: Item {
                             id: space
                             required property var modelData
                             width: rows.width
-                            spacing: 8
+                            height: spaceCol.implicitHeight
 
-                            Section {
-                                width: parent.width
-                                title: "workspace " + ("0" + space.modelData.id).slice(-2)
-                                       + (space.modelData.focused ? "  ◂ current" : "")
+                            // soltar en la sección de un escritorio = mandarla allí
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Theme.accent
+                                visible: spaceDrop.containsDrag
                             }
-                            Flow {
-                                width: parent.width
-                                spacing: 12
-                                Repeater {
-                                    model: space.modelData.toplevels.values
-                                    delegate: Rectangle {
-                                        id: card
-                                        required property var modelData
-                                        readonly property bool isActive: Hyprland.activeToplevel === modelData
-                                        width: 340
-                                        height: 230
-                                        color: Theme.surface
-                                        border.width: isActive ? 2 : Theme.borderWidth
-                                        border.color: isActive ? Theme.accent : (cardArea.containsMouse ? Theme.text : Theme.border)
+                            DropArea {
+                                id: spaceDrop
+                                anchors.fill: parent
+                                keys: ["mi-shell-window"]
+                                onDropped: win.moveTo(win.dragging, space.modelData.id)
+                            }
 
-                                        // vista en directo de la ventana
-                                        ScreencopyView {
-                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-                                            height: 186
-                                            captureSource: card.modelData.wayland
-                                            live: win.visible
-                                            constraintSize: Qt.size(width, height)
-                                        }
-                                        Label {
-                                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
-                                            text: ((card.modelData.wayland && card.modelData.wayland.appId) || "?").toUpperCase()
-                                                  + "  ·  " + card.modelData.title
-                                            font.pixelSize: Theme.fontSmall
-                                            color: card.isActive ? Theme.text : Theme.textDim
-                                        }
-                                        MouseArea {
-                                            id: cardArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: win.go(card.modelData)
+                            Column {
+                                id: spaceCol
+                                width: parent.width
+                                spacing: 8
+
+                                Section {
+                                    width: parent.width
+                                    title: "workspace " + ("0" + space.modelData.id).slice(-2)
+                                           + (space.modelData.focused ? "  ◂ current" : "")
+                                }
+                                Flow {
+                                    width: parent.width
+                                    spacing: 12
+                                    Repeater {
+                                        model: space.modelData.toplevels.values
+                                        delegate: Rectangle {
+                                            id: card
+                                            required property var modelData
+                                            readonly property bool isActive: Hyprland.activeToplevel === modelData
+                                            width: 340
+                                            height: 230
+                                            color: Theme.surface
+                                            opacity: win.dragging === modelData ? 0.35 : 1
+                                            border.width: isActive ? 2 : Theme.borderWidth
+                                            border.color: isActive ? Theme.accent : (cardArea.containsMouse ? Theme.text : Theme.border)
+
+                                            // vista en directo de la ventana
+                                            ScreencopyView {
+                                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                                                height: 186
+                                                captureSource: card.modelData.wayland
+                                                live: win.visible
+                                                constraintSize: Qt.size(width, height)
+                                            }
+                                            Label {
+                                                id: cardTitle
+                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+                                                text: ((card.modelData.wayland && card.modelData.wayland.appId) || "?").toUpperCase()
+                                                      + "  ·  " + card.modelData.title
+                                                font.pixelSize: Theme.fontSmall
+                                                color: card.isActive ? Theme.text : Theme.textDim
+                                            }
+                                            MouseArea {
+                                                id: cardArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                preventStealing: true   // que el Flickable no se quede el arrastre
+                                                cursorShape: moved ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                                property point pressPos
+                                                property bool moved: false
+
+                                                onContainsMouseChanged: {
+                                                    if (containsMouse) win.hovered = card.modelData;
+                                                    else if (win.hovered === card.modelData) win.hovered = null;
+                                                }
+                                                onPressed: mouse => { pressPos = Qt.point(mouse.x, mouse.y); moved = false; }
+                                                onPositionChanged: mouse => {
+                                                    if (!pressed) return;
+                                                    if (!moved && Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) > 12) {
+                                                        moved = true;
+                                                        ghostLabel.text = cardTitle.text;
+                                                        win.dragging = card.modelData;
+                                                    }
+                                                    if (moved) {
+                                                        const p = mapToItem(overlay, mouse.x, mouse.y);
+                                                        ghost.x = p.x - ghost.width / 2;
+                                                        ghost.y = p.y - ghost.height / 2;
+                                                    }
+                                                }
+                                                onReleased: {
+                                                    if (moved) ghost.Drag.drop();
+                                                    win.dragging = null;
+                                                }
+                                                onClicked: if (!moved) win.go(card.modelData)
+                                            }
                                         }
                                     }
                                 }
@@ -126,6 +262,30 @@ PanelWindow {
                         }
                     }
                 }
+            }
+        }
+
+        // lo que se ve bajo el cursor al arrastrar una ventana
+        Rectangle {
+            id: ghost
+            width: 240
+            height: 44
+            z: 100
+            visible: win.dragging !== null
+            color: Theme.surface
+            border.width: 2
+            border.color: Theme.accent
+            Drag.active: win.dragging !== null
+            Drag.keys: ["mi-shell-window"]
+            Drag.hotSpot: Qt.point(width / 2, height / 2)
+
+            Label {
+                id: ghostLabel
+                anchors.fill: parent
+                anchors.margins: 10
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                font.pixelSize: Theme.fontSmall
             }
         }
     }

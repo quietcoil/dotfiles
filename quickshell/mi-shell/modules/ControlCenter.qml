@@ -144,6 +144,26 @@ PanelWindow {
                     }
                 }
             }
+            // VPN (WireGuard / OpenVPN de NetworkManager)
+            Repeater {
+                model: Vpn.list
+                delegate: RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Rectangle { implicitWidth: 6; implicitHeight: 6; color: modelData.active ? Theme.ok : Theme.border }
+                    Label {
+                        Layout.fillWidth: true
+                        text: "󰖂  " + modelData.name
+                        font.pixelSize: Theme.fontSmall
+                        color: modelData.active ? Theme.text : Theme.textDim
+                    }
+                    Btn {
+                        text: Vpn.busy === modelData.name ? "…" : (modelData.active ? "DISCONNECT" : "CONNECT")
+                        active: modelData.active
+                        onClicked: Vpn.toggle(modelData)
+                    }
+                }
+            }
 
             // ── SISTEMA ──
             Section { Layout.fillWidth: true; title: "system" }

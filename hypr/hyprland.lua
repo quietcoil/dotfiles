@@ -187,9 +187,13 @@ for i = 1, 9 do
     hl.bind(M .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
 end
 hl.bind(M .. " + S",         hl.dsp.workspace.toggle_special("scratch"))           -- escritorio "bolsillo"
-hl.bind(M .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
+hl.bind(M .. " + CTRL + S",  hl.dsp.window.move({ workspace = "special:scratch" }))  -- (antes Super+Shift+S, ahora es la captura)
 hl.bind(M .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(M .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+
+-- capturas de pantalla, como en Windows (~/.local/bin/captura: grim + slurp; Spectacle no funciona en Hyprland)
+hl.bind(M .. " + SHIFT + S", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura zona"))   -- seleccionar zona
+hl.bind("Print",             hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura"))        -- pantalla entera
 
 -- ratón: SUPER + arrastrar = mover, SUPER + botón derecho = redimensionar
 hl.bind(M .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
