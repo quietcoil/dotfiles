@@ -13,6 +13,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 | `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `sudo bash greeter/instalar.sh` |
+| `scripts/helium-widevine.sh` | DRM en Helium (Netflix…): copia Widevine de `chromium-widevine` al perfil; repetir al actualizar ese paquete |
 | `scripts/cerrar-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
 | `scripts/quitar-kde.sh` | quita el escritorio Plasma, deja las apps KDE que se usan en Hyprland |
 
