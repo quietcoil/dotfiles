@@ -165,7 +165,7 @@ hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))  
 
 -- ventanas
 hl.bind(M .. " + C",         hl.dsp.window.close())
-hl.bind(M .. " + SHIFT + C", hl.dsp.window.kill())                               -- cierre forzado: mata el proceso de la app (no guarda nada)
+hl.bind(M .. " + SHIFT + C", hl.dsp.exec_cmd(os.getenv("HOME") .. "/Projects/dotfiles/scripts/cerrar-app.sh"))  -- cierre completo de la app (SIGTERM, y SIGKILL si no responde)
 hl.bind(M .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(M .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(M .. " + M",         hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))

@@ -13,6 +13,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 | `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `sudo bash greeter/instalar.sh` |
+| `scripts/cerrar-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
 | `scripts/quitar-kde.sh` | quita el escritorio Plasma, deja las apps KDE que se usan en Hyprland |
 
 ## Atajos
@@ -31,6 +32,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
 | Super+C · V · F · M | cerrar · flotante · pantalla completa · maximizar |
+| Super+Shift+C | cerrar la app del todo (`scripts/cerrar-app.sh`: SIGTERM, y SIGKILL si no responde en 2 s) |
 | Super+G · , · . | agrupar en pestañas · pestaña anterior · siguiente |
 | Super+flechas (+Shift) | mover foco (mover ventana) |
 | Super+1…9 (+Shift) | ir a escritorio (llevar ventana) |
