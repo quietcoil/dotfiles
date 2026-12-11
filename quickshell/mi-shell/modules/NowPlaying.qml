@@ -17,7 +17,7 @@ PanelWindow {
     implicitWidth: 380
     implicitHeight: 96
     color: "transparent"
-    visible: card.x < width
+    visible: card.x < implicitWidth     // implicitWidth y no width: width cambia al ocultarse (bucle de bindings)
 
     property bool shown: false
     property bool ready: false          // no avisar de la canción que ya sonaba al arrancar

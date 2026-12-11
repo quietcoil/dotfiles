@@ -63,6 +63,7 @@ Singleton {
 
     // ── espectro: 0..1 por barra; vacío si cava no está o no suena nada ──
     property var bars: []
+    readonly property int barCount: 14   // = "bars" de cava.conf
     property bool cavaMissing: false
     Process {
         id: cava

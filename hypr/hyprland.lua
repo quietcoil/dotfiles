@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════
 --  Hyprland — configuración para mi-shell  (Hyprland 0.55+, configuración en Lua)
---  Enlazado en ~/.config/hypr/hyprland.lua  (ver scripts/usar-shell.sh)
+--  Enlazado en ~/.config/hypr/hyprland.lua
 --  Comprobar sin aplicar:  Hyprland --verify-config -c ~/Projects/dotfiles/hypr/hyprland.lua
 -- ════════════════════════════════════════════════════════════════════════
 
@@ -52,7 +52,7 @@ hl.config({
             inactive_border = "rgba(2a2a2aff)",
         },
         resize_on_border = true,
-        allow_tearing    = false,
+        allow_tearing    = true,                    -- solo en las ventanas con immediate (los juegos): menos retraso
         layout           = "dwindle",
     },
     decoration = {
@@ -108,7 +108,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "sali
 -- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
 hl.layer_rule({
     name = "mi-shell-blur",
-    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab)$" },
+    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying)$" },
     blur = true,
     ignore_alpha = 0.3,
 })
@@ -119,10 +119,11 @@ hl.layer_rule({     -- los paneles ya se dibujan solos: sin animación de Hyprla
 })
 
 -- ── reglas de ventanas ────────────────────────────────────────────────────
-hl.window_rule({
+hl.window_rule({    -- mezclador de audio (botón AUDIO del centro de control): flotante
     name  = "flotantes",
-    match = { class = "^(org.pulseaudio.pavucontrol|io.missioncenter.MissionCenter|nm-connection-editor|org.kde.kcalc)$" },
+    match = { class = "^org.pulseaudio.pavucontrol$" },
     float = true,
+    size = "900 560",
 })
 hl.window_rule({    -- escritorio de desarrollo (Super+D): lo que abre la barra CODE (clase code-…) y VS Code
     name  = "escritorio-dev",
@@ -139,6 +140,26 @@ hl.window_rule({    -- juegos a pantalla completa sin transparencia
     match = { class = "^steam_app_.*$" },
     opaque = true,
     fullscreen = true,
+    immediate = true,       -- tearing permitido: el frame sale en cuanto está listo (menos input lag)
+})
+hl.window_rule({    -- selector de archivos (Abrir / Guardar de Helium, VS Code…): flotante y centrado
+    name  = "selector-archivos",
+    match = { class = "^xdg-desktop-portal-gtk$" },
+    float = true,
+    center = true,
+    size = "1000 640",
+})
+hl.window_rule({    -- vídeo en ventana (Picture in Picture): flotante y siempre visible en todos los escritorios
+    name  = "pip",
+    match = { title = "^(Picture[ -]in[ -][Pp]icture|Imagen en imagen)$" },
+    float = true,
+    pin = true,
+    keep_aspect_ratio = true,
+})
+hl.window_rule({    -- ventanas pequeñas de Steam (amigos, ajustes): flotantes, no ocupan medio escritorio
+    name  = "steam-flotantes",
+    match = { class = "^steam$", title = "^(Friends List|Lista de amigos|Steam Settings|Parámetros de Steam)$" },
+    float = true,
 })
 
 -- ════════════════════════════════════════════════════════════════════════
@@ -188,8 +209,6 @@ for i = 1, 9 do
     hl.bind(M .. " + " .. i,           hl.dsp.focus({ workspace = i }))
     hl.bind(M .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
 end
-hl.bind(M .. " + S",         hl.dsp.workspace.toggle_special("scratch"))           -- escritorio "bolsillo"
-hl.bind(M .. " + CTRL + S",  hl.dsp.window.move({ workspace = "special:scratch" }))  -- (antes Super+Shift+S, ahora es la captura)
 hl.bind(M .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(M .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 

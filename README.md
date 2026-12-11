@@ -14,6 +14,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 | `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `sudo bash greeter/instalar.sh` |
 | `scripts/helium-widevine.sh` | DRM en Helium (Netflix…): copia Widevine de `chromium-widevine` al perfil; repetir al actualizar ese paquete |
+| `scripts/captura.sh` | capturas con grim/slurp: guarda en ~/Pictures/Capturas, copia y avisa |
 | `scripts/cerrar-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
 | `scripts/quitar-kde.sh` | quita el escritorio Plasma, deja las apps KDE que se usan en Hyprland |
 
@@ -26,7 +27,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+R | lanzador |
 | Super+A | chat IA (Claude / local) |
 | Super+N | notas (vault en ~/Documents/notas, un .md por nota) + portapapeles |
-| Super+Tab | ventanas de los escritorios 1–9, en directo |
+| Super+Tab | ventanas de todos los escritorios, en directo (flechas + Enter, arrastrar o 1-9 para moverlas) |
 | Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
 | Super+Escape | centro de control |
@@ -37,7 +38,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+G · , · . | agrupar en pestañas · pestaña anterior · siguiente |
 | Super+flechas (+Shift) | mover foco (mover ventana) |
 | Super+1…9 (+Shift) | ir a escritorio (llevar ventana) |
-| Super+S (+Shift) | escritorio "bolsillo" |
+| Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/captura.sh`, enlazado en `~/.local/bin/captura`) |
 
 ## Dependencias opcionales
 - `cava` — espectro de audio en la barra

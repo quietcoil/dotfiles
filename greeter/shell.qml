@@ -74,6 +74,22 @@ ShellRoot {
     }
     Timer { interval: 20000; running: root.busy && !root.launching; onTriggered: { Greetd.cancelSession(); root.busy = false; root.error = "TIMEOUT"; } }
 
+    // Bloq Mayús: se lee el LED del teclado (/sys/class/leds/inputN::capslock)
+    property string capsPath: ""
+    property bool caps: false
+    Process {
+        running: true
+        command: ["sh", "-c", "ls -d /sys/class/leds/*::capslock 2>/dev/null | head -n1"]
+        stdout: StdioCollector { onStreamFinished: root.capsPath = text.trim() }
+    }
+    FileView {
+        id: capsFile
+        path: root.capsPath !== "" ? root.capsPath + "/brightness" : ""
+        printErrors: false
+        onLoaded: root.caps = capsFile.text().trim() !== "0"
+    }
+    Timer { interval: 300; repeat: true; running: root.capsPath !== "" && !root.launching; onTriggered: capsFile.reload() }
+
     Process { id: power }
     function poweroff() { if (!testing) { power.command = ["systemctl", "poweroff"]; power.running = true; } }
     function reboot()   { if (!testing) { power.command = ["systemctl", "reboot"];   power.running = true; } }
@@ -87,7 +103,7 @@ ShellRoot {
             color: root.cBg
             focus: true
 
-            SystemClock { id: clock; precision: SystemClock.Seconds }
+            SystemClock { id: clock; precision: SystemClock.Minutes }   // solo se ve HH:mm
 
             Image {
                 anchors.fill: parent
@@ -187,8 +203,9 @@ ShellRoot {
                     text: root.launching ? "STARTING HYPRLAND…"
                         : root.busy ? "CHECKING…"
                         : root.error !== "" ? root.error + (root.fails > 1 ? "  ×" + root.fails : "")
+                        : root.caps ? "CAPS LOCK IS ON"
                         : "TYPE PASSWORD · ENTER"
-                    color: root.error !== "" ? root.cAccent : root.cDim
+                    color: root.error !== "" ? root.cAccent : (root.caps ? "#e28c2f" : root.cDim)
                     font.pixelSize: 10
                     font.letterSpacing: 1
                 }

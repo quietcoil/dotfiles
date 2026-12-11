@@ -208,13 +208,14 @@ PanelWindow {
                     spacing: 2
                     visible: Media.playing && Media.bars.length > 0
                     Repeater {
-                        model: Media.bars
+                        // modelo fijo: las barras se crean una vez y solo cambia su altura
+                        // (con model: Media.bars se destruían y recreaban 30 veces por segundo)
+                        model: Media.barCount
                         Rectangle {
-                            required property var modelData
                             required property int index
                             anchors.bottom: parent.bottom
                             width: 2
-                            height: Math.max(1, 14 * modelData)
+                            height: Math.max(1, 14 * (Media.bars[index] || 0))
                             color: index % 4 === 0 ? Theme.accent : Theme.text
                         }
                     }

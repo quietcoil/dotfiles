@@ -1,7 +1,8 @@
 // Overview — Super+Tab: todas las ventanas de los escritorios 1, 2, 3…, con vista en directo.
 // (El espacio de código va aparte: Super+D, modules/CodeView.qml.)
-// Clic = ir a esa ventana · arrastrar a un escritorio (fila de arriba o su sección) = mandarla allí
-// · ratón encima + 1-9 = mandarla a ese escritorio · Esc = cerrar.
+// Clic / flechas + Enter = ir a esa ventana · arrastrar a un escritorio (fila de arriba o su sección)
+// = mandarla allí · ratón encima (o seleccionada) + 1-9 = mandarla a ese escritorio · Esc = cerrar.
+// También salen las ventanas de escritorios especiales (scratch…), para poder sacarlas de ahí.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -22,12 +23,25 @@ PanelWindow {
     color: "transparent"
     visible: Ui.overview
 
-    onVisibleChanged: if (visible) Hyprland.refreshToplevels()
+    onVisibleChanged: {
+        if (!visible) return;
+        Hyprland.refreshToplevels();
+        sel = Math.max(0, wins.indexOf(Hyprland.activeToplevel));   // empieza en la ventana activa
+        overlay.forceActiveFocus();
+    }
 
-    // escritorios con ventanas, en orden
+    // escritorios con ventanas, en orden: 1, 2, 3… y al final los especiales (id < 0)
     readonly property var spaces: Hyprland.workspaces.values
-        .filter(w => w.id > 0 && w.toplevels.values.length > 0)
-        .sort((a, b) => a.id - b.id)
+        .filter(w => w.id !== 0 && w.toplevels.values.length > 0)
+        .sort((a, b) => (a.id < 0) - (b.id < 0) || a.id - b.id)
+    // todas las ventanas en el orden en que se ven, para moverse con el teclado
+    readonly property var wins: spaces.reduce((all, w) => all.concat(w.toplevels.values), [])
+    property int sel: 0
+    readonly property var selected: wins.length ? wins[Math.min(sel, wins.length - 1)] : null
+    function spaceTitle(w) {
+        return w.id > 0 ? "workspace " + ("0" + w.id).slice(-2)
+                        : w.name.replace(/^special:/, "") + " (oculto)";
+    }
 
     property var dragging: null   // ventana que se está arrastrando
     property var hovered: null    // ventana bajo el ratón (para 1-9)
@@ -74,10 +88,17 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: Ui.overview = false
         Keys.onPressed: event => {
-            if (win.hovered && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-                win.moveTo(win.hovered, event.key - Qt.Key_0);
-                event.accepted = true;
-            }
+            const n = win.wins.length;
+            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                win.moveTo(win.hovered || win.selected, event.key - Qt.Key_0);
+            } else if (n && (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab)) {
+                win.sel = (win.sel + 1) % n;
+            } else if (n && (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab)) {
+                win.sel = (win.sel - 1 + n) % n;
+            } else if (win.selected && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                win.go(win.selected);
+            } else return;
+            event.accepted = true;
         }
         MouseArea { anchors.fill: parent; onClicked: Ui.overview = false }
 
@@ -96,7 +117,7 @@ PanelWindow {
                 }
                 Label {
                     Layout.leftMargin: 14
-                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click = go · drag / hover + 1-9 = move · esc = close"
+                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click / arrows + enter = go · drag / 1-9 = move · esc = close"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
@@ -187,7 +208,7 @@ PanelWindow {
 
                                 Section {
                                     width: parent.width
-                                    title: "workspace " + ("0" + space.modelData.id).slice(-2)
+                                    title: win.spaceTitle(space.modelData)
                                            + (space.modelData.focused ? "  ◂ current" : "")
                                 }
                                 Flow {
@@ -199,12 +220,13 @@ PanelWindow {
                                             id: card
                                             required property var modelData
                                             readonly property bool isActive: Hyprland.activeToplevel === modelData
+                                            readonly property bool isSel: win.selected === modelData
                                             width: 340
                                             height: 230
                                             color: Theme.surface
                                             opacity: win.dragging === modelData ? 0.35 : 1
-                                            border.width: isActive ? 2 : Theme.borderWidth
-                                            border.color: isActive ? Theme.accent : (cardArea.containsMouse ? Theme.text : Theme.border)
+                                            border.width: isActive || isSel ? 2 : Theme.borderWidth
+                                            border.color: isSel ? Theme.text : (isActive ? Theme.accent : (cardArea.containsMouse ? Theme.text : Theme.border))
 
                                             // vista en directo de la ventana
                                             ScreencopyView {
@@ -219,6 +241,7 @@ PanelWindow {
                                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
                                                 text: ((card.modelData.wayland && card.modelData.wayland.appId) || "?").toUpperCase()
                                                       + "  ·  " + card.modelData.title
+                                                elide: Text.ElideRight
                                                 font.pixelSize: Theme.fontSmall
                                                 color: card.isActive ? Theme.text : Theme.textDim
                                             }

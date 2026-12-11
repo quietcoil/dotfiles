@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import qs
@@ -44,6 +45,22 @@ Scope {
         }
         onError: () => { root.busy = false; root.error = "AUTH ERROR"; }
     }
+    // Bloq Mayús: se lee el LED del teclado (/sys/class/leds/inputN::capslock), solo con la pantalla bloqueada
+    property string capsPath: ""
+    property bool caps: false
+    Process {
+        running: true
+        command: ["sh", "-c", "ls -d /sys/class/leds/*::capslock 2>/dev/null | head -n1"]
+        stdout: StdioCollector { onStreamFinished: root.capsPath = text.trim() }
+    }
+    FileView {
+        id: capsFile
+        path: root.capsPath !== "" ? root.capsPath + "/brightness" : ""
+        printErrors: false
+        onLoaded: root.caps = capsFile.text().trim() !== "0"
+    }
+    Timer { interval: 300; repeat: true; running: Ui.locked && root.capsPath !== ""; onTriggered: capsFile.reload() }
+
     // PAM nunca tarda tanto: devolver el campo si se queda colgado
     Timer { interval: 15000; running: root.busy; onTriggered: { pam.abort(); root.busy = false; root.error = "TIMEOUT"; } }
 
@@ -54,7 +71,7 @@ Scope {
         WlSessionLockSurface {
             color: Theme.bg
 
-            SystemClock { id: clock; precision: SystemClock.Seconds }
+            SystemClock { id: clock; precision: SystemClock.Minutes }   // solo se ve HH:mm
 
             // fondo ASCII oscurecido
             Image {
@@ -137,6 +154,7 @@ Scope {
                         focus: true
                         enabled: !root.busy
                         Component.onCompleted: forceActiveFocus()
+                        onEnabledChanged: if (enabled) forceActiveFocus()   // tras un fallo, seguir escribiendo sin hacer clic
                         onTextChanged: if (text !== "") root.error = ""
                         Keys.onReturnPressed: { root.tryUnlock(text); text = ""; }
                         Keys.onEnterPressed: { root.tryUnlock(text); text = ""; }
@@ -148,8 +166,9 @@ Scope {
                     Layout.alignment: Qt.AlignHCenter
                     text: root.busy ? "CHECKING…"
                         : root.error !== "" ? root.error + (root.fails > 1 ? "  ×" + root.fails : "")
+                        : root.caps ? "CAPS LOCK IS ON"
                         : "TYPE PASSWORD · ENTER"
-                    color: root.error !== "" ? Theme.accent : Theme.textDim
+                    color: root.error !== "" ? Theme.accent : (root.caps ? Theme.warn : Theme.textDim)
                     font.pixelSize: Theme.fontSmall
                     font.letterSpacing: 1
                 }

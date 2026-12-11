@@ -49,7 +49,7 @@ PanelWindow {
                 anchors.horizontalCenterOffset: -10
                 size: 170
                 art: Media.art
-                spinning: Media.playing
+                spinning: Media.playing && Ui.music    // oculto, no gira
             }
             // brazo: pivota en la esquina; baja sobre el disco al reproducir
             Item {
