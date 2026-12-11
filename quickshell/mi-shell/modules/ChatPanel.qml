@@ -81,7 +81,8 @@ Scope {
                     Item { Layout.fillWidth: true }
                     Btn { text: "CLAUDE"; active: Chat.provider === "claude"; onClicked: Chat.setProvider("claude") }
                     Btn { text: "LOCAL"; active: Chat.provider === "local"; onClicked: Chat.setProvider("local") }
-                    Btn { text: "NEW"; onClicked: Chat.reset() }
+                    Btn { text: "STOP"; visible: Chat.busy; danger: true; onClicked: Chat.stop() }
+                    Btn { text: "NEW"; onClicked: { Chat.reset(); input.forceActiveFocus(); } }
                     Btn { text: "✕"; onClicked: Ui.chat = false }
                 }
                 Section {
@@ -101,15 +102,39 @@ Scope {
                     onCountChanged: Qt.callLater(() => list.positionViewAtEnd())
 
                     delegate: Column {
+                        id: msg
                         required property var modelData
                         width: list.width
                         spacing: 3
-                        Label {
-                            text: modelData.role === "user" ? "> YOU"
-                                : modelData.role === "error" ? "! ERROR"
-                                : "> " + (Chat.provider === "claude" ? "CLAUDE" : "LOCAL")
-                            color: modelData.role === "user" ? Theme.textDim : (modelData.role === "error" ? Theme.accent : Theme.ok)
-                            font.pixelSize: Theme.fontSmall
+                        property bool copied: false
+                        HoverHandler { id: msgHover }
+                        Item {
+                            width: parent.width
+                            height: who.implicitHeight
+                            Label {
+                                id: who
+                                text: msg.modelData.role === "user" ? "> YOU"
+                                    : msg.modelData.role === "error" ? "! ERROR"
+                                    : "> " + (Chat.provider === "claude" ? "CLAUDE" : "LOCAL")
+                                color: msg.modelData.role === "user" ? Theme.textDim : (msg.modelData.role === "error" ? Theme.accent : Theme.ok)
+                                font.pixelSize: Theme.fontSmall
+                            }
+                            Label {        // copiar el mensaje (texto tal cual, con su markdown)
+                                anchors.right: parent.right
+                                visible: msgHover.hovered || msg.copied
+                                text: msg.copied ? "COPIED" : "COPY"
+                                color: copyArea.containsMouse || msg.copied ? Theme.accent : Theme.textDim
+                                font.pixelSize: Theme.fontSmall
+                                MouseArea {
+                                    id: copyArea
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { Quickshell.execDetached(["wl-copy", "--", msg.modelData.text]); msg.copied = true; copiedTimer.restart(); }
+                                }
+                                Timer { id: copiedTimer; interval: 1200; onTriggered: msg.copied = false }
+                            }
                         }
                         TextEdit {
                             width: parent.width
@@ -150,7 +175,7 @@ Scope {
                         anchors.centerIn: parent
                         visible: list.count === 0 && Chat.live === ""
                         horizontalAlignment: Text.AlignHCenter
-                        text: "ASK ANYTHING\nEnter send · Shift+Enter new line · Esc close"
+                        text: "ASK ANYTHING\nEnter send · Shift+Enter new line · ↑ last question\nEsc stop / close"
                         color: Theme.textDim
                         font.pixelSize: Theme.fontSmall
                     }
@@ -189,12 +214,24 @@ Scope {
                         font.pixelSize: Theme.fontSize
                         wrapMode: TextEdit.Wrap
                         // Enter envía; Shift+Enter = salto de línea
+                        property int back: 0            // ↑ / ↓: preguntas anteriores
                         Keys.onReturnPressed: e => {
                             if (e.modifiers & Qt.ShiftModifier) { e.accepted = false; return; }
+                            if (Chat.busy) return;
                             Chat.send(text);
-                            text = "";
+                            text = ""; back = 0;
                         }
-                        Keys.onEscapePressed: Ui.chat = false
+                        Keys.onUpPressed: e => {
+                            const a = Chat.asked;
+                            if ((text !== "" && back === 0) || cursorRectangle.y > 2 || back >= a.length) { e.accepted = false; return; }
+                            back++; text = a[a.length - back]; cursorPosition = text.length;
+                        }
+                        Keys.onDownPressed: e => {
+                            if (back === 0) { e.accepted = false; return; }
+                            const a = Chat.asked;
+                            back--; text = back === 0 ? "" : a[a.length - back]; cursorPosition = text.length;
+                        }
+                        Keys.onEscapePressed: { if (Chat.busy) Chat.stop(); else Ui.chat = false; }
                     }
                 }
             }

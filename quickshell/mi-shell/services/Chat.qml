@@ -28,6 +28,18 @@ Singleton {
         messages = []; sessionId = ""; live = ""; busy = false;
     }
     function setProvider(p) { if (p !== provider) { reset(); provider = p; } }
+    // parar la respuesta en curso sin borrar la conversación (lo ya escrito por el local se queda)
+    function stop() {
+        if (!busy) return;
+        cancelled = true;
+        if (provider === "local" && live !== "") add("assistant", live + "\n\n_(stopped)_");
+        else add("error", "Stopped.");
+        live = "";
+        proc.running = false; local.running = false;
+        busy = false;
+    }
+    // últimas preguntas, para recuperarlas con ↑
+    readonly property var asked: messages.filter(m => m.role === "user").map(m => m.text)
 
     function send(text) {
         text = text.trim();

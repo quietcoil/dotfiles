@@ -22,7 +22,8 @@ Singleton {
     readonly property string artist: player ? (player.trackArtist || "") : ""
     readonly property string album: player ? (player.trackAlbum || "") : ""
     readonly property string art: player ? (player.trackArtUrl || "") : ""
-    readonly property real length: player && player.lengthSupported ? player.length : 0
+    // duración en s; 0 si no se sabe o es un directo (Twitch y compañía mandan un número gigante)
+    readonly property real length: player && player.lengthSupported && player.length > 0 && player.length < 86400 ? player.length : 0
 
     // posición: MPRIS no la avisa sola, se relee cada segundo mientras suena
     property real position: 0
@@ -64,6 +65,11 @@ Singleton {
     // ── espectro: 0..1 por barra; vacío si cava no está o no suena nada ──
     property var bars: []
     readonly property int barCount: 14   // = "bars" de cava.conf
+    readonly property int barFps: 20     // = "framerate" de cava.conf
+    // nº de fotogramas de cava recibidos: la barra gira su vinilo con esto, al mismo ritmo que el
+    // espectro, en vez de con una animación a 60 fps (que obligaba a redibujar la barra y su
+    // desenfoque 60 veces por segundo mientras sonaba algo)
+    property int frame: 0
     property bool cavaMissing: false
     Process {
         id: cava
@@ -72,6 +78,7 @@ Singleton {
         stdout: SplitParser {
             onRead: data => {
                 root.bars = data.split(";").filter(s => s.length > 0).map(n => parseInt(n) / 8);
+                root.frame++;
             }
         }
         onExited: (code, status) => {

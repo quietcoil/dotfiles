@@ -108,14 +108,23 @@ PanelWindow {
             // progreso
             Slider {
                 Layout.fillWidth: true
+                visible: Media.length > 0
                 value: Media.length > 0 ? Media.position / Media.length : 0
                 onMoved: v => Media.seek(v)
             }
             RowLayout {
                 Layout.fillWidth: true
+                visible: Media.length > 0
                 Label { text: Media.fmt(Media.position); color: Theme.textDim; font.pixelSize: Theme.fontSmall }
                 Item { Layout.fillWidth: true }
-                Label { text: Media.fmt(Media.length); color: Theme.textDim; font.pixelSize: Theme.fontSmall }
+                Label { text: "-" + Media.fmt(Media.length - Media.position); color: Theme.textDim; font.pixelSize: Theme.fontSmall }
+            }
+            Label {                     // directo o sin duración: sin barra de progreso
+                visible: Media.player !== null && Media.length === 0
+                text: Media.playing ? "● LIVE · " + (Media.player?.identity || "").toUpperCase() : (Media.player?.identity || "").toUpperCase()
+                color: Media.playing ? Theme.accent : Theme.textDim
+                font.pixelSize: Theme.fontSmall
+                font.letterSpacing: 1
             }
 
             // controles

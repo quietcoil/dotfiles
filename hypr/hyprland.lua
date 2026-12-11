@@ -8,7 +8,7 @@ local qs       = "qs -c mi-shell"
 local ui       = qs .. " ipc call ui "          -- paneles del shell
 local terminal = "kitty"
 local files    = "dolphin"
-local browser  = "helium"
+local browser  = "helium-browser"
 
 -- ── pantalla ──────────────────────────────────────────────────────────────
 hl.monitor({ output = "", mode = "1920x1080@60", position = "auto", scale = 1 })
@@ -108,7 +108,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "sali
 -- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
 hl.layer_rule({
     name = "mi-shell-blur",
-    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying)$" },
+    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying|osd|overview)$" },
     blur = true,
     ignore_alpha = 0.3,
 })

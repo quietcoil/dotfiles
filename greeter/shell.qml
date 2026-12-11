@@ -7,7 +7,9 @@
 // Probar sin instalar (sale en una ventana normal, no inicia nada):
 //     qs -p ~/Projects/dotfiles/greeter/shell.qml
 //
-// Enter = entrar · Esc = borrar · F1 apagar · F2 reiniciar
+// Enter = entrar · Esc = borrar · F1 apagar · F2 reiniciar · F3 suspender (F1/F2: pulsar dos veces)
+// Contraseña mal: el campo tiembla; los mensajes de PAM salen tal cual (faillock: "account locked…").
+// Lo escrito se borra solo tras 30 s sin teclear.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -41,12 +43,14 @@ ShellRoot {
     property bool busy: false
     property bool launching: false
     property string error: ""
+    property string pamInfo: ""       // último mensaje de PAM que no es la pregunta (p. ej. faillock)
     property int fails: 0
+    signal failed()                   // para el temblor del campo
 
     function login(pw) {
         if (busy || launching || pw === "") return;
-        error = "";
-        if (testing) { error = "TEST MODE · NOTHING HAPPENS"; return; }
+        error = ""; pamInfo = "";
+        if (testing) { error = "TEST MODE · NOTHING HAPPENS"; failed(); return; }
         pending = pw;
         busy = true;
         Greetd.createSession(user);
@@ -56,7 +60,7 @@ ShellRoot {
         target: Greetd
         function onAuthMessage(message, isError, responseRequired, echoResponse) {
             if (responseRequired) { Greetd.respond(root.pending); root.pending = ""; }
-            // los mensajes informativos de PAM no llevan respuesta
+            else if (message.trim() !== "") root.pamInfo = message.trim();   // informativos (faillock…)
         }
         function onReadyToLaunch() {
             root.launching = true;
@@ -64,11 +68,13 @@ ShellRoot {
         }
         function onAuthFailure(message) {
             root.busy = false; root.pending = ""; root.fails++;
-            root.error = "WRONG PASSWORD";
+            root.error = root.pamInfo !== "" ? root.pamInfo.toUpperCase() : "WRONG PASSWORD";
+            root.failed();
         }
         function onError(err) {
             root.busy = false; root.pending = "";
             root.error = "ERROR · " + err;
+            root.failed();
             Greetd.cancelSession();
         }
     }
@@ -90,9 +96,19 @@ ShellRoot {
     }
     Timer { interval: 300; repeat: true; running: root.capsPath !== "" && !root.launching; onTriggered: capsFile.reload() }
 
+    // apagar / reiniciar: la primera pulsación arma, la segunda (en 3 s) lo hace — sin sustos por un clic suelto
     Process { id: power }
-    function poweroff() { if (!testing) { power.command = ["systemctl", "poweroff"]; power.running = true; } }
-    function reboot()   { if (!testing) { power.command = ["systemctl", "reboot"];   power.running = true; } }
+    property string armed: ""
+    Timer { id: disarm; interval: 3000; onTriggered: root.armed = "" }
+    function act(what) {
+        if (what !== "suspend" && armed !== what) { armed = what; disarm.restart(); return; }
+        armed = "";
+        if (testing) { error = "TEST MODE · WOULD " + what.toUpperCase(); return; }
+        power.command = ["systemctl", what]; power.running = true;
+    }
+    function poweroff() { act("poweroff"); }
+    function reboot()   { act("reboot"); }
+    function suspend()  { act("suspend"); }
 
     // ── pantalla ──
     Component {
@@ -102,6 +118,9 @@ ShellRoot {
             id: page
             color: root.cBg
             focus: true
+            opacity: 0
+            Component.onCompleted: fadeIn.start()
+            NumberAnimation { id: fadeIn; target: page; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
 
             SystemClock { id: clock; precision: SystemClock.Minutes }   // solo se ve HH:mm
 
@@ -113,10 +132,11 @@ ShellRoot {
             }
             Rectangle {
                 anchors.centerIn: parent
-                width: 620; height: 420
+                width: 620; height: 440
                 color: Qt.rgba(0, 0, 0, 0.75)
                 border.width: 1
-                border.color: root.cBorder
+                border.color: root.error !== "" ? root.cAccent : root.cBorder
+                Behavior on border.color { ColorAnimation { duration: 180 } }
                 Rectangle { width: 48; height: 2; color: root.cAccent }
             }
 
@@ -151,10 +171,38 @@ ShellRoot {
                 Item { Layout.preferredHeight: 10 }
 
                 Rectangle {
+                    id: field
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: 340
                     implicitHeight: 40
-                    color: root.cSurface
+                    color: flash.running ? Qt.rgba(0.84, 0.1, 0.13, 0.25) : root.cSurface
+                    transform: Translate { id: shakeX }
+                    SequentialAnimation {
+                        id: shake
+                        NumberAnimation { target: shakeX; property: "x"; to: -12; duration: 40 }
+                        NumberAnimation { target: shakeX; property: "x"; to: 10;  duration: 60 }
+                        NumberAnimation { target: shakeX; property: "x"; to: -6;  duration: 60 }
+                        NumberAnimation { target: shakeX; property: "x"; to: 3;   duration: 50 }
+                        NumberAnimation { target: shakeX; property: "x"; to: 0;   duration: 40 }
+                    }
+                    Timer { id: flash; interval: 400 }
+                    Connections {
+                        target: root
+                        function onFailed() { shake.restart(); flash.restart(); }
+                    }
+                    // comprobando / arrancando: una barra que recorre el borde de abajo
+                    Rectangle {
+                        visible: root.busy
+                        anchors.bottom: parent.bottom
+                        width: 60; height: 2
+                        color: root.cAccent
+                        SequentialAnimation on x {
+                            running: root.busy
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 0; to: field.width - 60; duration: 600; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: field.width - 60; to: 0; duration: 600; easing.type: Easing.InOutSine }
+                        }
+                    }
                     border.width: 1
                     border.color: root.error !== "" ? root.cAccent : (pw.activeFocus ? root.cText : root.cBorder)
 
@@ -188,25 +236,39 @@ ShellRoot {
                         enabled: !root.busy
                         Component.onCompleted: forceActiveFocus()
                         onEnabledChanged: if (enabled) forceActiveFocus()
-                        onTextChanged: if (text !== "") root.error = ""
+                        onTextChanged: { if (text !== "") { root.error = ""; idleClear.restart(); } }
                         Keys.onReturnPressed: { root.login(text); text = ""; }
                         Keys.onEnterPressed: { root.login(text); text = ""; }
                         Keys.onEscapePressed: text = ""
                         Keys.onPressed: e => {
                             if (e.key === Qt.Key_F1) root.poweroff();
                             else if (e.key === Qt.Key_F2) root.reboot();
+                            else if (e.key === Qt.Key_F3) root.suspend();
                         }
+                        Timer { id: idleClear; interval: 30000; onTriggered: pw.text = "" }
                     }
+                    MouseArea { anchors.fill: parent; onClicked: pw.forceActiveFocus() }
                 }
 
                 L {
-                    text: root.launching ? "STARTING HYPRLAND…"
+                    Layout.maximumWidth: 560
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: root.armed !== "" ? "PRESS AGAIN TO " + (root.armed === "poweroff" ? "POWER OFF" : "REBOOT")
+                        : root.launching ? "STARTING HYPRLAND…"
                         : root.busy ? "CHECKING…"
                         : root.error !== "" ? root.error + (root.fails > 1 ? "  ×" + root.fails : "")
                         : root.caps ? "CAPS LOCK IS ON"
                         : "TYPE PASSWORD · ENTER"
-                    color: root.error !== "" ? root.cAccent : (root.caps ? "#e28c2f" : root.cDim)
+                    color: root.armed !== "" || root.error !== "" ? root.cAccent : (root.caps ? "#e28c2f" : root.cDim)
                     font.pixelSize: 10
+                    font.letterSpacing: 1
+                }
+                L {     // aviso de faillock antes de que pase
+                    visible: root.fails >= 2 && !root.busy
+                    text: "CAREFUL · 3 WRONG TRIES LOCK THE ACCOUNT FOR 10 MIN"
+                    color: "#e28c2f"
+                    font.pixelSize: 9
                     font.letterSpacing: 1
                 }
             }
@@ -216,11 +278,13 @@ ShellRoot {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 40 }
                 spacing: 24
                 Repeater {
-                    model: [{ k: "F1", t: "POWER OFF", f: root.poweroff }, { k: "F2", t: "REBOOT", f: root.reboot }]
+                    model: [{ k: "F1", a: "poweroff", t: "POWER OFF", f: root.poweroff },
+                            { k: "F2", a: "reboot",   t: "REBOOT",    f: root.reboot },
+                            { k: "F3", a: "suspend",  t: "SUSPEND",   f: root.suspend }]
                     Text {
                         required property var modelData
-                        text: "[" + modelData.k + "] " + modelData.t
-                        color: hover.hovered ? root.cText : root.cDim
+                        text: "[" + modelData.k + "] " + (root.armed === modelData.a ? "SURE?" : modelData.t)
+                        color: root.armed === modelData.a ? root.cAccent : (hover.hovered ? root.cText : root.cDim)
                         font.family: root.fontMono
                         font.pixelSize: 10
                         font.letterSpacing: 1

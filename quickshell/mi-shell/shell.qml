@@ -30,6 +30,7 @@ ShellRoot {
     MusicPanel {}
     NowPlaying {}
     Notifications {}
+    Osd {}
     Lock {}
     Ipc {}
 

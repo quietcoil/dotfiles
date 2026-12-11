@@ -1,4 +1,11 @@
-// Launcher — Super+R: buscar y abrir apps. Flechas para moverse, Enter abre, Esc o clic fuera cierra.
+// Launcher — Super+R: buscar y abrir apps, y algo más:
+//   texto        apps (por nombre, iniciales "vsc", palabras, descripción, palabras clave)
+//   = 2^10 · 10 usd to eur · 3 km in mi     calculadora (qalc); Enter copia el resultado
+//   (las cuentas sencillas como 12*7 salen solas, sin "=")
+//   > comando    ejecutarlo · Ctrl+Enter: en una terminal (para ver lo que dice)
+//   ? texto      buscar en la web
+// Si ninguna app coincide, ofrece buscar en la web o ejecutarlo.
+// ↑↓ / Tab / Ctrl+J·K / RePág·AvPág para moverse, Enter abre, Esc o clic fuera cierra.
 // Las apps que más abres salen primero (cuenta guardada en el estado de Quickshell).
 import QtQuick
 import QtQuick.Layouts
@@ -16,8 +23,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: Ui.launcher ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    implicitWidth: 560
-    implicitHeight: 440
+    implicitWidth: 600
+    implicitHeight: 480
     color: "transparent"
     visible: Ui.launcher
 
@@ -38,34 +45,113 @@ PanelWindow {
         onLoaded: { try { win.uses = JSON.parse(text()) || {}; } catch (e) { win.uses = {}; } }
     }
 
+    // ── qué se ha escrito ──
+    readonly property string raw: search.text
+    readonly property string q: raw.trim().toLowerCase()
+    readonly property string mode: raw.startsWith(">") ? "run"
+                                  : raw.startsWith("?") ? "web"
+                                  : raw.startsWith("=") ? "calc"
+                                  : /^[\d\s.,+\-*\/^()%]+$/.test(q) && /\d\s*[+\-*\/^%]\s*[\d(]/.test(q) ? "calc"
+                                  : "apps"
+    readonly property string arg: (mode === "apps" || (mode === "calc" && !raw.startsWith("="))) ? raw.trim() : raw.slice(1).trim()
+
+    // ── apps: puntuación sencilla y rápida ──
+    function initials(s) { return s.split(/[\s\-_.]+/).filter(w => w).map(w => w[0]).join("").toLowerCase(); }
+    function subseq(s, q) {                 // "vscd" ⊂ "visual studio code"
+        let i = 0;
+        for (const c of s) if (c === q[i] && ++i === q.length) return true;
+        return false;
+    }
+    function score(a, q) {
+        const n = a.name.toLowerCase();
+        if (n.startsWith(q)) return 100;
+        if (n.split(/[\s\-_.]+/).some(w => w.startsWith(q))) return 80;
+        if (initials(a.name).startsWith(q)) return 70;
+        if (n.includes(q)) return 60;
+        if ((a.genericName || "").toLowerCase().includes(q)) return 45;
+        if ((a.keywords || []).some(k => k.toLowerCase().startsWith(q))) return 40;
+        if (a.id.toLowerCase().includes(q)) return 35;
+        if ((a.comment || "").toLowerCase().includes(q)) return 25;
+        if (q.length >= 3 && subseq(n, q)) return 15;
+        return 0;
+    }
+    readonly property var apps: {
+        if (mode !== "apps") return [];
+        const all = DesktopEntries.applications.values.filter(a => !a.noDisplay);
+        const u = uses;
+        if (q === "")
+            return all.sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0) || a.name.localeCompare(b.name)).slice(0, 40);
+        return all.map(a => ({ a: a, s: score(a, q) }))
+                  .filter(x => x.s > 0)
+                  .sort((x, y) => (y.s + Math.min(u[y.a.id] || 0, 30)) - (x.s + Math.min(u[x.a.id] || 0, 30))
+                                  || x.a.name.localeCompare(y.a.name))
+                  .slice(0, 40)
+                  .map(x => x.a);
+    }
+
+    // ── filas que se ven: [{ kind: "app"|"calc"|"web"|"run", app?, text, sub }] ──
+    readonly property var rows: {
+        const r = [];
+        if (mode === "calc" && arg !== "")
+            r.push({ kind: "calc", text: calc.result !== "" ? calc.result : "…", sub: arg });
+        if (mode === "run" && arg !== "")
+            r.push({ kind: "run", text: arg, sub: "RUN · CTRL+ENTER IN TERMINAL" });
+        if (mode === "web" && arg !== "")
+            r.push({ kind: "web", text: arg, sub: "SEARCH THE WEB" });
+        for (const a of apps) r.push({ kind: "app", app: a, text: a.name, sub: (a.genericName || "").toUpperCase() });
+        if (mode === "apps" && q !== "" && apps.length === 0) {
+            r.push({ kind: "web", text: raw.trim(), sub: "SEARCH THE WEB" });
+            r.push({ kind: "run", text: raw.trim(), sub: "RUN AS COMMAND" });
+        }
+        return r;
+    }
     property int sel: 0
     onSelChanged: list.positionViewAtIndex(sel, ListView.Contain)
-    readonly property var apps: {
-        const q = search.text.toLowerCase().trim();
-        return DesktopEntries.applications.values
-            .filter(a => !a.noDisplay)
-            .filter(a => q === "" || a.name.toLowerCase().includes(q)
-                         || (a.genericName || "").toLowerCase().includes(q)
-                         || (a.keywords || []).some(k => k.toLowerCase().includes(q)))
-            .sort((a, b) => {
-                // los que empiezan por la búsqueda, primero; luego los más usados; luego A-Z
-                const sa = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-                const sb = b.name.toLowerCase().startsWith(q) ? 0 : 1;
-                return sa - sb || (uses[b.id] || 0) - (uses[a.id] || 0) || a.name.localeCompare(b.name);
-            })
-            .slice(0, 40);
-    }
-    onAppsChanged: sel = 0
+    onRowsChanged: sel = 0
     onVisibleChanged: if (visible) { search.text = ""; search.forceActiveFocus(); }
 
-    function launch(a) {
-        if (!a) return;
-        a.execute();
+    // ── calculadora (qalc, sin bloquear: espera a que dejes de escribir 120 ms) ──
+    QtObject {
+        id: calc
+        property string result: ""
+    }
+    onArgChanged: if (mode === "calc") calcDelay.restart(); else calc.result = ""
+    Timer {
+        id: calcDelay
+        interval: 120
+        onTriggered: {
+            if (win.arg === "") { calc.result = ""; return; }
+            qalc.command = ["qalc", "-t", "--", win.arg];
+            qalc.running = false; qalc.running = true;
+        }
+    }
+    Process {
+        id: qalc
+        stdout: StdioCollector { onStreamFinished: calc.result = text.trim().split("\n").pop() }
+        onExited: code => { if (code === 127) calc.result = "qalc not installed (pacman -S libqalculate)"; }
+    }
+
+    function activate(row, inTerminal) {
+        if (!row) return;
         Ui.launcher = false;
-        const u = Object.assign({}, uses);
-        u[a.id] = (u[a.id] || 0) + 1;
-        uses = u;
-        usesFile.setText(JSON.stringify(u));
+        if (row.kind === "app") {
+            row.app.execute();
+            const u = Object.assign({}, uses);
+            u[row.app.id] = (u[row.app.id] || 0) + 1;
+            uses = u;
+            usesFile.setText(JSON.stringify(u));
+        } else if (row.kind === "calc") {
+            if (calc.result !== "") Quickshell.execDetached(["wl-copy", "--", calc.result]);
+        } else if (row.kind === "web") {
+            Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(row.text)]);
+        } else if (row.kind === "run") {
+            if (inTerminal) Quickshell.execDetached(["kitty", "--hold", "sh", "-c", row.text]);
+            else Quickshell.execDetached(["sh", "-c", row.text]);
+        }
+    }
+    function move(d) {
+        const n = rows.length;
+        if (n) sel = Math.max(0, Math.min(n - 1, sel + d));
     }
 
     Box {
@@ -78,24 +164,51 @@ PanelWindow {
 
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 40
+                implicitHeight: 44
                 color: Theme.surface
                 border.width: Theme.borderWidth
                 border.color: Theme.accent
-                Label { x: 12; anchors.verticalCenter: parent.verticalCenter; text: ">_"; color: Theme.accent }
+                Label {
+                    x: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.mode === "calc" ? "=" : win.mode === "run" ? "$" : win.mode === "web" ? "?" : ">_"
+                    color: Theme.accent
+                    font.pixelSize: 15
+                }
                 TextInput {
                     id: search
-                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 40; rightMargin: 12 }
+                    anchors { left: parent.left; right: count.left; verticalCenter: parent.verticalCenter; leftMargin: 40; rightMargin: 12 }
                     color: Theme.text
                     font.family: Theme.fontMono
-                    font.pixelSize: 15
+                    font.pixelSize: 16
                     selectionColor: Theme.accent
-                    Keys.onEscapePressed: Ui.launcher = false
-                    Keys.onDownPressed: win.sel = Math.min(win.sel + 1, win.apps.length - 1)
-                    Keys.onUpPressed: win.sel = Math.max(win.sel - 1, 0)
-                    Keys.onTabPressed: win.sel = (win.sel + 1) % Math.max(1, win.apps.length)
-                    Keys.onReturnPressed: win.launch(win.apps[win.sel])
-                    Keys.onEnterPressed: win.launch(win.apps[win.sel])
+                    clip: true
+                    Keys.onEscapePressed: { if (text !== "") text = ""; else Ui.launcher = false; }
+                    Keys.onPressed: e => {
+                        const ctrl = e.modifiers & Qt.ControlModifier;
+                        if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_J)) win.move(1);
+                        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_K)) win.move(-1);
+                        else if (e.key === Qt.Key_PageDown) win.move(8);
+                        else if (e.key === Qt.Key_PageUp) win.move(-8);
+                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.activate(win.rows[win.sel], ctrl);
+                        else return;
+                        e.accepted = true;
+                    }
+                }
+                Label {
+                    anchors.left: search.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: search.text === ""
+                    text: "search apps  ·  = calc  ·  > run  ·  ? web"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSize
+                }
+                Label {
+                    id: count
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    text: win.mode === "apps" && win.q !== "" ? win.apps.length + (win.apps.length === 40 ? "+" : "") : ""
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
                 }
             }
 
@@ -104,47 +217,90 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                model: win.apps
+                model: win.rows
                 currentIndex: win.sel
+                boundsBehavior: Flickable.StopAtBounds
+                highlightMoveDuration: 0
                 delegate: Rectangle {
+                    id: row
                     required property var modelData
                     required property int index
+                    readonly property bool isSel: index === win.sel
+                    readonly property bool big: modelData.kind === "calc"
                     width: list.width
-                    height: 36
-                    color: index === win.sel ? Theme.surfaceHi : "transparent"
-                    Rectangle { visible: index === win.sel; width: 2; height: parent.height; color: Theme.accent }
+                    height: big ? 64 : 38
+                    color: isSel ? Theme.surfaceHi : "transparent"
+                    Rectangle { visible: row.isSel; width: 2; height: parent.height; color: Theme.accent }
+
+                    // icono: el de la app, o un símbolo para calc / web / run
                     AppIcon {
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 22
-                        icon: modelData.icon
-                        fallback: modelData.name
+                        visible: row.modelData.kind === "app"
+                        size: 24
+                        icon: row.modelData.kind === "app" ? row.modelData.app.icon : ""
+                        fallback: row.modelData.text
                     }
                     Label {
-                        x: 46
+                        x: 12
+                        width: 24
+                        horizontalAlignment: Text.AlignHCenter
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 56 - (generic.text ? generic.width + 16 : 0)
-                        text: modelData.name
-                        elide: Text.ElideRight
+                        visible: row.modelData.kind !== "app"
+                        text: row.modelData.kind === "calc" ? "=" : row.modelData.kind === "web" ? "󰖟" : "$"
+                        color: Theme.accent
+                        font.pixelSize: 18
                     }
                     Label {
-                        id: generic
-                        anchors.right: parent.right
+                        x: 48
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: row.big ? -8 : 0
+                        width: parent.width - 60 - (sub.visible && !row.big ? sub.width + 16 : 0)
+                        text: row.modelData.text
+                        font.family: row.big ? Theme.fontDot : Theme.fontMono
+                        font.weight: row.big ? Font.Black : Font.Normal
+                        font.pixelSize: row.big ? 26 : Theme.fontSize + 1
+                        color: row.isSel || row.modelData.kind === "app" ? Theme.text : Theme.textDim
+                    }
+                    Label {
+                        id: sub
+                        visible: text !== ""
+                        anchors.right: row.big ? undefined : parent.right
+                        anchors.left: row.big ? parent.left : undefined
+                        anchors.leftMargin: 48
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: (modelData.genericName || "").toUpperCase()
-                        width: Math.min(implicitWidth, parent.width * 0.4)
-                        elide: Text.ElideRight
+                        anchors.verticalCenterOffset: row.big ? 16 : 0
+                        text: row.big ? row.modelData.sub + "   ·   ENTER COPIES" : row.modelData.sub
+                        width: Math.min(implicitWidth, parent.width * (row.big ? 0.85 : 0.4))
                         color: Theme.textDim
                         font.pixelSize: Theme.fontSmall
                     }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
-                        onEntered: win.sel = index
-                        onClicked: win.launch(modelData)
+                        cursorShape: Qt.PointingHandCursor
+                        onPositionChanged: win.sel = row.index      // solo si el ratón se mueve de verdad
+                        onClicked: win.activate(row.modelData, false)
                     }
                 }
+                Label {
+                    anchors.centerIn: parent
+                    visible: list.count === 0
+                    text: win.mode === "apps" ? "NO APPS" : "TYPE SOMETHING"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+
+            // pie: atajos
+            Label {
+                Layout.fillWidth: true
+                text: "↑↓ move  ·  enter open  ·  esc " + (search.text === "" ? "close" : "clear")
+                      + (win.mode === "run" ? "  ·  ctrl+enter in terminal" : "")
+                color: Theme.border
+                font.pixelSize: Theme.fontSmall
+                horizontalAlignment: Text.AlignRight
             }
         }
     }

@@ -55,7 +55,7 @@ EOF
 install -d -o greeter -g greeter -m 700 /var/lib/greetd
 
 echo "==> cambiar de gestor de inicio"
-systemctl disable plasmalogin.service
+systemctl disable plasmalogin.service 2>/dev/null || true    # ya no existe si quitaste KDE
 systemctl enable greetd.service
 
 echo

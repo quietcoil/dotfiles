@@ -1,5 +1,6 @@
 // DockItem — un icono del dock. Línea debajo: blanca = abierta, roja = ventana activa.
 // Clic: abre la app, o enfoca su ventana (otro clic pasa a la siguiente ventana de esa app).
+// Clic central: abre otra ventana nueva. La etiqueta dice cuántas ventanas tiene.
 import QtQuick
 import Quickshell
 import qs
@@ -39,7 +40,9 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onClicked: m => {
+            if (m.button === Qt.MiddleButton) { if (app.entry) app.entry.execute(); return; }   // otra ventana nueva
             if (app.running) {
                 const i = app.windows.findIndex(t => t.activated);
                 app.windows[(i + 1) % app.windows.length].activate();
@@ -53,7 +56,7 @@ Item {
         anchors.bottom: parent.top
         anchors.bottomMargin: 6
         anchors.horizontalCenter: parent.horizontalCenter
-        text: (app.entry ? app.entry.name : app.name).toUpperCase()
+        text: (app.entry ? app.entry.name : app.name).toUpperCase() + (app.windows.length > 1 ? "  ·" + app.windows.length : "")
         font.pixelSize: Theme.fontSmall
     }
 }

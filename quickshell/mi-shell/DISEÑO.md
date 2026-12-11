@@ -87,3 +87,10 @@ Cada fase es pequeña y termina con algo que funciona. Marca `[x]` al acabar.
 - [x] Lanzador de apps propio
 - [x] Notificaciones propias
 - [x] Pantalla de bloqueo
+- [x] Aviso de volumen en pantalla (OSD)
+- [x] Notificaciones: acciones, iconos, historial y "no molestar"
+- [x] Lanzador: calculadora, comandos y búsqueda web
+
+### Rendimiento (medido)
+- Nada en la barra se anima a 60 fps: el vinilo gira a saltos con el espectro (20 fps de cava).
+  Con música: Quickshell ~9,5 % → ~3 % de un núcleo, GPU 38 W → 13 W.

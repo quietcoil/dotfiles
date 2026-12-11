@@ -32,6 +32,7 @@ PanelWindow {
     }
 
     readonly property var adapter: Bluetooth.defaultAdapter
+    onVisibleChanged: if (visible) Notifs.seen()
     property string confirm: ""        // acción de apagado pendiente de confirmar
 
     Box {
@@ -165,6 +166,62 @@ PanelWindow {
                 }
             }
 
+            // ── NOTIFICACIONES: no molestar + las últimas ──
+            RowLayout {
+                Layout.fillWidth: true
+                Section { Layout.fillWidth: true; title: "notifications · " + Notifs.history.length }
+                Btn { visible: Notifs.history.length > 0; text: "CLEAR"; onClicked: Notifs.clearHistory() }
+                Btn { text: Notifs.dnd ? "󰂛 DND ON" : "󰂚 DND OFF"; active: Notifs.dnd; onClicked: Notifs.setDnd(!Notifs.dnd) }
+            }
+            Label {
+                visible: Notifs.history.length === 0
+                text: Notifs.dnd ? "Do not disturb · only urgent ones will pop up" : "Nothing new"
+                color: Theme.textDim
+                font.pixelSize: Theme.fontSmall
+            }
+            Repeater {
+                model: Notifs.history.slice(0, 5)
+                delegate: Rectangle {
+                    id: hist
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: histCol.implicitHeight + 12
+                    color: histArea.containsMouse ? Theme.surfaceHi : Theme.surface
+                    border.width: Theme.borderWidth
+                    border.color: modelData.critical ? Theme.accent : Theme.border
+                    MouseArea { id: histArea; anchors.fill: parent; hoverEnabled: true }
+                    ColumnLayout {
+                        id: histCol
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 8; rightMargin: 8 }
+                        spacing: 1
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                Layout.fillWidth: true
+                                text: (hist.modelData.app || "system").toUpperCase() + "  ·  " + Notifs.ago(hist.modelData.time)
+                                color: hist.modelData.critical ? Theme.accent : Theme.textDim
+                                font.pixelSize: 9
+                            }
+                            Label {
+                                visible: histArea.containsMouse
+                                text: "✕"
+                                color: Theme.accent
+                                font.pixelSize: Theme.fontSmall
+                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Notifs.forget(hist.modelData.key) }
+                            }
+                        }
+                        Label { Layout.fillWidth: true; text: hist.modelData.summary; font.pixelSize: Theme.fontSmall; font.bold: true }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: text !== ""
+                            text: hist.modelData.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.fontSmall
+                        }
+                    }
+                }
+            }
+
             // ── SISTEMA ──
             Section { Layout.fillWidth: true; title: "system" }
             GridLayout {
@@ -176,8 +233,8 @@ PanelWindow {
                 Btn { Layout.fillWidth: true; text: "AUDIO";     onClicked: { Ui.control = false; Quickshell.execDetached(["pavucontrol"]); } }
                 Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["plasma-systemmonitor"]); } }
                 Btn { Layout.fillWidth: true; text: "LOCK";  onClicked: { Ui.closeAll(); Ui.locked = true; } }
-                Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: Ui.toggle("notes") }
-                Btn { Layout.fillWidth: true; text: "AI";        onClicked: Ui.toggle("chat") }
+                Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: { Ui.control = false; Ui.notes = true; } }
+                Btn { Layout.fillWidth: true; text: "AI";        onClicked: { Ui.control = false; Ui.chat = true; } }
             }
             // apagado con confirmación: primer clic arma, segundo ejecuta
             RowLayout {

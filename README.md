@@ -24,13 +24,13 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 |---|---|
 | Super+Enter / Super+Q | terminal (kitty) |
 | Super+E · Super+B | Dolphin · Helium |
-| Super+R | lanzador |
-| Super+A | chat IA (Claude / local) |
+| Super+R | lanzador: apps (también por iniciales, «vsc»), `= 2^10` / `10 usd to eur` calculadora (Enter copia), `> cmd` ejecutar (Ctrl+Enter en terminal), `? texto` buscar en la web |
+| Super+A | chat IA (Claude / local): ↑ recupera la pregunta anterior, Esc para la respuesta, COPY en cada mensaje |
 | Super+N | notas (vault en ~/Documents/notas, un .md por nota) + portapapeles |
 | Super+Tab | ventanas de todos los escritorios, en directo (flechas + Enter, arrastrar o 1-9 para moverlas) |
 | Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
-| Super+Escape | centro de control |
+| Super+Escape | centro de control: sonido, Bluetooth, red/VPN, **notificaciones (historial + no molestar)**, sistema |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
 | Super+C · V · F · M | cerrar · flotante · pantalla completa · maximizar |
@@ -40,7 +40,11 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+1…9 (+Shift) | ir a escritorio (llevar ventana) |
 | Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/captura.sh`, enlazado en `~/.local/bin/captura`) |
 
+Además: aviso en pantalla al cambiar el volumen (teclas multimedia, rueda en la barra); notificaciones con
+icono, acciones de la app y pausa al pasar el ratón; clic central en el dock = otra ventana de esa app.
+
 ## Dependencias opcionales
+- `libqalculate` (`qalc`) — calculadora y conversiones del lanzador
 - `cava` — espectro de audio en la barra
 - `spotify-launcher` — Spotify (aparece en la barra vía MPRIS)
 - `ollama-cuda` + `ollama pull qwen2.5:7b` — modelo local en el chat

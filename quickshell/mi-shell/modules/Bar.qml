@@ -224,7 +224,8 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
                     size: 18
                     art: Media.art
-                    spinning: Media.playing
+                    // gira a saltos, con cada fotograma del espectro (ver Media.frame)
+                    rotation: (Media.frame * 360 * 1000 / (Media.barFps * Theme.vinylTurnMs)) % 360
                 }
                 Label {
                     Layout.alignment: Qt.AlignVCenter
@@ -331,7 +332,13 @@ PanelWindow {
             color: Ui.control ? Theme.accent : (tabArea.containsMouse ? Theme.surfaceHi : "transparent")
             border.width: Theme.borderWidth
             border.color: Ui.control ? Theme.accent : Theme.border
-            Label { anchors.centerIn: parent; text: Ui.control ? "▴" : "▾"; font.pixelSize: Theme.fontSmall }
+            Label { anchors.centerIn: parent; text: Ui.control ? "▴" : (Notifs.dnd ? "󰂛" : "▾"); color: Notifs.dnd && !Ui.control ? Theme.textDim : Theme.text; font.pixelSize: Theme.fontSmall }
+            Rectangle {              // notificaciones sin ver
+                visible: Notifs.unread > 0 && !Ui.control
+                anchors { top: parent.top; right: parent.right; margins: 2 }
+                width: 5; height: 5
+                color: Theme.accent
+            }
             MouseArea {
                 id: tabArea
                 anchors.fill: parent

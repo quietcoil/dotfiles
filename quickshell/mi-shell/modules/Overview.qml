@@ -43,6 +43,10 @@ PanelWindow {
                         : w.name.replace(/^special:/, "") + " (oculto)";
     }
 
+    // tamaño de las tarjetas: más grandes cuantas menos ventanas hay (16:9 + título)
+    readonly property int cardW: wins.length <= 2 ? 560 : wins.length <= 6 ? 440 : 340
+    readonly property int cardH: Math.round((cardW - 12) * 9 / 16) + 44
+
     property var dragging: null   // ventana que se está arrastrando
     property var hovered: null    // ventana bajo el ratón (para 1-9)
 
@@ -221,8 +225,8 @@ PanelWindow {
                                             required property var modelData
                                             readonly property bool isActive: Hyprland.activeToplevel === modelData
                                             readonly property bool isSel: win.selected === modelData
-                                            width: 340
-                                            height: 230
+                                            width: win.cardW
+                                            height: win.cardH
                                             color: Theme.surface
                                             opacity: win.dragging === modelData ? 0.35 : 1
                                             border.width: isActive || isSel ? 2 : Theme.borderWidth
@@ -231,7 +235,7 @@ PanelWindow {
                                             // vista en directo de la ventana
                                             ScreencopyView {
                                                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-                                                height: 186
+                                                height: win.cardH - 44
                                                 captureSource: card.modelData.wayland
                                                 live: win.visible
                                                 constraintSize: Qt.size(width, height)
