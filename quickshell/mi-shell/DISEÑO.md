@@ -100,6 +100,9 @@ Cada fase es pequeña y termina con algo que funciona. Marca `[x]` al acabar.
 - [x] Sensores compactos en la barra: temperatura + raya de uso; el detalle al pasar el ratón
 - [x] Modo juego (Super+Shift+G): restaura los valores exactos de Hyprland, aunque el shell se reinicie
 - [x] Mezclador por app en el centro de control: volumen, silencio y salida de cada una
+- [x] Estado de las copias (btrbk) en el centro de control, aviso si fallan o llevan >2 días
+- [x] Salidas de audio en una fila desplegable
+- [x] Capturas: editar (satty), OCR, cuentagotas · lanzador: / archivos, : emoji, # portapapeles
 
 ### Rendimiento (medido)
 - Nada en la barra se anima a 60 fps: el vinilo gira a saltos con el espectro (20 fps de cava).

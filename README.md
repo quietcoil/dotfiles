@@ -34,6 +34,9 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
 | Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Grabaciones; otra vez = parar |
 | Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
+| Super+Shift+E | captura de zona y pintar / tapar encima (satty) |
+| Super+Shift+T | copiar el texto de una zona de la pantalla (OCR, tesseract) |
+| Super+Shift+P | cuentagotas: copia el color del píxel (hyprpicker) |
 | Super+Escape | centro de control: sonido, Bluetooth, red/VPN, **notificaciones (historial + no molestar)**, sistema |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
@@ -50,7 +53,10 @@ icono, acciones de la app y pausa al pasar el ratón; clic central en el dock = 
 Por IPC (para atajos o scripts): `qs -c mi-shell ipc call toggle dnd|caffeine|night|mic|game|state`,
 `qs -c mi-shell ipc call ui dismiss` (cerrar todas las notificaciones).
 
+Lanzador (Super+R): `=` calculadora · `>` ejecutar · `?` web · `/` archivos · `:` emoji · `#` portapapeles.
+
 ## Dependencias opcionales
+- `satty` — pintar sobre capturas · `tesseract-data-spa` — OCR en español · `fd` — archivos en el lanzador
 - `wf-recorder` — grabar la pantalla · `hyprsunset` — luz nocturna · `pacman-contrib` (`checkupdates`) — actualizaciones en la barra
 - `libqalculate` (`qalc`) — calculadora y conversiones del lanzador
 - `cava` — espectro de audio en la barra

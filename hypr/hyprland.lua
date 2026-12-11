@@ -229,6 +229,9 @@ hl.bind(M .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 -- capturas de pantalla, como en Windows (~/.local/bin/captura: grim + slurp; Spectacle no funciona en Hyprland)
 hl.bind(M .. " + SHIFT + S", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura zona"))   -- seleccionar zona
 hl.bind("Print",             hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura"))        -- pantalla entera
+hl.bind(M .. " + SHIFT + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura editar")) -- zona + pintar/tapar (satty)
+hl.bind(M .. " + SHIFT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura texto"))  -- copiar el texto de una zona (OCR)
+hl.bind(M .. " + SHIFT + P", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura color"))  -- cuentagotas
 
 -- ratón: SUPER + arrastrar = mover, SUPER + botón derecho = redimensionar
 hl.bind(M .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })

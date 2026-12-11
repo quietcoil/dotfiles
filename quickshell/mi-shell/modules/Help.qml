@@ -47,6 +47,9 @@ PanelWindow {
             ["Super+B", "browser (Helium)"],
             ["Print", "screenshot · full screen"],
             ["Super+Shift+S", "screenshot · area"],
+            ["Super+Shift+E", "screenshot · area + draw"],
+            ["Super+Shift+T", "copy text from area (OCR)"],
+            ["Super+Shift+P", "color picker"],
             ["Super+Shift+R", "record screen · again = stop"],
             ["Super+Shift+G", "game mode · max FPS, no popups"]
         ]},

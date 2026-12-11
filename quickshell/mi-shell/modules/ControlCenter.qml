@@ -35,8 +35,9 @@ PanelWindow {
     }
 
     readonly property var adapter: Bluetooth.defaultAdapter
-    onVisibleChanged: if (visible) { Notifs.seen(); histOpen = false; flick.contentY = 0; }
-    property bool histOpen: false      // historial desplegado (si no, solo las 3 últimas)
+    onVisibleChanged: if (visible) { Notifs.seen(); histOpen = false; outOpen = false; Backups.refresh(); flick.contentY = 0; }
+    property bool histOpen: false
+    property bool outOpen: false       // lista de salidas de audio desplegada      // historial desplegado (si no, solo las 3 últimas)
     readonly property int histPeek: 3
     property string confirm: ""        // acción de apagado pendiente de confirmar
 
@@ -165,14 +166,21 @@ PanelWindow {
                 }
                 Label { text: Math.round(Audio.volume * 100) + "%"; Layout.preferredWidth: 36 }
             }
+            // salida: una fila con la actual; clic = desplegar las demás
+            Btn {
+                Layout.fillWidth: true
+                visible: Audio.sinks.length > 0
+                text: (Audio.bluetooth ? "󰂯  " : "󰕾  ") + Audio.name + (Audio.sinks.length > 1 ? (win.outOpen ? "   ▴" : "   ▾") : "")
+                active: true
+                onClicked: if (Audio.sinks.length > 1) win.outOpen = !win.outOpen
+            }
             Repeater {
-                model: Audio.sinks
+                model: win.outOpen ? Audio.sinks.filter(n => n !== Audio.sink) : []
                 delegate: Btn {
                     required property var modelData
                     Layout.fillWidth: true
                     text: (modelData.name.startsWith("bluez") ? "󰂯  " : "󰕾  ") + Audio.shortName(modelData)
-                    active: Audio.sink === modelData
-                    onClicked: Audio.use(modelData)
+                    onClicked: { Audio.use(modelData); win.outOpen = false; }
                 }
             }
 
@@ -413,6 +421,44 @@ PanelWindow {
 
             // ── SISTEMA ──
             Section { Layout.fillWidth: true; title: "system" }
+            // copias (btrbk): cuándo fue la última, cuántas hay, espacio libre y la próxima. Clic = abrir la carpeta
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 30
+                color: bkArea.containsMouse ? Theme.surfaceHi : Theme.surface
+                border.width: Theme.borderWidth
+                border.color: Backups.problem ? Theme.accent : Theme.border
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                    spacing: 8
+                    Label { text: "󰁯"; font.pixelSize: 14; color: Backups.problem ? Theme.accent : Theme.ok }
+                    Label {
+                        text: !Backups.checked ? "BACKUP · …"
+                            : Backups.failed ? "BACKUP FAILED"
+                            : !Backups.ok ? "BACKUP DISK NOT MOUNTED"
+                            : "BACKUP · " + Backups.ago(Backups.last).toUpperCase()
+                        color: Backups.problem ? Theme.accent : Theme.text
+                        font.pixelSize: Theme.fontSmall
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignRight
+                        visible: Backups.ok
+                        text: Backups.count + " snaps · " + Backups.free + " free"
+                            + (Backups.next ? " · next " + Qt.formatDateTime(Backups.next, Backups.next.getTime() - Date.now() < 86400000 ? "HH:mm" : "ddd HH:mm") : "")
+                        color: Theme.textDim
+                        font.pixelSize: 9
+                        elide: Text.ElideLeft
+                    }
+                }
+                MouseArea {
+                    id: bkArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { Ui.control = false; Quickshell.execDetached(["xdg-open", Backups.target]); }
+                }
+            }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3

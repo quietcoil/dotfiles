@@ -435,7 +435,7 @@ PanelWindow {
         Row {
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
-            visible: Audio.recorders.length > 0 || Audio.micMuted || Extras.caffeine || Extras.night || Extras.game   // no micBox.visible: depende de este mismo Row
+            visible: Audio.recorders.length > 0 || Audio.micMuted || Extras.caffeine || Extras.night || Extras.game || Backups.problem   // no micBox.visible: depende de este mismo Row
             Rectangle {
                 id: micBox
                 readonly property bool rec: Audio.recorders.length > 0
@@ -463,6 +463,14 @@ PanelWindow {
             }
             Label { visible: Extras.caffeine; anchors.verticalCenter: parent.verticalCenter; text: "󰅶"; color: Theme.warn; font.pixelSize: 13 }
             Label { visible: Extras.night; anchors.verticalCenter: parent.verticalCenter; text: "󰖔"; color: Theme.warn; font.pixelSize: 13 }
+            Label {           // copias con problemas (clic = centro de control)
+                visible: Backups.problem
+                anchors.verticalCenter: parent.verticalCenter
+                text: "󰁯!"
+                color: Theme.accent
+                font.pixelSize: 13
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("control") }
+            }
             Label {           // modo juego (clic = salir)
                 visible: Extras.game
                 anchors.verticalCenter: parent.verticalCenter

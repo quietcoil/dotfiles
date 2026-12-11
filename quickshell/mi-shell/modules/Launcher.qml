@@ -50,6 +50,9 @@ PanelWindow {
     readonly property string q: raw.trim().toLowerCase()
     readonly property string mode: raw.startsWith(">") ? "run"
                                   : raw.startsWith("?") ? "web"
+                                  : raw.startsWith("/") ? "files"
+                                  : raw.startsWith(":") ? "emoji"
+                                  : raw.startsWith("#") ? "clip"
                                   : raw.startsWith("=") ? "calc"
                                   : /^[\d\s.,+\-*\/^()%]+$/.test(q) && /\d\s*[+\-*\/^%]\s*[\d(]/.test(q) ? "calc"
                                   : "apps"
@@ -89,7 +92,43 @@ PanelWindow {
                   .map(x => x.a);
     }
 
-    // ── filas que se ven: [{ kind: "app"|"calc"|"web"|"run", app?, text, sub }] ──
+    // ── / archivos: fd en tu carpeta personal (sin ocultos, respeta .gitignore), al dejar de escribir ──
+    property var files: []
+    Timer {
+        id: fdDelay
+        interval: 150
+        onTriggered: {
+            if (win.mode !== "files" || win.arg === "") { win.files = []; return; }
+            fd.running = false;
+            fd.command = ["fd", "-i", "--max-results", "40", "--", win.arg, Quickshell.env("HOME")];
+            fd.running = true;
+        }
+    }
+    Process {
+        id: fd
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const home = Quickshell.env("HOME");
+                // primero lo más corto (lo más probable), carpetas con / al final
+                win.files = text.split("\n").filter(l => l).sort((a, b) => a.length - b.length).slice(0, 40);
+            }
+        }
+        onExited: code => { if (code === 127) win.files = []; }
+    }
+
+    // ── : emoji (data/emoji.tsv: "emoji<TAB>nombre") ──
+    property var emojis: []
+    FileView {
+        path: Quickshell.shellDir + "/data/emoji.tsv"
+        onLoaded: win.emojis = text().split("\n").filter(l => l && !l.startsWith("#")).map(l => l.split("\t"))
+    }
+    function emojiMatches(q) {
+        const words = q.toLowerCase().split(/\s+/).filter(w => w);
+        return emojis.filter(e => words.every(w => e[1].includes(w)))
+                     .sort((a, b) => a[1].length - b[1].length).slice(0, 40);
+    }
+
+    // ── filas que se ven: [{ kind: "app"|"calc"|"web"|"run"|"file"|"emoji"|"clip", app?, text, sub, … }] ──
     readonly property var rows: {
         const r = [];
         if (mode === "calc" && arg !== "")
@@ -98,6 +137,21 @@ PanelWindow {
             r.push({ kind: "run", text: arg, sub: "RUN · CTRL+ENTER IN TERMINAL" });
         if (mode === "web" && arg !== "")
             r.push({ kind: "web", text: arg, sub: "SEARCH THE WEB" });
+        if (mode === "files") {
+            const home = Quickshell.env("HOME");
+            for (const f of files) {
+                const dir = f.endsWith("/");
+                const p = dir ? f.slice(0, -1) : f;
+                const i = p.lastIndexOf("/");
+                r.push({ kind: "file", path: p, dir: dir, text: p.slice(i + 1) + (dir ? "/" : ""),
+                         sub: p.slice(0, i).replace(home, "~") });
+            }
+        }
+        if (mode === "emoji" && arg !== "")
+            for (const e of emojiMatches(arg)) r.push({ kind: "emoji", emoji: e[0], text: e[1], sub: "" });
+        if (mode === "clip")
+            for (const c of Clip.entries.filter(c => !c.image && c.text.toLowerCase().includes(arg.toLowerCase())).slice(0, 40))
+                r.push({ kind: "clip", id: c.id, text: c.text.replace(/\s+/g, " "), sub: "" });
         for (const a of apps) r.push({ kind: "app", app: a, text: a.name, sub: (a.genericName || "").toUpperCase() });
         if (mode === "apps" && q !== "" && apps.length === 0) {
             r.push({ kind: "web", text: raw.trim(), sub: "SEARCH THE WEB" });
@@ -115,7 +169,10 @@ PanelWindow {
         id: calc
         property string result: ""
     }
-    onArgChanged: if (mode === "calc") calcDelay.restart(); else calc.result = ""
+    onArgChanged: {
+        if (mode === "calc") calcDelay.restart(); else calc.result = "";
+        if (mode === "files") fdDelay.restart(); else files = [];
+    }
     Timer {
         id: calcDelay
         interval: 120
@@ -144,6 +201,13 @@ PanelWindow {
             if (calc.result !== "") Quickshell.execDetached(["wl-copy", "--", calc.result]);
         } else if (row.kind === "web") {
             Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(row.text)]);
+        } else if (row.kind === "file") {
+            // enter = abrir; ctrl+enter = abrir la carpeta donde está
+            Quickshell.execDetached(["xdg-open", inTerminal && !row.dir ? row.path.slice(0, row.path.lastIndexOf("/")) : row.path]);
+        } else if (row.kind === "emoji") {
+            Quickshell.execDetached(["wl-copy", "--", row.emoji]);
+        } else if (row.kind === "clip") {
+            Clip.copy(row.id);
         } else if (row.kind === "run") {
             if (inTerminal) Quickshell.execDetached(["kitty", "--hold", "sh", "-c", row.text]);
             else Quickshell.execDetached(["sh", "-c", row.text]);
@@ -171,7 +235,7 @@ PanelWindow {
                 Label {
                     x: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: win.mode === "calc" ? "=" : win.mode === "run" ? "$" : win.mode === "web" ? "?" : ">_"
+                    text: ({ calc: "=", run: "$", web: "?", files: "/", emoji: ":", clip: "#" })[win.mode] ?? ">_"
                     color: Theme.accent
                     font.pixelSize: 15
                 }
@@ -199,7 +263,7 @@ PanelWindow {
                     anchors.left: search.left
                     anchors.verticalCenter: parent.verticalCenter
                     visible: search.text === ""
-                    text: "search apps  ·  = calc  ·  > run  ·  ? web"
+                    text: "search apps  ·  = calc  ·  > run  ·  ? web  ·  / files  ·  : emoji  ·  # clipboard"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSize
                 }
@@ -247,7 +311,7 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         anchors.verticalCenter: parent.verticalCenter
                         visible: row.modelData.kind !== "app"
-                        text: row.modelData.kind === "calc" ? "=" : row.modelData.kind === "web" ? "󰖟" : "$"
+                        text: ({ calc: "=", web: "󰖟", run: "$", file: row.modelData.dir ? "󰉋" : "󰈔", emoji: row.modelData.emoji, clip: "󰅍" })[row.modelData.kind] ?? "$"
                         color: Theme.accent
                         font.pixelSize: 18
                     }
@@ -287,7 +351,7 @@ PanelWindow {
                 Label {
                     anchors.centerIn: parent
                     visible: list.count === 0
-                    text: win.mode === "apps" ? "NO APPS" : "TYPE SOMETHING"
+                    text: win.mode === "apps" || win.arg !== "" ? "NOTHING FOUND" : "TYPE SOMETHING"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
@@ -296,8 +360,11 @@ PanelWindow {
             // pie: atajos
             Label {
                 Layout.fillWidth: true
-                text: "↑↓ move  ·  enter open  ·  esc " + (search.text === "" ? "close" : "clear")
-                      + (win.mode === "run" ? "  ·  ctrl+enter in terminal" : "")
+                text: search.text === ""
+                      ? "↑↓ move  ·  enter open  ·  esc close"
+                      : "↑↓ move  ·  enter " + (({ emoji: "copy", clip: "copy", calc: "copy" })[win.mode] ?? "open")
+                        + "  ·  esc clear"
+                        + (win.mode === "run" ? "  ·  ctrl+enter in terminal" : win.mode === "files" ? "  ·  ctrl+enter open folder" : "")
                 color: Theme.border
                 font.pixelSize: Theme.fontSmall
                 horizontalAlignment: Text.AlignRight
