@@ -21,7 +21,11 @@ Item {
     }
     AppIcon {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 4
+        // al pasar el ratón sube un poco y crece (sin rebote); al pulsar, se hunde
+        y: area.pressed ? 5 : (area.containsMouse ? 0 : 4)
+        scale: area.pressed ? 0.94 : (area.containsMouse ? 1.12 : 1)
+        Behavior on y { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         size: 30
         icon: app.entry ? app.entry.icon : ""
         fallback: app.name

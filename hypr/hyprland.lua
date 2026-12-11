@@ -103,6 +103,8 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 3,   bezier = "sali
 hl.animation({ leaf = "border",      enabled = true, speed = 3,   bezier = "lineal" })
 hl.animation({ leaf = "fade",        enabled = true, speed = 3,   bezier = "salida" })
 hl.animation({ leaf = "layers",      enabled = true, speed = 3,   bezier = "salida",  style = "fade" })
+hl.animation({ leaf = "layersIn",    enabled = true, speed = 2,   bezier = "salida" })    -- paneles: entran en ~200 ms
+hl.animation({ leaf = "layersOut",   enabled = true, speed = 1.5, bezier = "entrada" })   -- y se van en ~150 ms
 hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "salida",  style = "slide" })
 
 -- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
@@ -112,6 +114,13 @@ hl.layer_rule({
     blur = true,
     ignore_alpha = 0.3,
 })
+-- cada panel entra desde donde vive: los laterales desde su borde, los de la barra hacia abajo,
+-- los centrales con un "pop" corto. (Hyprland anima la capa entera: cero coste para el shell.)
+hl.layer_rule({ name = "anim-derecha",   match = { namespace = "^mi-shell-notes$" },                         animation = "slide right" })
+hl.layer_rule({ name = "anim-izquierda", match = { namespace = "^mi-shell-(chat|code)$" },                    animation = "slide left" })
+hl.layer_rule({ name = "anim-barra",     match = { namespace = "^mi-shell-(control|music|calendar)$" },       animation = "slide top" })
+hl.layer_rule({ name = "anim-centro",    match = { namespace = "^mi-shell-(launcher|help)$" },                animation = "popin 94%" })
+hl.layer_rule({ name = "anim-osd",       match = { namespace = "^mi-shell-osd$" },                           animation = "slide bottom" })
 hl.layer_rule({     -- los paneles ya se dibujan solos: sin animación de Hyprland encima
     name = "mi-shell-no-anim",
     match = { namespace = "^mi-shell-(wallpaper|overview|dock)$" },

@@ -37,9 +37,27 @@ PanelWindow {
                 readonly property var mainAction: modelData.actions.find(a => a.identifier === "default") ?? null
                 readonly property var buttons: modelData.actions.filter(a => a.identifier !== "default")
                 readonly property string pic: modelData.image || ""
+                // tarjeta de agente (scripts/claude-aviso.sh): "waiting" | "done" | ""
+                readonly property string agent: (modelData.hints && modelData.hints["x-mi-shell-agent"]) || ""
+                readonly property string meta: (modelData.hints && modelData.hints["x-mi-shell-meta"]) || ""
+                readonly property color tone: agent === "done" ? Theme.ok : (agent === "waiting" || critical ? Theme.accent : Theme.border)
                 width: col.width
                 height: body.implicitHeight + 22
-                border.color: critical ? Theme.accent : (hover.hovered ? Theme.textDim : Theme.border)
+                border.color: agent !== "" || critical ? tone : (hover.hovered ? Theme.textDim : Theme.border)
+
+                // franja de estado a la izquierda (agentes: verde = terminó, rojo = te necesita)
+                Rectangle {
+                    visible: card.agent !== "" || card.critical
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: 3
+                    color: card.tone
+                    SequentialAnimation on opacity {        // "te necesita": late despacio
+                        running: card.agent === "waiting" && card.critical
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
+                    }
+                }
 
                 // entra deslizándose desde la derecha
                 transform: Translate { id: slide; x: 40 }
@@ -111,10 +129,25 @@ PanelWindow {
                         spacing: 3
                         RowLayout {
                             Layout.fillWidth: true
+                            Rectangle {          // insignia de estado del agente
+                                visible: card.agent !== ""
+                                implicitWidth: badge.implicitWidth + 10
+                                implicitHeight: 15
+                                color: card.tone
+                                Label {
+                                    id: badge
+                                    anchors.centerIn: parent
+                                    text: card.agent === "done" ? "✓ DONE" : "● NEEDS YOU"
+                                    color: Theme.bg
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+                            }
                             Label {
                                 Layout.fillWidth: true
                                 text: (card.modelData.appName || "SYSTEM").toUpperCase()
-                                color: card.critical ? Theme.accent : Theme.textDim
+                                color: card.agent === "" && card.critical ? Theme.accent : Theme.textDim
                                 font.pixelSize: Theme.fontSmall
                                 font.letterSpacing: 1
                             }
@@ -134,13 +167,13 @@ PanelWindow {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: card.modelData.summary
+                            text: card.agent !== "" ? card.modelData.summary.replace(/^(DONE|NEEDS YOU|WAITING) · /, "") : card.modelData.summary
                             font.bold: true
                         }
                         Text {
                             Layout.fillWidth: true
                             visible: text !== ""
-                            text: card.modelData.body
+                            text: card.modelData.body.replace(/\n/g, "<br>")      // StyledText ignora los \n
                             textFormat: Text.StyledText
                             wrapMode: Text.Wrap
                             maximumLineCount: hover.hovered ? 12 : 4
@@ -149,6 +182,14 @@ PanelWindow {
                             linkColor: Theme.accent
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.fontSmall
+                        }
+                        Label {                 // dónde está el agente y cuánto tardó
+                            Layout.fillWidth: true
+                            visible: card.meta !== ""
+                            text: "▸ " + card.meta.toUpperCase()
+                            color: card.tone
+                            font.pixelSize: 9
+                            font.letterSpacing: 1
                         }
                         // acciones de la app (Responder, Abrir…)
                         Flow {

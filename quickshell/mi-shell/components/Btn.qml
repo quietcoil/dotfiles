@@ -12,7 +12,8 @@ Rectangle {
 
     implicitWidth: lbl.implicitWidth + 16
     implicitHeight: 24
-    color: active ? Theme.accent : (area.containsMouse ? Theme.surfaceHi : "transparent")
+    color: area.pressed ? (active ? Qt.darker(Theme.accent, 1.3) : Theme.border)
+         : active ? Theme.accent : (area.containsMouse ? Theme.surfaceHi : "transparent")
     border.width: Theme.borderWidth
     border.color: active ? Theme.accent : (area.containsMouse ? Theme.textDim : Theme.border)
 
@@ -21,6 +22,7 @@ Rectangle {
     Label {
         id: lbl
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: area.pressed ? 1 : 0     // se "hunde" al pulsar
         text: root.text
         font.pixelSize: root.fontSize
         color: root.active ? Theme.text : (root.danger ? Theme.accent : Theme.text)

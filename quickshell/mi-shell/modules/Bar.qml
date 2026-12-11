@@ -38,7 +38,21 @@ PanelWindow {
     }
 
     // ─────────────── IZQUIERDA ───────────────
+    // recuadro rojo del escritorio activo: se desliza de uno a otro en vez de saltar
+    Rectangle {
+        id: wsHighlight
+        readonly property int idx: (Hyprland.focusedWorkspace?.id ?? 0) - 1
+        readonly property var target: idx >= 0 && idx < wsRep.count ? wsRep.itemAt(idx) : null
+        visible: target !== null && target.visible
+        x: leftRow.x + (target ? target.x : 0)
+        y: leftRow.y + (target ? target.y : 0)
+        width: 26
+        height: bar.itemH
+        color: Theme.accent
+        Behavior on x { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+    }
     RowLayout {
+        id: leftRow
         anchors { left: parent.left; leftMargin: Theme.pad; verticalCenter: parent.verticalCenter }
         spacing: 4
 
@@ -81,6 +95,7 @@ PanelWindow {
         }
 
         Repeater {
+            id: wsRep
             model: Math.max(5, ...Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id))
             delegate: Rectangle {
                 id: wsBtn
@@ -94,7 +109,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: 26
                 implicitHeight: bar.itemH
-                color: focused ? Theme.accent : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")
+                color: focused ? "transparent" : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")   // el rojo lo pone wsHighlight
                 border.color: focused ? Theme.accent
                             : agent === "waiting" ? Theme.accent
                             : agent === "done" ? Theme.ok

@@ -9,7 +9,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | `hypr/hypridle.conf` | bloqueo y apagado de pantalla por inactividad |
 | `kitty/kitty.conf` | terminal con la paleta EVA Nothing |
 | `gtk/MiShell/` | tema GTK (lo instala `scripts/tema-gtk.sh`) |
-| `claude/settings.json` | hooks de Claude Code: avisos de agentes (`scripts/claude-aviso.sh`) |
+| `claude/settings.json` | hooks de Claude Code: avisos de agentes (`scripts/claude-aviso.sh`): una tarjeta por agente que se actualiza (✓ DONE / ● NEEDS YOU), título de la sesión, resumen de la respuesta, cuánto tardó, sonido y botón GO TO WINDOW |
 | `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 | `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `sudo bash greeter/instalar.sh` |
