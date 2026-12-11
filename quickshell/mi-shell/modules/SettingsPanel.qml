@@ -32,8 +32,11 @@ PanelWindow {
     property var wallpapers: []
     Process {
         id: walls
-        command: ["sh", "-c", 'for d in "$HOME/.local/share/wallpapers" "$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME/Pictures)/Wallpapers"; do ' +
-                  '[ -d "$d" ] && find "$d" -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) ! -iname "*ascii*"; done | sort']
+        // carpetas: la de los dotfiles (dotfiles/wallpapers, junto al shell), ~/.local/share/wallpapers y
+        // ~/Pictures/Wallpapers. Si el mismo nombre está en varias, solo una vez
+        command: ["sh", "-c", 'for d in "$(readlink -f "$1/../../wallpapers")" "$HOME/.local/share/wallpapers" "$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME/Pictures)/Wallpapers"; do ' +
+                  '[ -d "$d" ] && find "$d" -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) ! -iname "*ascii*"; done | awk -F/ \'!seen[$NF]++\'',
+                  "sh", Quickshell.shellDir]
         stdout: StdioCollector { onStreamFinished: win.wallpapers = text.split("\n").filter(l => l !== "") }
     }
 
@@ -174,7 +177,7 @@ PanelWindow {
                     }
                 }
                 Label {
-                    text: "Add images to ~/.local/share/wallpapers or ~/Pictures/Wallpapers · Super+W switches to the ASCII version"
+                    text: "Add images to dotfiles/wallpapers, ~/.local/share/wallpapers or ~/Pictures/Wallpapers · Super+W switches to the ASCII version"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }

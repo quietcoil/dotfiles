@@ -64,6 +64,17 @@ Singleton {
         }
     }
 
+    // al elegir un fondo sin versión ASCII (Super+W), crearla a su lado con wallpapers/tools/ascii_wallpaper.py
+    onWallpaperChanged: asciiGen.running = true
+    Process {
+        id: asciiGen
+        command: ["sh", "-c",
+            'alt="${1%.*}-ascii.png"; [ -s "$alt" ] && exit 0; ' +
+            'python3 "$(readlink -f "$2/../../wallpapers/tools/ascii_wallpaper.py")" "$1" "$alt" && ' +
+            'notify-send -a Wallpaper -i "$alt" "ASCII version ready" "Super+W switches to it"',
+            "sh", root.wallpaper, Quickshell.shellDir]
+    }
+
     // el borde de la ventana activa de Hyprland sigue al acento
     onAccentChanged: Quickshell.execDetached(["hyprctl", "eval",
         'hl.config({ general = { col = { active_border = "rgba(' + accent.replace("#", "") + 'ff)" } } })'])

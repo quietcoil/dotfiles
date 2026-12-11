@@ -12,7 +12,8 @@ Singleton {
     //   alternativa ASCII:  wallpapers/tools/ascii_wallpaper.py
     //   orden de dibujo:    wallpapers/tools/print_order.py  (la rejilla que imprime ascii_wallpaper.py)
     readonly property string wallpaper:      Settings.wallpaper                  // se elige en Ajustes (Super+I)
-    readonly property string wallpaperAlt:   home + "/.local/share/wallpapers/EVA-01-ascii.png"
+    // la versión ASCII de cada fondo va a su lado: EVA-01.jpg → EVA-01-ascii.png (Settings la crea si falta)
+    readonly property string wallpaperAlt:   wallpaper.replace(/\.[^.\/]+$/, "") + "-ascii.png"
     readonly property string wallpaperAltOrder: "order-ascii.png"     // en assets/wallpaper/
     readonly property int wallpaperDrawMs: 4000       // duración de la "impresión" (contorno + relleno)
 
