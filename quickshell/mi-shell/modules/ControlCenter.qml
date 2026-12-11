@@ -21,7 +21,9 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Theme.barHeight; right: 8 }
     implicitWidth: 380
-    implicitHeight: content.implicitHeight + 2 * Theme.pad
+    // nunca más alto que la pantalla: si no cabe, el contenido hace scroll
+    readonly property int maxH: (screen ? screen.height : 1080) - Theme.barHeight - 16
+    implicitHeight: Math.min(content.implicitHeight + 2 * Theme.pad, maxH)
     color: "transparent"
     visible: Ui.control
 
@@ -33,7 +35,9 @@ PanelWindow {
     }
 
     readonly property var adapter: Bluetooth.defaultAdapter
-    onVisibleChanged: if (visible) Notifs.seen()
+    onVisibleChanged: if (visible) { Notifs.seen(); histOpen = false; flick.contentY = 0; }
+    property bool histOpen: false      // historial desplegado (si no, solo las 3 últimas)
+    readonly property int histPeek: 3
     property string confirm: ""        // acción de apagado pendiente de confirmar
 
     Box {
@@ -41,9 +45,19 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: Ui.control = false
 
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            contentHeight: content.implicitHeight + 2 * Theme.pad
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
         ColumnLayout {
             id: content
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.pad }
+            x: Theme.pad
+            y: Theme.pad
+            width: flick.width - 2 * Theme.pad
             spacing: Theme.gap
 
             RowLayout {
@@ -336,7 +350,7 @@ PanelWindow {
                 color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
-            // todo el historial (se guarda en disco), con scroll a partir de ~5
+            // historial (se guarda en disco): plegado = las 3 últimas; desplegado = todo, con scroll
             ListView {
                 id: histList
                 Layout.fillWidth: true
@@ -344,8 +358,9 @@ PanelWindow {
                 visible: count > 0
                 clip: true
                 spacing: 4
+                interactive: win.histOpen
                 boundsBehavior: Flickable.StopAtBounds
-                model: Notifs.history
+                model: win.histOpen ? Notifs.history : Notifs.history.slice(0, win.histPeek)
                 delegate: Rectangle {
                     id: hist
                     required property var modelData
@@ -389,6 +404,12 @@ PanelWindow {
                     }
                 }
             }
+            Btn {
+                Layout.fillWidth: true
+                visible: Notifs.history.length > win.histPeek
+                text: win.histOpen ? "SHOW LESS" : "SHOW " + (Notifs.history.length - win.histPeek) + " MORE"
+                onClicked: { win.histOpen = !win.histOpen; histList.positionViewAtBeginning(); }
+            }
 
             // ── SISTEMA ──
             Section { Layout.fillWidth: true; title: "system" }
@@ -431,6 +452,7 @@ PanelWindow {
                 }
             }
             Timer { id: disarm; interval: 3000; onTriggered: win.confirm = "" }
+        }
         }
     }
 }
