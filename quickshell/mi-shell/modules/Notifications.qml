@@ -63,6 +63,19 @@ PanelWindow {
                 transform: Translate { id: slide; x: 40 }
                 opacity: 0
                 Component.onCompleted: enter.start()
+                // salir: se desliza a la derecha y se desvanece; después, lo que toque (cerrar / caducar)
+                property var after: null
+                function leave(fn) {
+                    if (exit.running) return;
+                    after = fn;
+                    exit.start();
+                }
+                ParallelAnimation {
+                    id: exit
+                    NumberAnimation { target: slide; property: "x"; to: 60; duration: Theme.animFast; easing.type: Easing.InCubic }
+                    NumberAnimation { target: card; property: "opacity"; to: 0; duration: Theme.animFast }
+                    onFinished: if (card.after) card.after()
+                }
                 ParallelAnimation {
                     id: enter
                     NumberAnimation { target: slide; property: "x"; to: 0; duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -73,10 +86,10 @@ PanelWindow {
                 MouseArea {           // debajo de ✕ y de los botones: ellos se quedan su clic
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
+                    onClicked: card.leave(() => {
                         if (card.mainAction) card.mainAction.invoke();
                         card.modelData.dismiss();
-                    }
+                    })
                 }
 
                 // barra de tiempo restante (no en las urgentes)
@@ -92,7 +105,7 @@ PanelWindow {
                         duration: 6000
                         running: !card.critical
                         paused: running && hover.hovered
-                        onFinished: card.modelData.expire()
+                        onFinished: card.leave(() => card.modelData.expire())
                     }
                 }
 
@@ -161,7 +174,7 @@ PanelWindow {
                                     anchors.margins: -6
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: card.modelData.dismiss()
+                                    onClicked: card.leave(() => card.modelData.dismiss())
                                 }
                             }
                         }
@@ -202,7 +215,7 @@ PanelWindow {
                                 Btn {
                                     required property var modelData
                                     text: modelData.text.toUpperCase()
-                                    onClicked: { modelData.invoke(); card.modelData.dismiss(); }
+                                    onClicked: { const a = modelData; card.leave(() => { a.invoke(); card.modelData.dismiss(); }); }
                                 }
                             }
                         }

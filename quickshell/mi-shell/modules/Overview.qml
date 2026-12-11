@@ -26,16 +26,26 @@ PanelWindow {
     onVisibleChanged: {
         if (!visible) return;
         Hyprland.refreshToplevels();
+        filter = "";
         sel = Math.max(0, wins.indexOf(Hyprland.activeToplevel));   // empieza en la ventana activa
         overlay.forceActiveFocus();
     }
 
+    // escribir filtra por título o app (los números siguen siendo "mover a escritorio")
+    property string filter: ""
+    function matches(t) {
+        if (filter === "") return true;
+        const q = filter.toLowerCase();
+        return (t.title || "").toLowerCase().includes(q) || ((t.wayland && t.wayland.appId) || "").toLowerCase().includes(q);
+    }
+    onFilterChanged: sel = 0
+
     // escritorios con ventanas, en orden: 1, 2, 3… y al final los especiales (id < 0)
     readonly property var spaces: Hyprland.workspaces.values
-        .filter(w => w.id !== 0 && w.toplevels.values.length > 0)
+        .filter(w => w.id !== 0 && w.toplevels.values.some(t => win.matches(t)))
         .sort((a, b) => (a.id < 0) - (b.id < 0) || a.id - b.id)
     // todas las ventanas en el orden en que se ven, para moverse con el teclado
-    readonly property var wins: spaces.reduce((all, w) => all.concat(w.toplevels.values), [])
+    readonly property var wins: spaces.reduce((all, w) => all.concat(w.toplevels.values.filter(t => win.matches(t))), [])
     property int sel: 0
     readonly property var selected: wins.length ? wins[Math.min(sel, wins.length - 1)] : null
     function spaceTitle(w) {
@@ -90,10 +100,14 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.88)
         focus: true
-        Keys.onEscapePressed: Ui.overview = false
+        Keys.onEscapePressed: { if (win.filter !== "") win.filter = ""; else Ui.overview = false; }
         Keys.onPressed: event => {
             const n = win.wins.length;
-            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+            if (event.key === Qt.Key_Backspace) {
+                win.filter = win.filter.slice(0, -1);
+            } else if (event.text.length === 1 && event.text >= " " && !/[0-9]/.test(event.text) && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                win.filter += event.text;
+            } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                 win.moveTo(win.hovered || win.selected, event.key - Qt.Key_0);
             } else if (n && (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab)) {
                 win.sel = (win.sel + 1) % n;
@@ -119,9 +133,24 @@ PanelWindow {
                     font.pixelSize: 30
                     font.weight: Font.Black
                 }
+                Rectangle {          // lo que has escrito para filtrar
+                    Layout.leftMargin: 14
+                    visible: win.filter !== ""
+                    implicitWidth: filterLbl.implicitWidth + 16
+                    implicitHeight: 26
+                    color: Theme.surface
+                    border.width: Theme.borderWidth
+                    border.color: Theme.accent
+                    Label {
+                        id: filterLbl
+                        anchors.centerIn: parent
+                        text: "/ " + win.filter + "▌  · " + win.wins.length + (win.wins.length === 1 ? " match" : " matches")
+                        font.pixelSize: Theme.fontSmall
+                    }
+                }
                 Label {
                     Layout.leftMargin: 14
-                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   click / arrows + enter = go · drag / 1-9 = move · esc = close"
+                    text: win.spaces.reduce((n, w) => n + w.toplevels.values.length, 0) + " WINDOWS · " + win.spaces.length + " WORKSPACES   ·   type to filter · click / arrows + enter = go · drag / 1-9 = move · esc = close"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
@@ -219,7 +248,7 @@ PanelWindow {
                                     width: parent.width
                                     spacing: 12
                                     Repeater {
-                                        model: space.modelData.toplevels.values
+                                        model: space.modelData.toplevels.values.filter(t => win.matches(t))
                                         delegate: Rectangle {
                                             id: card
                                             required property var modelData

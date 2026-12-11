@@ -110,7 +110,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "sali
 -- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
 hl.layer_rule({
     name = "mi-shell-blur",
-    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying|osd|overview|help)$" },
+    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying|osd|overview|help|settings)$" },
     blur = true,
     ignore_alpha = 0.3,
 })
@@ -119,7 +119,7 @@ hl.layer_rule({
 hl.layer_rule({ name = "anim-derecha",   match = { namespace = "^mi-shell-notes$" },                         animation = "slide right" })
 hl.layer_rule({ name = "anim-izquierda", match = { namespace = "^mi-shell-(chat|code)$" },                    animation = "slide left" })
 hl.layer_rule({ name = "anim-barra",     match = { namespace = "^mi-shell-(control|music|calendar)$" },       animation = "slide top" })
-hl.layer_rule({ name = "anim-centro",    match = { namespace = "^mi-shell-(launcher|help)$" },                animation = "popin 94%" })
+hl.layer_rule({ name = "anim-centro",    match = { namespace = "^mi-shell-(launcher|help|settings)$" },       animation = "popin 94%" })
 hl.layer_rule({ name = "anim-osd",       match = { namespace = "^mi-shell-osd$" },                           animation = "slide bottom" })
 hl.layer_rule({     -- los paneles ya se dibujan solos: sin animación de Hyprland encima
     name = "mi-shell-no-anim",
@@ -191,6 +191,8 @@ hl.bind(M .. " + D",      hl.dsp.exec_cmd(ui .. "code"))                        
 hl.bind(M .. " + SHIFT + D", hl.dsp.window.move({ workspace = 5 }))              -- llevar la ventana al escritorio de desarrollo
 hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
 hl.bind(M .. " + F1",     hl.dsp.exec_cmd(ui .. "help"))                          -- chuleta de atajos
+hl.bind(M .. " + I",      hl.dsp.exec_cmd(ui .. "settings"))                      -- ajustes del shell
+hl.bind(M .. " + SHIFT + R", hl.dsp.exec_cmd(ui .. "record"))                     -- grabar la pantalla (otra vez = parar)
 hl.bind(M .. " + L",      hl.dsp.exec_cmd(ui .. "lock"))                          -- pantalla de bloqueo propia
 hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
 

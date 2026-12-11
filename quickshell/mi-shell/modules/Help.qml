@@ -37,6 +37,7 @@ PanelWindow {
             ["Super+Esc", "control center"],
             ["Super+L", "lock"],
             ["Super+W", "wallpaper normal ⇄ ASCII"],
+            ["Super+I", "settings (accent, wallpaper, dock…)"],
             ["Super+F1", "this help"]
         ]},
         { title: "apps", keys: [
@@ -45,7 +46,8 @@ PanelWindow {
             ["Super+E", "files (Dolphin)"],
             ["Super+B", "browser (Helium)"],
             ["Print", "screenshot · full screen"],
-            ["Super+Shift+S", "screenshot · area"]
+            ["Super+Shift+S", "screenshot · area"],
+            ["Super+Shift+R", "record screen · again = stop"]
         ]},
         { title: "windows", keys: [
             ["Super+C", "close"],

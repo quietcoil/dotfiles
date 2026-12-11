@@ -12,7 +12,7 @@ Singleton {
     readonly property color border:    "#2a2a2a"
     readonly property color text:      "#f0f0f0"
     readonly property color textDim:   "#808080"
-    readonly property color accent:    "#d71921"   // rojo: activo / importante
+    readonly property color accent:    Settings.accent   // rojo EVA por defecto: activo / importante (se cambia en Ajustes)
     readonly property color ok:        "#7fb03a"   // verde EVA
     readonly property color warn:      "#e28c2f"   // naranja
 

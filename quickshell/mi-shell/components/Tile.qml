@@ -19,6 +19,20 @@ Rectangle {
     border.color: on ? Theme.accent : (area.containsMouse ? Theme.textDim : Theme.border)
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
+    // teclado: Tab llega aquí, Enter / Espacio lo pulsan; marco de foco visible
+    activeFocusOnTab: true
+    Keys.onReturnPressed: if (root.enabled_) root.clicked()
+    Keys.onEnterPressed: if (root.enabled_) root.clicked()
+    Keys.onSpacePressed: if (root.enabled_) root.clicked()
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        visible: root.activeFocus
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.accent
+    }
+
     Column {
         anchors.left: parent.left
         anchors.leftMargin: 9

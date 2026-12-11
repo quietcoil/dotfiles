@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+Scope {      // dos objetivos: "ui" y "toggle"
 IpcHandler {
     target: "ui"
     function chat(): void { Ui.toggle("chat"); }
@@ -15,7 +16,24 @@ IpcHandler {
     function music(): void { Ui.toggle("music"); }
     function calendar(): void { Ui.toggle("calendar"); }
     function help(): void { Ui.toggle("help"); }
+    function settings(): void { Ui.toggle("settings"); }
+    function record(): void { Recorder.toggle(); }
     function code(): void { Projects.dev(); }
     function lock(): void { Ui.closeAll(); Ui.locked = true; }
     function close(): void { Ui.closeAll(); }
+    function dismiss(): void { Notifs.dismissAll(); }          // cerrar todas las notificaciones
+}
+// interruptores:  qs -c mi-shell ipc call toggle <dnd|caffeine|night|mic>
+IpcHandler {
+    target: "toggle"
+    function dnd(): void { Notifs.setDnd(!Notifs.dnd); }
+    function caffeine(): void { Extras.caffeine = !Extras.caffeine; }
+    function night(): void { Extras.setNight(!Extras.night); }
+    function mic(): void { Audio.toggleMic(); }
+    function state(): string {
+        return JSON.stringify({ dnd: Notifs.dnd, caffeine: Extras.caffeine, night: Extras.night, nightMissing: Extras.nightMissing,
+                                mic: Audio.micMuted, recording: Recorder.recording, recorderMissing: Recorder.missing,
+                                updates: Updates.count, weather: Weather.ok ? Weather.temp + "° " + Weather.place : "" });
+    }
+}
 }

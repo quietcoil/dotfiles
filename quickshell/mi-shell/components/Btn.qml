@@ -19,6 +19,20 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
+    // teclado: Tab llega aquí, Enter / Espacio lo pulsan; marco de foco visible
+    activeFocusOnTab: true
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        visible: root.activeFocus
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.accent
+    }
+
     Label {
         id: lbl
         anchors.centerIn: parent

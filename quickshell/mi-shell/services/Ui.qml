@@ -16,14 +16,15 @@ Singleton {
     property bool code: false         // barra lateral del escritorio de desarrollo (Super+D)
     property bool locked: false       // pantalla de bloqueo (modules/Lock.qml)
     property bool help: false         // chuleta de atajos (Super+F1)
+    property bool settings: false     // ajustes del shell (Super+I)
 
     function closeAll() {
-        chat = false; notes = false; control = false; overview = false; launcher = false; music = false; calendar = false; help = false;
+        chat = false; notes = false; control = false; overview = false; launcher = false; music = false; calendar = false; help = false; settings = false;
     }
     // los "modales" (lanzador, vista de agentes, centro de control) cierran lo demás
     function toggle(name) {
         const was = root[name];
-        if (["overview", "launcher", "control", "music", "calendar", "help"].includes(name)) closeAll();
+        if (["overview", "launcher", "control", "music", "calendar", "help", "settings"].includes(name)) closeAll();
         root[name] = !was;
     }
 }

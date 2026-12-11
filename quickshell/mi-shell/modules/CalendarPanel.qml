@@ -233,6 +233,14 @@ PanelWindow {
                                         color: !cell.inMonth ? Theme.border
                                              : (cell.isToday ? Theme.text : (index >= 5 ? Theme.textDim : Theme.text))
                                     }
+                                    Label {               // previsión (los próximos 3 días)
+                                        readonly property var w: Weather.forDay(cell.d)
+                                        visible: w !== null && cell.inMonth
+                                        anchors { top: parent.top; right: parent.right; topMargin: 1; rightMargin: 2 }
+                                        text: w ? w.icon : ""
+                                        color: cell.isToday ? Theme.text : Theme.textDim
+                                        font.pixelSize: 9
+                                    }
                                     Rectangle {           // hay eventos ese día
                                         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 3 }
                                         width: 4; height: 4
@@ -252,6 +260,40 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // el tiempo: ahora + próximos días (wttr.in)
+            RowLayout {
+                Layout.fillWidth: true
+                visible: Weather.ok && win.view === "days"
+                spacing: 10
+                Label { text: Weather.icon; font.pixelSize: 26; color: Theme.accent }
+                ColumnLayout {
+                    spacing: 0
+                    Label {
+                        text: Weather.temp + "°"
+                        font.family: Theme.fontDot
+                        font.weight: Font.Black
+                        font.pixelSize: 20
+                    }
+                    Label { text: Weather.desc.toUpperCase(); color: Theme.textDim; font.pixelSize: 9; font.letterSpacing: 1 }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Label { Layout.fillWidth: true; text: Weather.place.toUpperCase(); font.pixelSize: Theme.fontSmall }
+                    Label { text: "FEELS " + Weather.feels + "°"; color: Theme.textDim; font.pixelSize: 9 }
+                }
+                Repeater {
+                    model: Weather.days.slice(1)
+                    ColumnLayout {
+                        required property var modelData
+                        spacing: 0
+                        Label { Layout.alignment: Qt.AlignHCenter; text: win.loc.toString(modelData.date, "ddd").toUpperCase(); color: Theme.textDim; font.pixelSize: 9 }
+                        Label { Layout.alignment: Qt.AlignHCenter; text: modelData.icon; font.pixelSize: 14 }
+                        Label { Layout.alignment: Qt.AlignHCenter; text: modelData.max + "° " + modelData.min + "°"; color: Theme.textDim; font.pixelSize: 9 }
                     }
                 }
             }

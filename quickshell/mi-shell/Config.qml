@@ -11,7 +11,7 @@ Singleton {
     // fondo: dos versiones; Super+W cambia entre ellas "imprimiéndolas" (modules/Wallpaper.qml)
     //   alternativa ASCII:  wallpapers/tools/ascii_wallpaper.py
     //   orden de dibujo:    wallpapers/tools/print_order.py  (la rejilla que imprime ascii_wallpaper.py)
-    readonly property string wallpaper:      home + "/.local/share/wallpapers/EVA-01.jpg"
+    readonly property string wallpaper:      Settings.wallpaper                  // se elige en Ajustes (Super+I)
     readonly property string wallpaperAlt:   home + "/.local/share/wallpapers/EVA-01-ascii.png"
     readonly property string wallpaperAltOrder: "order-ascii.png"     // en assets/wallpaper/
     readonly property int wallpaperDrawMs: 4000       // duración de la "impresión" (contorno + relleno)
@@ -19,11 +19,13 @@ Singleton {
     // dock: apps fijas (id del .desktop + texto para reconocer su ventana por appId).
     // Las apps abiertas que no estén aquí aparecen también, a la derecha de la línea.
     // Iconos: tema YAMIS-Nothing (scripts/tema-iconos.sh); los que no estén, en blanco y negro.
-    readonly property var dockApps: [
-        { id: "org.kde.dolphin", match: "dolphin" },
-        { id: "helium",          match: "helium" },
-        { id: "steam",           match: "steam" }
-    ]
+    // Se editan en Ajustes (Super+I). "match" sale de la clase de ventana del .desktop o, si no
+    // la tiene, de la última parte de su id (org.kde.dolphin → dolphin).
+    readonly property var dockApps: Settings.dockApps.map(id => {
+        const e = DesktopEntries.byId(id);
+        const m = (e && e.startupClass) || id.split(".").pop();
+        return { id: id, match: m.toLowerCase() };
+    })
 
     // escritorio de desarrollo (Super+D): su número y la carpeta de proyectos
     readonly property int codeWorkspace: 5
@@ -42,7 +44,9 @@ Singleton {
     readonly property string musicApp: "spotify-launcher"
 
     // luz nocturna (hyprsunset): temperatura de color en K (más bajo = más cálido)
-    readonly property int nightTemp: 4000
+    readonly property int nightTemp: Settings.nightTemp
+    // tiempo (wttr.in): ciudad, o vacío = la de tu IP
+    readonly property string weatherLocation: Settings.weatherLocation
 
     // umbrales: temperatura (°C) y RAM (%) -> [alto, crítico]
     readonly property var ramUse: [75, 90]

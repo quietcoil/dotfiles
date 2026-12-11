@@ -20,7 +20,8 @@ PanelWindow {
 
     readonly property int itemH: 20          // alto común de los elementos de la barra
 
-    SystemClock { id: clock; precision: SystemClock.Seconds }
+    // sin segundos (Ajustes) la barra solo se redibuja una vez por minuto
+    SystemClock { id: clock; precision: Settings.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
 
     // cafeína (centro de control): mientras esté activo, ni bloqueo ni apagado de pantalla
     IdleInhibitor { window: bar; enabled: Extras.caffeine }
@@ -212,8 +213,16 @@ PanelWindow {
         }
         Label {
             Layout.alignment: Qt.AlignVCenter
+            visible: Settings.clockSeconds
             text: Qt.formatDateTime(clock.date, "ss")
             color: clock.date.getSeconds() % 2 ? Theme.accent : Theme.textDim
+            font.pixelSize: Theme.fontSmall
+        }
+        Label {                 // el tiempo (wttr.in): icono + temperatura
+            Layout.alignment: Qt.AlignVCenter
+            visible: Weather.ok
+            text: Weather.icon + " " + Weather.temp + "°"
+            color: Theme.textDim
             font.pixelSize: Theme.fontSmall
         }
     }
@@ -313,11 +322,11 @@ PanelWindow {
             }
         }
 
-        Sep {}
+        Sep { visible: Settings.showSensors }
 
-        // sensores: ■ CPU 45° 12% OK
+        // sensores: ■ CPU 45° 12% OK  (se pueden ocultar en Ajustes)
         Repeater {
-            model: [
+            model: !Settings.showSensors ? [] : [
                 { name: "CPU", main: SysMon.cpuTemp + "°", sub: SysMon.cpuUse + "%", lvl: SysMon.cpuLevel },
                 { name: "GPU", main: SysMon.gpuTemp + "°", sub: SysMon.gpuUse + "%", lvl: SysMon.gpuLevel },
                 { name: "RAM", main: (SysMon.ramUsedMb / 1024).toFixed(1) + "G", sub: SysMon.ramUse + "%", lvl: SysMon.ramLevel }
@@ -353,6 +362,51 @@ PanelWindow {
         }
 
         Sep {}
+
+        // grabando la pantalla: ● REC 0:12 (clic = parar)
+        Rectangle {
+            Layout.alignment: Qt.AlignVCenter
+            visible: Recorder.recording
+            implicitWidth: recRow.implicitWidth + 12
+            implicitHeight: bar.itemH
+            color: Theme.accent
+            Row {
+                id: recRow
+                anchors.centerIn: parent
+                spacing: 5
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7; height: 7; radius: 4
+                    color: Theme.text
+                    SequentialAnimation on opacity {
+                        running: Recorder.recording
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.2; duration: 500 }
+                        NumberAnimation { to: 1; duration: 500 }
+                    }
+                }
+                Label { text: "REC " + Recorder.fmt(Recorder.seconds); font.pixelSize: Theme.fontSmall; font.bold: true }
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
+        }
+        // actualizaciones pendientes (clic = actualizar en una terminal)
+        Rectangle {
+            Layout.alignment: Qt.AlignVCenter
+            visible: Updates.count > 0 || Updates.updating
+            implicitWidth: updRow.implicitWidth + 12
+            implicitHeight: bar.itemH
+            color: updArea.containsMouse ? Theme.surfaceHi : "transparent"
+            border.width: Theme.borderWidth
+            border.color: Updates.count >= 50 ? Theme.warn : Theme.border
+            Row {
+                id: updRow
+                anchors.centerIn: parent
+                spacing: 5
+                Label { text: Updates.updating ? "󰇚" : "󰚰"; font.pixelSize: 12; color: Updates.count >= 50 ? Theme.warn : Theme.text }
+                Label { text: Updates.updating ? "UPDATING" : Updates.count; font.pixelSize: Theme.fontSmall }
+            }
+            MouseArea { id: updArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Updates.update() }
+        }
 
         // estado: micrófono (rojo = una app te está grabando; clic = silenciar), cafeína, luz nocturna
         Row {

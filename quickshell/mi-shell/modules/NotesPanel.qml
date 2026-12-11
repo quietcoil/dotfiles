@@ -278,36 +278,57 @@ Scope {
                     }
                 }
 
-                // portapapeles
+                // portapapeles: buscar + lista (las imágenes, con miniatura)
                 RowLayout {
                     Layout.fillWidth: true
-                    Section { Layout.fillWidth: true; title: "clipboard · " + Clip.entries.length }
+                    Section { Layout.fillWidth: true; title: "clipboard · " + (Clip.query ? Clip.shown.length + "/" : "") + Clip.entries.length }
                     Btn { text: "CLEAR ALL"; danger: true; onClicked: Clip.clear() }
+                }
+                Field {
+                    id: clipSearch
+                    Layout.fillWidth: true
+                    hint: "search clipboard · Enter copies the first"
+                    input.onTextChanged: Clip.query = input.text
+                    onSubmit: if (Clip.shown.length) { Clip.copy(Clip.shown[0].id); input.text = ""; Ui.notes = false; }
                 }
                 ListView {
                     id: clips
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 30 * 6 + 4 * 5
+                    Layout.preferredHeight: 230
                     clip: true
                     spacing: 4
-                    model: Clip.entries
+                    model: Clip.shown
+                    boundsBehavior: Flickable.StopAtBounds
                     delegate: Rectangle {
+                        id: clipRow
                         required property var modelData
+                        // imágenes: cliphist las lista como "[[ binary data 472 KiB png 903x746 ]]"
+                        readonly property var img: modelData.image ? modelData.text.match(/^\[\[ binary data ([\d.]+ \w+) (\w+) (\d+x\d+) \]\]$/) : null
                         width: clips.width
-                        height: 30
+                        height: modelData.image ? 64 : 30
                         color: row.containsMouse ? Theme.surfaceHi : Theme.surface
                         border.width: Theme.borderWidth
                         border.color: row.containsMouse ? Theme.textDim : Theme.border
+                        Image {
+                            id: thumbImg
+                            visible: clipRow.modelData.image
+                            x: 4; y: 4
+                            width: 96; height: parent.height - 8
+                            source: clipRow.modelData.image ? Clip.thumb(clipRow.modelData.id) : ""
+                            sourceSize: Qt.size(192, 112)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                        }
                         Label {
-                            anchors.left: parent.left
+                            anchors.left: clipRow.modelData.image ? thumbImg.right : parent.left
                             anchors.right: del.left
                             anchors.margins: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            // imágenes: cliphist las lista como "[[ binary data 472 KiB png 903x746 ]]"
-                            readonly property var img: modelData.text.match(/^\[\[ binary data ([\d.]+ \w+) (\w+) (\d+x\d+) \]\]$/)
-                            text: img ? "󰋩  IMAGE · " + img[2].toUpperCase() + " · " + img[3].replace("x", "×") + " · " + img[1]
-                                      : modelData.text.replace(/\s+/g, " ")
-                            color: img ? Theme.accent : Theme.text
+                            text: clipRow.img ? "IMAGE · " + clipRow.img[2].toUpperCase() + "\n" + clipRow.img[3].replace("x", "×") + " · " + clipRow.img[1]
+                                              : clipRow.modelData.text.replace(/\s+/g, " ")
+                            elide: clipRow.img ? Text.ElideNone : Text.ElideRight
+                            color: clipRow.img ? Theme.textDim : Theme.text
                             font.pixelSize: Theme.fontSmall
                         }
                         MouseArea {
@@ -315,7 +336,7 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { Clip.copy(modelData.id); Ui.notes = false; }
+                            onClicked: { Clip.copy(clipRow.modelData.id); Ui.notes = false; }
                         }
                         Label {
                             id: del
@@ -325,13 +346,13 @@ Scope {
                             visible: row.containsMouse
                             text: "✕"
                             color: Theme.accent
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: Clip.remove(modelData.id) }
+                            MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: Clip.remove(clipRow.modelData.id) }
                         }
                     }
                     Label {
                         anchors.centerIn: parent
                         visible: clips.count === 0
-                        text: "NOTHING COPIED YET"
+                        text: Clip.query ? "NO MATCH" : "NOTHING COPIED YET"
                         color: Theme.textDim
                         font.pixelSize: Theme.fontSmall
                     }

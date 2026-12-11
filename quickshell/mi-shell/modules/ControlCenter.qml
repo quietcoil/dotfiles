@@ -66,8 +66,9 @@ PanelWindow {
             // ── interruptores rápidos ──
             GridLayout {
                 Layout.fillWidth: true
-                columns: 4
+                columns: 3
                 columnSpacing: 6
+                rowSpacing: 6
                 Tile {
                     Layout.fillWidth: true
                     icon: Notifs.dnd ? "󰂛" : "󰂚"
@@ -100,6 +101,24 @@ PanelWindow {
                     sub: Audio.micMuted ? "muted" : (Audio.recorders.length > 0 ? "in use" : "on")
                     on: Audio.micMuted
                     onClicked: Audio.toggleMic()
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    icon: "󰑋"
+                    label: "RECORD"
+                    sub: Recorder.missing ? "need wf-recorder" : (Recorder.recording ? "● " + Recorder.fmt(Recorder.seconds) : "screen + sound")
+                    on: Recorder.recording
+                    enabled_: !Recorder.missing
+                    onClicked: { Recorder.toggle(); if (Recorder.recording) Ui.control = false; }
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    icon: Updates.updating ? "󰇚" : "󰚰"
+                    label: "UPDATES"
+                    sub: Updates.updating ? "running…" : Updates.checking ? "checking…"
+                       : Updates.count === 0 ? "up to date" : Updates.count + " pending" + (Updates.aur.length ? " · " + Updates.aur.length + " AUR" : "")
+                    on: Updates.count > 0
+                    onClicked: { if (Updates.count > 0) { Updates.update(); Ui.control = false; } else Updates.check(); }
                 }
             }
             Label {
@@ -286,10 +305,10 @@ PanelWindow {
                 columns: 3
                 columnSpacing: 6
                 rowSpacing: 6
-                Btn { Layout.fillWidth: true; text: "SETTINGS";   onClicked: { Ui.control = false; Quickshell.execDetached(["systemsettings"]); } }
+                Btn { Layout.fillWidth: true; text: "SETTINGS";   onClicked: Ui.toggle("settings") }
+                Btn { Layout.fillWidth: true; text: "SYSTEM";     onClicked: { Ui.control = false; Quickshell.execDetached(["systemsettings"]); } }
                 Btn { Layout.fillWidth: true; text: "AUDIO";     onClicked: { Ui.control = false; Quickshell.execDetached(["pavucontrol"]); } }
                 Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["plasma-systemmonitor"]); } }
-                Btn { Layout.fillWidth: true; text: "LOCK";  onClicked: { Ui.closeAll(); Ui.locked = true; } }
                 Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: { Ui.control = false; Ui.notes = true; } }
                 Btn { Layout.fillWidth: true; text: "AI";        onClicked: { Ui.control = false; Ui.chat = true; } }
             }
@@ -299,6 +318,7 @@ PanelWindow {
                 spacing: 6
                 Repeater {
                     model: [
+                        { key: "lock",     label: "LOCK" },
                         { key: "logout",   label: "LOG OUT" },
                         { key: "reboot",   label: "REBOOT" },
                         { key: "poweroff", label: "SHUT DOWN" }
@@ -307,9 +327,10 @@ PanelWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         text: win.confirm === modelData.key ? "SURE?" : modelData.label
-                        danger: true
+                        danger: modelData.key !== "lock"
                         active: win.confirm === modelData.key
                         onClicked: {
+                            if (modelData.key === "lock") { Ui.closeAll(); Ui.locked = true; return; }   // bloquear no necesita confirmar
                             if (win.confirm !== modelData.key) { win.confirm = modelData.key; disarm.restart(); return; }
                             if (modelData.key === "logout") Hyprland.dispatch("hl.dsp.exit()");
                             else Quickshell.execDetached(["systemctl", modelData.key]);
