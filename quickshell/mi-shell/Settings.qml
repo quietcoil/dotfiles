@@ -70,10 +70,15 @@ Singleton {
     // con wallpapers/tools/preparar.sh. Al terminar sube prepared y el fondo recarga sus mapas
     property int prepared: 0
     property bool ready: false
-    onWallpaperChanged: { prep.running = false; prep.running = true; }
+    // (la ruta se pone aquí, no con un binding en command: el binding podía actualizarse DESPUÉS de
+    //  arrancar el proceso, que entonces preparaba el fondo anterior)
+    onWallpaperChanged: {
+        prep.running = false;
+        prep.command = ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/preparar.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir];
+        prep.running = true;
+    }
     Process {
         id: prep
-        command: ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/preparar.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir]
         onExited: root.prepared++
     }
 
