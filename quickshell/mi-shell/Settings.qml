@@ -29,6 +29,7 @@ Singleton {
     property alias weatherLocation: a.weatherLocation
     property alias clockSeconds: a.clockSeconds
     property alias showSensors: a.showSensors
+    property alias notifDays: a.notifDays          // días que se guarda el historial de notificaciones
 
     function reset() {
         a.accent = "#d71921";
@@ -38,6 +39,7 @@ Singleton {
         a.weatherLocation = "";
         a.clockSeconds = true;
         a.showSensors = true;
+        a.notifDays = 7;
     }
 
     FileView {
@@ -58,6 +60,7 @@ Singleton {
             property string weatherLocation: ""
             property bool clockSeconds: true
             property bool showSensors: true
+            property int notifDays: 7
         }
     }
 

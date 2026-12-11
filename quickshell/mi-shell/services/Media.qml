@@ -71,18 +71,24 @@ Singleton {
     // desenfoque 60 veces por segundo mientras sonaba algo)
     property int frame: 0
     property bool cavaMissing: false
+    property real peak: 60
     Process {
         id: cava
         running: root.playing && !root.cavaMissing
         command: ["cava", "-p", Quickshell.shellDir + "/cava.conf"]
         stdout: SplitParser {
             onRead: data => {
-                root.bars = data.split(";").filter(s => s.length > 0).map(n => parseInt(n) / 8);
+                const v = data.split(";").filter(s => s.length > 0).map(n => parseInt(n));
+                // pico adaptativo: sube al instante, baja un 1,5 % por fotograma (≈ media vida de 2 s),
+                // con un suelo para que el silencio no se amplifique a barras llenas
+                root.peak = Math.max(60, Math.max(...v, root.peak * 0.985));
+                root.bars = v.map(n => Math.min(1, n / root.peak));
                 root.frame++;
             }
         }
         onExited: (code, status) => {
             root.bars = [];
+            root.peak = 60;
             if (code === 127) root.cavaMissing = true;
         }
     }

@@ -96,6 +96,8 @@ Cada fase es pequeña y termina con algo que funciona. Marca `[x]` al acabar.
 - [x] Ajustes sin tocar código (Super+I): acento, fondo, dock, barra, luz nocturna, tiempo
 - [x] Actualizaciones pendientes en la barra · grabar la pantalla · el tiempo en el calendario
 - [x] Teclado en los paneles (Tab + marco de foco) · filtrar en Super+Tab · miniaturas en el portapapeles
+- [x] Historial de notificaciones en disco, con caducidad (1·3·7·30 días en Ajustes)
+- [x] Sensores compactos en la barra: temperatura + raya de uso; el detalle al pasar el ratón
 
 ### Rendimiento (medido)
 - Nada en la barra se anima a 60 fps: el vinilo gira a saltos con el espectro (20 fps de cava).

@@ -324,39 +324,62 @@ PanelWindow {
 
         Sep { visible: Settings.showSensors }
 
-        // sensores: ■ CPU 45° 12% OK  (se pueden ocultar en Ajustes)
-        Repeater {
-            model: !Settings.showSensors ? [] : [
-                { name: "CPU", main: SysMon.cpuTemp + "°", sub: SysMon.cpuUse + "%", lvl: SysMon.cpuLevel },
-                { name: "GPU", main: SysMon.gpuTemp + "°", sub: SysMon.gpuUse + "%", lvl: SysMon.gpuLevel },
-                { name: "RAM", main: (SysMon.ramUsedMb / 1024).toFixed(1) + "G", sub: SysMon.ramUse + "%", lvl: SysMon.ramLevel }
-            ]
-            RowLayout {
-                required property var modelData
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 5
-                Rectangle {
+        // sensores, compactos: "CPU 45°" con una raya de uso debajo (verde / ámbar / rojo).
+        // Al pasar el ratón se ven el % y el estado; si algo está HIGH/CRIT se ve siempre.
+        // Clic = monitor del sistema. Se pueden ocultar en Ajustes.
+        RowLayout {
+            id: sensors
+            visible: Settings.showSensors
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 12
+            readonly property bool open: sensHover.hovered
+            HoverHandler { id: sensHover }
+            TapHandler { onTapped: Quickshell.execDetached(["plasma-systemmonitor"]) }
+            Repeater {
+                model: [
+                    { name: "CPU", main: SysMon.cpuTemp + "°", use: SysMon.cpuUse, lvl: SysMon.cpuLevel },
+                    { name: "GPU", main: SysMon.gpuTemp + "°", use: SysMon.gpuUse, lvl: SysMon.gpuLevel },
+                    { name: "RAM", main: (SysMon.ramUsedMb / 1024).toFixed(1) + "G", use: SysMon.ramUse, lvl: SysMon.ramLevel }
+                ]
+                Item {
+                    id: sens
+                    required property var modelData
+                    readonly property bool detail: sensors.open || modelData.lvl > 0
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 6
-                    implicitHeight: 6
-                    color: SysMon.color(modelData.lvl)
-                }
-                Label {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: modelData.name
-                    color: Theme.textDim
-                    font.pixelSize: Theme.fontSmall
-                }
-                Label {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: modelData.main
-                    font.pixelSize: Theme.fontSmall
-                }
-                Label {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: modelData.sub + " " + SysMon.word(modelData.lvl)
-                    color: modelData.lvl === 0 ? Theme.textDim : SysMon.color(modelData.lvl)
-                    font.pixelSize: Theme.fontSmall
+                    implicitWidth: sensRow.implicitWidth
+                    implicitHeight: bar.itemH
+                    Row {
+                        id: sensRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -1
+                        spacing: 4
+                        Label { text: sens.modelData.name; color: Theme.textDim; font.pixelSize: 9; anchors.baseline: val.baseline }
+                        Label {
+                            id: val
+                            text: sens.modelData.main
+                            color: sens.modelData.lvl === 0 ? Theme.text : SysMon.color(sens.modelData.lvl)
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Label {
+                            visible: sens.detail
+                            anchors.baseline: val.baseline
+                            text: sens.modelData.use + "%" + (sens.modelData.lvl > 0 ? " " + SysMon.word(sens.modelData.lvl) : "")
+                            color: sens.modelData.lvl === 0 ? Theme.textDim : SysMon.color(sens.modelData.lvl)
+                            font.pixelSize: 9
+                        }
+                    }
+                    // raya de uso (fondo tenue + relleno del color del estado)
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 3 }
+                        height: 2
+                        color: Theme.border
+                        Rectangle {
+                            height: parent.height
+                            width: parent.width * Math.min(1, sens.modelData.use / 100)
+                            color: SysMon.color(sens.modelData.lvl)
+                            Behavior on width { NumberAnimation { duration: Theme.animFast } }
+                        }
+                    }
                 }
             }
         }

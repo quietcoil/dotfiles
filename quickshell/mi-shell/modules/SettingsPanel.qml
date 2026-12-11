@@ -259,6 +259,22 @@ PanelWindow {
                     onToggled: Settings.showSensors = !Settings.showSensors
                 }
 
+                // ── notificaciones: cuánto se guarda el historial ──
+                Section { Layout.fillWidth: true; title: "notification history · kept " + Settings.notifDays + (Settings.notifDays === 1 ? " day" : " days") }
+                RowLayout {
+                    spacing: 6
+                    Repeater {
+                        model: [1, 3, 7, 30]
+                        Btn {
+                            required property int modelData
+                            text: modelData + (modelData === 1 ? " DAY" : " DAYS")
+                            active: Settings.notifDays === modelData
+                            onClicked: Settings.notifDays = modelData
+                        }
+                    }
+                    Label { text: Notifs.history.length + " saved"; color: Theme.textDim; font.pixelSize: Theme.fontSmall; Layout.leftMargin: 6 }
+                }
+
                 // ── luz nocturna ──
                 Section { Layout.fillWidth: true; title: "night light · " + Settings.nightTemp + " K" }
                 RowLayout {

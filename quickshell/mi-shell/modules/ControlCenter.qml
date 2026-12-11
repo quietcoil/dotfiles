@@ -255,12 +255,20 @@ PanelWindow {
                 color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
-            Repeater {
-                model: Notifs.history.slice(0, 5)
+            // todo el historial (se guarda en disco), con scroll a partir de ~5
+            ListView {
+                id: histList
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 320)
+                visible: count > 0
+                clip: true
+                spacing: 4
+                boundsBehavior: Flickable.StopAtBounds
+                model: Notifs.history
                 delegate: Rectangle {
                     id: hist
                     required property var modelData
-                    Layout.fillWidth: true
+                    width: histList.width
                     implicitHeight: histCol.implicitHeight + 12
                     color: histArea.containsMouse ? Theme.surfaceHi : Theme.surface
                     border.width: Theme.borderWidth
@@ -293,6 +301,9 @@ PanelWindow {
                             text: hist.modelData.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")
                             color: Theme.textDim
                             font.pixelSize: Theme.fontSmall
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
                     }
                 }
