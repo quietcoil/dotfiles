@@ -22,6 +22,9 @@ PanelWindow {
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
+    // cafeína (centro de control): mientras esté activo, ni bloqueo ni apagado de pantalla
+    IdleInhibitor { window: bar; enabled: Extras.caffeine }
+
     // fondo + borde inferior con tramo rojo
     Rectangle {
         anchors.fill: parent
@@ -137,9 +140,21 @@ PanelWindow {
                 }
             }
         }
-        Label {
+        AppIcon {              // icono de la app activa
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: 8
+            visible: Hyprland.activeToplevel !== null && icon !== ""
+            size: 14
+            icon: {
+                const t = ToplevelManager.activeToplevel;
+                const e = t ? DesktopEntries.heuristicLookup(t.appId) : null;
+                return e ? e.icon : "";
+            }
+            fallback: ""
+        }
+        Label {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.leftMargin: 2
             Layout.maximumWidth: 340
             text: Hyprland.activeToplevel ? "› " + Hyprland.activeToplevel.title : ""
             color: Theme.textDim
@@ -323,6 +338,40 @@ PanelWindow {
         }
 
         Sep {}
+
+        // estado: micrófono (rojo = una app te está grabando; clic = silenciar), cafeína, luz nocturna
+        Row {
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 8
+            visible: Audio.recorders.length > 0 || Audio.micMuted || Extras.caffeine || Extras.night   // no micBox.visible: depende de este mismo Row
+            Rectangle {
+                id: micBox
+                readonly property bool rec: Audio.recorders.length > 0
+                visible: rec || Audio.micMuted
+                anchors.verticalCenter: parent.verticalCenter
+                width: micRow.implicitWidth + 10
+                height: bar.itemH
+                color: rec && !Audio.micMuted ? Theme.accent : "transparent"
+                border.width: Theme.borderWidth
+                border.color: rec && !Audio.micMuted ? Theme.accent : Theme.border
+                Row {
+                    id: micRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Label { text: Audio.micMuted ? "󰍭" : "󰍬"; font.pixelSize: 12; color: Audio.micMuted ? Theme.textDim : Theme.text }
+                    Label { visible: micBox.rec; text: Audio.micMuted ? "MUTED" : "REC"; font.pixelSize: Theme.fontSmall; font.bold: true }
+                }
+                MouseArea {
+                    id: micArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Audio.toggleMic()
+                }
+            }
+            Label { visible: Extras.caffeine; anchors.verticalCenter: parent.verticalCenter; text: "󰅶"; color: Theme.warn; font.pixelSize: 13 }
+            Label { visible: Extras.night; anchors.verticalCenter: parent.verticalCenter; text: "󰖔"; color: Theme.warn; font.pixelSize: 13 }
+        }
 
         // pestaña del centro de control
         Rectangle {

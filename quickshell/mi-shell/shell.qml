@@ -10,7 +10,7 @@
 //
 // Atajos (ver ~/Projects/dotfiles/hypr/hyprland.lua):
 //   Super+A chat IA · Super+N notas/portapapeles · Super+Tab ventanas · Super+D código
-//   Super+R lanzador · Super+Escape centro de control
+//   Super+R lanzador · Super+Escape centro de control · Super+F1 chuleta de atajos 
 import QtQuick
 import Quickshell
 import qs.modules
@@ -31,6 +31,7 @@ ShellRoot {
     NowPlaying {}
     Notifications {}
     Osd {}
+    Help {}
     Lock {}
     Ipc {}
 

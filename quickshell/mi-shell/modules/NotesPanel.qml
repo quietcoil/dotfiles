@@ -303,7 +303,11 @@ Scope {
                             anchors.right: del.left
                             anchors.margins: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.text.replace(/\s+/g, " ")
+                            // imágenes: cliphist las lista como "[[ binary data 472 KiB png 903x746 ]]"
+                            readonly property var img: modelData.text.match(/^\[\[ binary data ([\d.]+ \w+) (\w+) (\d+x\d+) \]\]$/)
+                            text: img ? "󰋩  IMAGE · " + img[2].toUpperCase() + " · " + img[3].replace("x", "×") + " · " + img[1]
+                                      : modelData.text.replace(/\s+/g, " ")
+                            color: img ? Theme.accent : Theme.text
                             font.pixelSize: Theme.fontSmall
                         }
                         MouseArea {

@@ -41,6 +41,9 @@ Singleton {
     // música: la app que se abre desde el panel (y la que manda en la barra)
     readonly property string musicApp: "spotify-launcher"
 
+    // luz nocturna (hyprsunset): temperatura de color en K (más bajo = más cálido)
+    readonly property int nightTemp: 4000
+
     // umbrales: temperatura (°C) y RAM (%) -> [alto, crítico]
     readonly property var ramUse: [75, 90]
     readonly property var cpuTemp: [70, 85]

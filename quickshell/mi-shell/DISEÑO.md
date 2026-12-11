@@ -90,6 +90,9 @@ Cada fase es pequeña y termina con algo que funciona. Marca `[x]` al acabar.
 - [x] Aviso de volumen en pantalla (OSD)
 - [x] Notificaciones: acciones, iconos, historial y "no molestar"
 - [x] Lanzador: calculadora, comandos y búsqueda web
+- [x] Interruptores rápidos: no molestar, cafeína (sin bloqueo), luz nocturna (hyprsunset), micrófono
+- [x] Indicador de grabación en la barra (rojo = una app usa el micrófono)
+- [x] Chuleta de atajos (Super+F1)
 
 ### Rendimiento (medido)
 - Nada en la barra se anima a 60 fps: el vinilo gira a saltos con el espectro (20 fps de cava).

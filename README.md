@@ -30,6 +30,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+Tab | ventanas de todos los escritorios, en directo (flechas + Enter, arrastrar o 1-9 para moverlas) |
 | Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
+| Super+F1 | chuleta con todos los atajos |
 | Super+Escape | centro de control: sonido, Bluetooth, red/VPN, **notificaciones (historial + no molestar)**, sistema |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |

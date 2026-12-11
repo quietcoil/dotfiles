@@ -45,11 +45,69 @@ PanelWindow {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.pad }
             spacing: Theme.gap
 
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    text: "CONTROL"
+                    font.family: Theme.fontDot
+                    font.pixelSize: 22
+                    font.weight: Font.Black
+                }
+                Item { Layout.fillWidth: true }
+                Label {
+                    text: "up " + SysMon.uptime
+                    visible: SysMon.uptime !== ""
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
+                Btn { text: "? KEYS"; onClicked: Ui.toggle("help") }
+            }
+
+            // ── interruptores rápidos ──
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                columnSpacing: 6
+                Tile {
+                    Layout.fillWidth: true
+                    icon: Notifs.dnd ? "󰂛" : "󰂚"
+                    label: "DND"
+                    sub: Notifs.dnd ? "only urgent" : "off"
+                    on: Notifs.dnd
+                    onClicked: Notifs.setDnd(!Notifs.dnd)
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    icon: "󰅶"
+                    label: "AWAKE"
+                    sub: Extras.caffeine ? "no lock/sleep" : "off"
+                    on: Extras.caffeine
+                    onClicked: Extras.caffeine = !Extras.caffeine
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    icon: "󰖔"
+                    label: "NIGHT"
+                    sub: Extras.nightMissing ? "not installed" : (Extras.night ? Config.nightTemp + " K" : "off")
+                    on: Extras.night
+                    enabled_: !Extras.nightMissing
+                    onClicked: Extras.setNight(!Extras.night)
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    icon: Audio.micMuted ? "󰍭" : "󰍬"
+                    label: "MIC"
+                    sub: Audio.micMuted ? "muted" : (Audio.recorders.length > 0 ? "in use" : "on")
+                    on: Audio.micMuted
+                    onClicked: Audio.toggleMic()
+                }
+            }
             Label {
-                text: "CONTROL"
-                font.family: Theme.fontDot
-                font.pixelSize: 22
-                font.weight: Font.Black
+                Layout.fillWidth: true
+                visible: Audio.recorders.length > 0
+                text: "󰍬  RECORDING: " + Audio.recordingApps.toUpperCase()
+                color: Theme.accent
+                font.pixelSize: Theme.fontSmall
             }
 
             // ── AUDIO ──
@@ -171,7 +229,6 @@ PanelWindow {
                 Layout.fillWidth: true
                 Section { Layout.fillWidth: true; title: "notifications · " + Notifs.history.length }
                 Btn { visible: Notifs.history.length > 0; text: "CLEAR"; onClicked: Notifs.clearHistory() }
-                Btn { text: Notifs.dnd ? "󰂛 DND ON" : "󰂚 DND OFF"; active: Notifs.dnd; onClicked: Notifs.setDnd(!Notifs.dnd) }
             }
             Label {
                 visible: Notifs.history.length === 0

@@ -16,6 +16,20 @@ Singleton {
     property int ramTotalMb: 1
     readonly property int ramUse: Math.round(100 * ramUsedMb / Math.max(1, ramTotalMb))
 
+    // tiempo encendido ("3h 12m"), se relee cada minuto
+    property string uptime: ""
+    FileView {
+        id: up
+        path: "/proc/uptime"
+        printErrors: false
+        onLoaded: {
+            const s = Math.floor(parseFloat(up.text()));
+            const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+            root.uptime = (d ? d + "d " : "") + (d || h ? h + "h " : "") + m + "m";
+        }
+    }
+    Timer { interval: 60000; repeat: true; running: true; onTriggered: up.reload() }
+
     // 0 = ok, 1 = alto, 2 = crítico
     function level(v, limits) { return v >= limits[1] ? 2 : (v >= limits[0] ? 1 : 0); }
     readonly property int cpuLevel: level(cpuTemp, Config.cpuTemp)

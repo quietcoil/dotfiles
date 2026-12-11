@@ -108,7 +108,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 3,   bezier = "sali
 -- ── capas del shell: desenfoque detrás de la barra y los paneles ──────────
 hl.layer_rule({
     name = "mi-shell-blur",
-    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying|osd|overview)$" },
+    match = { namespace = "^mi-shell-(bar|dock|chat|notes|control|launcher|notifications|tab|calendar|music|code|nowplaying|osd|overview|help)$" },
     blur = true,
     ignore_alpha = 0.3,
 })
@@ -181,6 +181,7 @@ hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))                    
 hl.bind(M .. " + D",      hl.dsp.exec_cmd(ui .. "code"))                          -- escritorio de desarrollo (5) + barra de proyectos
 hl.bind(M .. " + SHIFT + D", hl.dsp.window.move({ workspace = 5 }))              -- llevar la ventana al escritorio de desarrollo
 hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
+hl.bind(M .. " + F1",     hl.dsp.exec_cmd(ui .. "help"))                          -- chuleta de atajos
 hl.bind(M .. " + L",      hl.dsp.exec_cmd(ui .. "lock"))                          -- pantalla de bloqueo propia
 hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
 
