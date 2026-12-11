@@ -263,7 +263,7 @@ PanelWindow {
                     anchors.left: search.left
                     anchors.verticalCenter: parent.verticalCenter
                     visible: search.text === ""
-                    text: "search apps  ·  = calc  ·  > run  ·  ? web  ·  / files  ·  : emoji  ·  # clipboard"
+                    text: "search apps…"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSize
                 }
@@ -361,11 +361,11 @@ PanelWindow {
             Label {
                 Layout.fillWidth: true
                 text: search.text === ""
-                      ? "↑↓ move  ·  enter open  ·  esc close"
+                      ? "=  calc   >  run   ?  web   /  files   :  emoji   #  clipboard"
                       : "↑↓ move  ·  enter " + (({ emoji: "copy", clip: "copy", calc: "copy" })[win.mode] ?? "open")
                         + "  ·  esc clear"
                         + (win.mode === "run" ? "  ·  ctrl+enter in terminal" : win.mode === "files" ? "  ·  ctrl+enter open folder" : "")
-                color: Theme.border
+                color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
                 horizontalAlignment: Text.AlignRight
             }

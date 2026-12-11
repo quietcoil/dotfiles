@@ -85,9 +85,11 @@ PanelWindow {
             }
             Label {
                 Layout.fillWidth: true
-                text: Media.title || "—"
-                font.pixelSize: 15
-                font.bold: true
+                // sin nada sonando: una frase en vez de un guion suelto
+                text: Media.title || (Media.player ? "—" : "Play something, or search Spotify below")
+                color: Media.title || Media.player ? Theme.text : Theme.textDim
+                font.pixelSize: Media.title || Media.player ? 15 : Theme.fontSize
+                font.bold: Media.title !== "" || Media.player !== null
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
             }
@@ -127,9 +129,10 @@ PanelWindow {
                 font.letterSpacing: 1
             }
 
-            // controles
+            // controles (sin reproductor no hacen nada: fuera)
             RowLayout {
                 Layout.fillWidth: true
+                visible: Media.player !== null
                 spacing: 6
                 Btn { Layout.fillWidth: true; text: "⏮"; fontSize: 13; onClicked: Media.player && Media.player.previous() }
                 Btn { Layout.fillWidth: true; text: Media.playing ? "❚❚" : "▶"; fontSize: 13; active: Media.playing; onClicked: Media.player && Media.player.togglePlaying() }

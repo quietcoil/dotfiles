@@ -29,7 +29,7 @@ PanelWindow {
 
     readonly property var groups: [
         { title: "shell", keys: [
-            ["Super+R", "launcher · = calc · > run · ? web"],
+            ["Super+R", "launcher · = calc > run ? web / files : emoji # clip"],
             ["Super+A", "AI chat (Claude / local)"],
             ["Super+N", "notes + clipboard"],
             ["Super+Tab", "all windows (drag / 1-9 to move)"],

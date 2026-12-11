@@ -45,7 +45,7 @@ Singleton {
     // abrir la app / buscar en Spotify (spotify:search:… lo abre la app)
     function openApp() {
         if (player && player.canRaise) { player.raise(); return; }
-        const e = DesktopEntries.byId(Config.musicApp);
+        const e = Config.entry(Config.musicApp);
         if (e) e.execute();
     }
     function search(q) {

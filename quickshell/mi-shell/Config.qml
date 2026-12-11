@@ -21,8 +21,14 @@ Singleton {
     // Iconos: tema YAMIS-Nothing (scripts/tema-iconos.sh); los que no estén, en blanco y negro.
     // Se editan en Ajustes (Super+I). "match" sale de la clase de ventana del .desktop o, si no
     // la tiene, de la última parte de su id (org.kde.dolphin → dolphin).
+    // .desktop de una app por su id (o parecido: "helium" → helium-browser). Reactivo: se vuelve a
+    // evaluar cuando Quickshell termina de cargar la lista de apps (byId solo, al arrancar, da null)
+    function entry(id) {
+        DesktopEntries.applications.values;
+        return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
+    }
     readonly property var dockApps: Settings.dockApps.map(id => {
-        const e = DesktopEntries.byId(id);
+        const e = entry(id);
         const m = (e && e.startupClass) || id.split(".").pop();
         return { id: id, match: m.toLowerCase() };
     })

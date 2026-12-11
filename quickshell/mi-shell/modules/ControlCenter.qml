@@ -171,7 +171,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 visible: Audio.sinks.length > 0
                 text: (Audio.bluetooth ? "󰂯  " : "󰕾  ") + Audio.name + (Audio.sinks.length > 1 ? (win.outOpen ? "   ▴" : "   ▾") : "")
-                active: true
+                // selector, no interruptor: neutro (el rojo macizo es para lo que está ACTIVADO)
                 onClicked: if (Audio.sinks.length > 1) win.outOpen = !win.outOpen
             }
             Repeater {

@@ -66,6 +66,7 @@ PanelWindow {
             Label { text: tg.text; font.pixelSize: Theme.fontSize }
             Label { text: tg.hint; visible: tg.hint !== ""; color: Theme.textDim; font.pixelSize: Theme.fontSmall }
         }
+        Item { Layout.fillWidth: true }          // empuja el interruptor a la derecha: todos alineados
         Btn { text: tg.checked ? "ON" : "OFF"; active: tg.checked; implicitWidth: 52; onClicked: tg.toggled() }
     }
 
@@ -189,7 +190,7 @@ PanelWindow {
                             id: chip
                             required property string modelData
                             required property int index
-                            readonly property var entry: DesktopEntries.byId(modelData)
+                            readonly property var entry: Config.entry(modelData)
                             width: chipRow.implicitWidth + 16
                             height: 34
                             color: Theme.surface
@@ -247,12 +248,14 @@ PanelWindow {
                 // ── barra ──
                 Section { Layout.fillWidth: true; title: "bar" }
                 Toggle {
+                    Layout.fillWidth: true
                     text: "Clock seconds"
                     hint: "Off = the bar redraws once a minute instead of every second"
                     checked: Settings.clockSeconds
                     onToggled: Settings.clockSeconds = !Settings.clockSeconds
                 }
                 Toggle {
+                    Layout.fillWidth: true
                     text: "CPU · GPU · RAM sensors"
                     hint: "Temperatures and usage on the right side of the bar"
                     checked: Settings.showSensors

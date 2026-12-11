@@ -18,10 +18,10 @@ Singleton {
     property var days: []        // [{ date: Date, max, min, icon, desc }]
 
     // códigos de wttr.in (WWO) → icono Nerd Font
-    function glyph(code) {
+    function glyph(code, night) {
         code = parseInt(code);
-        if (code === 113) return "󰖙";                                   // despejado
-        if (code === 116) return "󰖕";                                   // algo nuboso
+        if (code === 113) return night ? "󰖔" : "󰖙";                    // despejado (luna de noche)
+        if (code === 116) return night ? "󰼱" : "󰖕";                    // algo nuboso
         if (code === 119 || code === 122) return "󰖐";                   // nublado
         if ([143, 248, 260].includes(code)) return "󰖑";                 // niebla
         if ([200, 386, 389, 392, 395].includes(code)) return "󰖓";       // tormenta
@@ -45,7 +45,12 @@ Singleton {
                     root.temp = parseInt(c.temp_C);
                     root.feels = parseInt(c.FeelsLikeC);
                     root.desc = c.weatherDesc[0].value;
-                    root.icon = root.glyph(c.weatherCode);
+                    // ¿de noche? con la salida y puesta del sol de hoy ("07:45 AM")
+                    const astro = j.weather[0].astronomy[0];
+                    const mins = t => { const m = t.match(/(\d+):(\d+) (AM|PM)/); return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] : -1; };
+                    const now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+                    const rise = mins(astro.sunrise), set = mins(astro.sunset);
+                    root.icon = root.glyph(c.weatherCode, rise >= 0 && set >= 0 && (cur < rise || cur >= set));
                     root.place = j.nearest_area?.[0]?.areaName?.[0]?.value || "";
                     root.days = j.weather.map(d => {
                         const [y, m, dd] = d.date.split("-").map(Number);

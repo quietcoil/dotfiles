@@ -20,7 +20,7 @@ PanelWindow {
     readonly property var tops: ToplevelManager.toplevels.values
     function windowsOf(match) { return tops.filter(t => (t.appId || "").toLowerCase().includes(match)); }
     readonly property var pinned: Config.dockApps.map(a => ({
-        name: a.match, entry: DesktopEntries.byId(a.id), windows: windowsOf(a.match)
+        name: a.match, entry: Config.entry(a.id), windows: windowsOf(a.match)
     }))
     readonly property var extra: {
         const ids = [];
