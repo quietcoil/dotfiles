@@ -14,7 +14,12 @@ Singleton {
     readonly property string wallpaper:      Settings.wallpaper                  // se elige en Ajustes (Super+I)
     // la versión ASCII de cada fondo va a su lado: EVA-01.jpg → EVA-01-ascii.png (Settings la crea si falta)
     readonly property string wallpaperAlt:   wallpaper.replace(/\.[^.\/]+$/, "") + "-ascii.png"
-    readonly property string wallpaperAltOrder: "order-ascii.png"     // en assets/wallpaper/
+    // orden de "impresión" de cada versión (lo crea wallpapers/tools/preparar.sh en la caché);
+    // si aún no existe, Wallpaper.qml usa el genérico de assets/wallpaper/
+    readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/mi-shell/wallpaper/"
+    function wallpaperOrder(ascii) {
+        return wallpaperCache + wallpaper.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + (ascii ? "-ascii.png" : "-lines.png");
+    }
     readonly property int wallpaperDrawMs: 4000       // duración de la "impresión" (contorno + relleno)
 
     // dock: apps fijas (id del .desktop + texto para reconocer su ventana por appId).

@@ -48,7 +48,9 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onAdapterUpdated: writeAdapter()            // cada cambio se guarda solo
-        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); }
+        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); root.ready = true; }
+        // ready: ya se leyó el archivo. Lo que cambie antes de esto es la carga, no algo que hayas elegido
+        onLoaded: Qt.callLater(() => root.ready = true)
         printErrors: false
 
         JsonAdapter {
@@ -64,18 +66,28 @@ Singleton {
         }
     }
 
-    // al elegir un fondo sin versión ASCII (Super+W), crearla a su lado con wallpapers/tools/ascii_wallpaper.py
-    onWallpaperChanged: asciiGen.running = true
+    // al elegir un fondo: crear lo que le falte (versión ASCII para Super+W y los mapas de "impresión")
+    // con wallpapers/tools/preparar.sh. Al terminar sube prepared y el fondo recarga sus mapas
+    property int prepared: 0
+    property bool ready: false
+    onWallpaperChanged: { prep.running = false; prep.running = true; }
     Process {
-        id: asciiGen
-        command: ["sh", "-c",
-            'alt="${1%.*}-ascii.png"; [ -s "$alt" ] && exit 0; ' +
-            'python3 "$(readlink -f "$2/../../wallpapers/tools/ascii_wallpaper.py")" "$1" "$alt" && ' +
-            'notify-send -a Wallpaper -i "$alt" "ASCII version ready" "Super+W switches to it"',
-            "sh", root.wallpaper, Quickshell.shellDir]
+        id: prep
+        command: ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/preparar.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir]
+        onExited: root.prepared++
     }
 
-    // el borde de la ventana activa de Hyprland sigue al acento
-    onAccentChanged: Quickshell.execDetached(["hyprctl", "eval",
-        'hl.config({ general = { col = { active_border = "rgba(' + accent.replace("#", "") + 'ff)" } } })'])
+    // el acento también en Hyprland (borde de la ventana activa) y en kitty (cursor, selección,
+    // pestaña activa, borde: ~/.config/kitty/mi-shell-accent.conf, incluido al final de kitty.conf).
+    // kitty se recarga con USR1, solo si el color cambió de verdad
+    onAccentChanged: applyAccent()
+    function applyAccent() {
+        Quickshell.execDetached(["hyprctl", "eval",
+            'hl.config({ general = { col = { active_border = "rgba(' + accent.replace("#", "") + 'ff)" } } })']);
+        Quickshell.execDetached(["sh", "-c",
+            'f="$HOME/.config/kitty/mi-shell-accent.conf"; ' +
+            'new=$(printf "# lo escribe mi-shell (Settings.qml) al cambiar el acento\\ncursor %s\\nselection_background %s\\nactive_tab_background %s\\nactive_border_color %s\\n" "$1" "$1" "$1" "$1"); ' +
+            '[ "$(cat "$f" 2>/dev/null)" = "$new" ] && exit 0; printf "%s\\n" "$new" > "$f"; pkill -USR1 -x kitty; exit 0',
+            "sh", accent]);
+    }
 }

@@ -26,6 +26,16 @@ Scope {
         onLoadFailed: root.loaded = true
     }
 
+    // fondo nuevo elegido en Ajustes: se imprime su versión normal (la ASCII puede no estar aún).
+    // Aquí y no en cada pantalla: con varios monitores, cada uno haría toggle() y se anularían
+    signal redraw()
+    Connections {
+        target: Config
+        // solo después de cargar el modo guardado: al arrancar, Ajustes "cambia" el fondo al leer su
+        // archivo, y escribir el modo a mitad de la lectura la cancelaba (loaded no llegaba nunca: negro)
+        function onWallpaperChanged() { if (!root.loaded || !Settings.ready) return; if (root.dots) root.toggle(); else root.redraw(); }
+    }
+
     function toggle() {
         root.dots = !root.dots;
         state.setText(root.dots ? "alt" : "normal");
@@ -80,7 +90,14 @@ Scope {
                 cache: false                     // releer si se regeneran las texturas
                 mipmap: false
                 visible: false
-                onStatusChanged: win.tryStart()
+                // el mapa de ESTE fondo; si aún no está hecho, el genérico de assets/
+                property bool fallback: false
+                onStatusChanged: {
+                    if (status === Image.Error && !fallback) {
+                        fallback = true;
+                        source = "file://" + Quickshell.shellDir + "/assets/wallpaper/" + (root.dots ? "order-ascii.png" : "order-lines.png");
+                    } else win.tryStart();
+                }
             }
             ShaderEffect {
                 id: printer
@@ -115,18 +132,24 @@ Scope {
                 }
             }
 
+            // dibujar ("imprimir") la versión que toca del fondo actual
+            function draw() {
+                if (!root.loaded) return;
+                if (drawAnim.running) { drawAnim.stop(); base.source = next.source; }   // cambio a mitad: terminar el anterior
+                pending = true;
+                next.source = src(root.dots);
+                orderImg.fallback = false;
+                orderImg.source = "";
+                orderImg.source = "file://" + Config.wallpaperOrder(root.dots);
+                tryStart();
+            }
             Connections {
                 target: root
                 function onLoadedChanged() { if (root.loaded) base.source = win.src(root.dots); }
-                function onDotsChanged() {
-                    if (!root.loaded) return;
-                    if (drawAnim.running) { drawAnim.stop(); base.source = next.source; }   // cambio a mitad: terminar el anterior
-                    win.pending = true;
-                    next.source = win.src(root.dots);
-                    orderImg.source = "file://" + Quickshell.shellDir + "/assets/wallpaper/" + (root.dots ? Config.wallpaperAltOrder : "order-lines.png");
-                    win.tryStart();
-                }
+                function onDotsChanged() { win.draw(); }
+                function onRedraw() { win.draw(); }
             }
+
         }
     }
 }
