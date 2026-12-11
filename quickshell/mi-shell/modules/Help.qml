@@ -1,5 +1,5 @@
-// Help — Super+F1 (o "? KEYS" en el centro de control): todos los atajos de un vistazo.
-// Esc, Super+F1 o clic fuera para cerrar. Si cambias un atajo en hypr/hyprland.lua, cámbialo aquí.
+// Help — Super+H o Super+F1 (o "? KEYS" en el centro de control): todos los atajos de un vistazo.
+// Esc, H, Super+F1 o clic fuera para cerrar. Si cambias un atajo en hypr/hyprland.lua, cámbialo aquí.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -38,7 +38,7 @@ PanelWindow {
             ["Super+L", "lock"],
             ["Super+W", "wallpaper normal ⇄ ASCII"],
             ["Super+I", "settings (accent, wallpaper, dock…)"],
-            ["Super+F1", "this help"]
+            ["Super+H", "this help (also Super+F1)"]
         ]},
         { title: "apps", keys: [
             ["Super+Enter", "terminal (kitty)"],
@@ -82,7 +82,7 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: Ui.help = false
-        Keys.onPressed: e => { if (e.key === Qt.Key_F1) { Ui.help = false; e.accepted = true; } }
+        Keys.onPressed: e => { if (e.key === Qt.Key_F1 || e.key === Qt.Key_H) { Ui.help = false; e.accepted = true; } }
 
         RowLayout {
             id: head

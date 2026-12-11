@@ -190,7 +190,8 @@ hl.bind(M .. " + Tab",    hl.dsp.exec_cmd(ui .. "overview"))                    
 hl.bind(M .. " + D",      hl.dsp.exec_cmd(ui .. "code"))                          -- escritorio de desarrollo (5) + barra de proyectos
 hl.bind(M .. " + SHIFT + D", hl.dsp.window.move({ workspace = 5 }))              -- llevar la ventana al escritorio de desarrollo
 hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
-hl.bind(M .. " + F1",     hl.dsp.exec_cmd(ui .. "help"))                          -- chuleta de atajos
+hl.bind(M .. " + H",      hl.dsp.exec_cmd(ui .. "help"))                          -- chuleta de atajos (H de help)
+hl.bind(M .. " + F1",     hl.dsp.exec_cmd(ui .. "help"))                          -- lo mismo (en teclados TKL la F1 pide Fn)
 hl.bind(M .. " + I",      hl.dsp.exec_cmd(ui .. "settings"))                      -- ajustes del shell
 hl.bind(M .. " + SHIFT + R", hl.dsp.exec_cmd(ui .. "record"))                     -- grabar la pantalla (otra vez = parar)
 hl.bind(M .. " + SHIFT + G", hl.dsp.exec_cmd("qs -c mi-shell ipc call toggle game"))  -- modo juego

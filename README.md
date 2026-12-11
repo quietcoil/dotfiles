@@ -30,7 +30,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+Tab | ventanas de todos los escritorios, en directo (flechas + Enter, arrastrar o 1-9 para moverlas) |
 | Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
-| Super+F1 | chuleta con todos los atajos |
+| Super+H (o Super+F1) | chuleta con todos los atajos |
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
 | Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Grabaciones; otra vez = parar |
 | Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
