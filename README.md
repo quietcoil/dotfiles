@@ -33,6 +33,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+F1 | chuleta con todos los atajos |
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
 | Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Grabaciones; otra vez = parar |
+| Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
 | Super+Escape | centro de control: sonido, Bluetooth, red/VPN, **notificaciones (historial + no molestar)**, sistema |
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
@@ -46,7 +47,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 Además: aviso en pantalla al cambiar el volumen (teclas multimedia, rueda en la barra); notificaciones con
 icono, acciones de la app y pausa al pasar el ratón; clic central en el dock = otra ventana de esa app.
 
-Por IPC (para atajos o scripts): `qs -c mi-shell ipc call toggle dnd|caffeine|night|mic|state`,
+Por IPC (para atajos o scripts): `qs -c mi-shell ipc call toggle dnd|caffeine|night|mic|game|state`,
 `qs -c mi-shell ipc call ui dismiss` (cerrar todas las notificaciones).
 
 ## Dependencias opcionales

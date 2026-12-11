@@ -47,7 +47,8 @@ PanelWindow {
             ["Super+B", "browser (Helium)"],
             ["Print", "screenshot · full screen"],
             ["Super+Shift+S", "screenshot · area"],
-            ["Super+Shift+R", "record screen · again = stop"]
+            ["Super+Shift+R", "record screen · again = stop"],
+            ["Super+Shift+G", "game mode · max FPS, no popups"]
         ]},
         { title: "windows", keys: [
             ["Super+C", "close"],

@@ -193,6 +193,7 @@ hl.bind(M .. " + Escape", hl.dsp.exec_cmd(ui .. "control"))
 hl.bind(M .. " + F1",     hl.dsp.exec_cmd(ui .. "help"))                          -- chuleta de atajos
 hl.bind(M .. " + I",      hl.dsp.exec_cmd(ui .. "settings"))                      -- ajustes del shell
 hl.bind(M .. " + SHIFT + R", hl.dsp.exec_cmd(ui .. "record"))                     -- grabar la pantalla (otra vez = parar)
+hl.bind(M .. " + SHIFT + G", hl.dsp.exec_cmd("qs -c mi-shell ipc call toggle game"))  -- modo juego
 hl.bind(M .. " + L",      hl.dsp.exec_cmd(ui .. "lock"))                          -- pantalla de bloqueo propia
 hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))   -- fondo normal ⇄ ASCII
 

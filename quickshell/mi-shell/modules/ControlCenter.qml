@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
@@ -120,6 +121,15 @@ PanelWindow {
                     on: Updates.count > 0
                     onClicked: { if (Updates.count > 0) { Updates.update(); Ui.control = false; } else Updates.check(); }
                 }
+                Tile {          // franja ancha: es un "modo", no un interruptor más
+                    Layout.fillWidth: true
+                    Layout.columnSpan: 3
+                    icon: "󰊴"
+                    label: "GAME MODE"
+                    sub: Extras.game ? "no animations · blur · popups · Super+Shift+G to exit" : "max FPS: no animations, blur or popups"
+                    on: Extras.game
+                    onClicked: Extras.setGame(!Extras.game)
+                }
             }
             Label {
                 Layout.fillWidth: true
@@ -149,6 +159,77 @@ PanelWindow {
                     text: (modelData.name.startsWith("bluez") ? "󰂯  " : "󰕾  ") + Audio.shortName(modelData)
                     active: Audio.sink === modelData
                     onClicked: Audio.use(modelData)
+                }
+            }
+
+            // mezclador: volumen de cada app que suena y a qué salida va (clic en la salida = la siguiente)
+            Repeater {
+                model: Audio.streams
+                delegate: Rectangle {
+                    id: strm
+                    required property var modelData
+                    readonly property var a: modelData.audio
+                    readonly property string app: Audio.appOf(modelData)
+                    readonly property string media: modelData.properties["media.name"] || ""
+                    // salida actual: a dónde va el enlace de este flujo
+                    // salida actual: el enlace que sale de este flujo hacia una salida de verdad
+                    // (PwNodeLinkTracker no sirve: con flujos de reproducción solo sigue los que llegan)
+                    readonly property var out: Pipewire.linkGroups.values.find(g => g.source === modelData
+                                                   && g.target && g.target.isSink && !g.target.isStream)?.target ?? null
+                    Layout.fillWidth: true
+                    implicitHeight: 56
+                    color: Theme.surface
+                    border.width: Theme.borderWidth
+                    border.color: Theme.border
+                    ColumnLayout {
+                        anchors { fill: parent; margins: 6; leftMargin: 8; rightMargin: 8 }
+                        spacing: 2
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            AppIcon { size: 16; icon: Audio.iconOf(strm.modelData); fallback: strm.app }
+                            Label { text: strm.app.toUpperCase(); font.pixelSize: Theme.fontSmall; font.bold: true }
+                            Label {
+                                Layout.fillWidth: true
+                                text: strm.media !== strm.app && !/^(playback|audio stream|output)$/i.test(strm.media) ? strm.media : ""
+                                color: Theme.textDim
+                                font.pixelSize: 9
+                                elide: Text.ElideRight
+                            }
+                            Btn {          // salida (solo si hay dónde elegir)
+                                visible: Audio.sinks.length > 1 && strm.out !== null
+                                text: strm.out ? (strm.out.name.startsWith("bluez") ? "󰂯 " : "󰕾 ") + Audio.shortName(strm.out) : ""
+                                fontSize: 9
+                                implicitHeight: 18
+                                onClicked: {
+                                    const i = Audio.sinks.indexOf(strm.out);
+                                    Audio.moveStream(strm.modelData, Audio.sinks[(i + 1) % Audio.sinks.length]);
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Label {
+                                text: strm.a && strm.a.muted ? "󰝟" : "󰕾"
+                                color: strm.a && strm.a.muted ? Theme.accent : Theme.textDim
+                                font.pixelSize: 13
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (strm.a) strm.a.muted = !strm.a.muted }
+                            }
+                            Slider {
+                                Layout.fillWidth: true
+                                value: strm.a ? strm.a.volume : 0
+                                onMoved: v => { if (strm.a) { strm.a.muted = false; strm.a.volume = v; } }
+                            }
+                            Label {
+                                text: strm.a ? Math.round(strm.a.volume * 100) + "%" : ""
+                                color: Theme.textDim
+                                font.pixelSize: Theme.fontSmall
+                                Layout.preferredWidth: 36
+                            }
+                        }
+                    }
                 }
             }
 

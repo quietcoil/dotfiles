@@ -28,10 +28,30 @@ Singleton {
     // aparezca, y esas propiedades no avisan cuando cambian.
     function appOf(n) { return n.properties["application.name"] || n.nickname || n.name || "?"; }
     property var recorders: []
+    // apps sonando ahora (flujos de reproducción), para el mezclador del centro de control
+    property var streams: []
+    function same(a, b) { return a.length === b.length && a.every((n, i) => n === b[i]); }
     function scan() {
-        const r = Pipewire.nodes.values.filter(n => n.isStream && !n.isSink
-                                                 && !/^(cava|bluez_capture_internal|wf-recorder)/i.test(n.name || ""));
-        if (r.length !== recorders.length || r.some((n, i) => n !== recorders[i])) recorders = r;
+        const all = Pipewire.nodes.values;
+        const r = all.filter(n => n.isStream && !n.isSink
+                                && !/^(cava|bluez_capture_internal|wf-recorder)/i.test(n.name || ""));
+        if (!same(r, recorders)) recorders = r;
+        const p = all.filter(n => n.isStream && n.isSink && n.audio !== null);
+        if (!same(p, streams)) streams = p;
+    }
+    // icono de la app: el que declara el flujo, o el de su .desktop
+    function iconOf(n) {
+        const p = n.properties;
+        if (p["application.icon-name"]) return p["application.icon-name"];
+        const e = DesktopEntries.heuristicLookup(p["application.process.binary"] || p["application.name"] || "");
+        return e ? e.icon : "";
+    }
+    // mandar una app a otra salida (por nombre de nodo de PipeWire)
+    function moveStream(n, sinkNode) {
+        Quickshell.execDetached(["sh", "-c",
+            'i=$(pactl -f json list sink-inputs | jq -r --arg id "$1" \'.[] | select(.properties["object.id"] == $id) | .index\'); ' +
+            '[ -n "$i" ] && pactl move-sink-input "$i" "$2"',
+            "sh", String(n.id), sinkNode.name]);
     }
     Timer { interval: 1000; repeat: true; running: true; onTriggered: root.scan() }
     Connections { target: Pipewire.nodes; function onValuesChanged() { scanSoon.restart(); } }
@@ -47,5 +67,5 @@ Singleton {
     function use(node) { Pipewire.preferredDefaultAudioSink = node; }
 
     // PipeWire solo rellena volumen/nombre de los nodos "seguidos"
-    PwObjectTracker { objects: root.sinks.concat(root.source ? [root.source] : []) }
+    PwObjectTracker { objects: root.sinks.concat(root.source ? [root.source] : []).concat(root.streams) }
 }

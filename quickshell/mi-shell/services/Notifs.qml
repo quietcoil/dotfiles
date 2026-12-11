@@ -81,7 +81,7 @@ Singleton {
             }].concat(root.history).slice(0, 100);
             root.unread++;
             root.save();
-            if (root.dnd && !critical) { n.expire(); return; }      // no molestar: solo al historial
+            if ((root.dnd || Extras.game) && !critical) { n.expire(); return; }   // no molestar / modo juego: solo al historial
             n.tracked = true;
             root.popups = [n].concat(root.popups).slice(0, 5);
             n.closed.connect(() => root.popups = root.popups.filter(x => x !== n));

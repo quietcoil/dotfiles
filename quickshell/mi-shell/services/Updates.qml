@@ -48,5 +48,5 @@ Singleton {
                   "paru -Syu; echo; read -n1 -rsp 'Done · press any key to close'"]
         onExited: { root.updating = false; root.check(); }
     }
-    Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.check() }
+    Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!Extras.game) root.check() }   // en modo juego no
 }

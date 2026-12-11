@@ -74,7 +74,7 @@ Singleton {
     property real peak: 60
     Process {
         id: cava
-        running: root.playing && !root.cavaMissing
+        running: root.playing && !root.cavaMissing && !Extras.game      // en modo juego, nada de espectro
         command: ["cava", "-p", Quickshell.shellDir + "/cava.conf"]
         stdout: SplitParser {
             onRead: data => {

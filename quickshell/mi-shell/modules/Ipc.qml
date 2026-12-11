@@ -23,16 +23,17 @@ IpcHandler {
     function close(): void { Ui.closeAll(); }
     function dismiss(): void { Notifs.dismissAll(); }          // cerrar todas las notificaciones
 }
-// interruptores:  qs -c mi-shell ipc call toggle <dnd|caffeine|night|mic>
+// interruptores:  qs -c mi-shell ipc call toggle <dnd|caffeine|night|mic|game>
 IpcHandler {
     target: "toggle"
     function dnd(): void { Notifs.setDnd(!Notifs.dnd); }
     function caffeine(): void { Extras.caffeine = !Extras.caffeine; }
     function night(): void { Extras.setNight(!Extras.night); }
     function mic(): void { Audio.toggleMic(); }
+    function game(): void { Extras.setGame(!Extras.game); }
     function state(): string {
         return JSON.stringify({ dnd: Notifs.dnd, caffeine: Extras.caffeine, night: Extras.night, nightMissing: Extras.nightMissing,
-                                mic: Audio.micMuted, recording: Recorder.recording, recorderMissing: Recorder.missing,
+                                mic: Audio.micMuted, game: Extras.game, recording: Recorder.recording, recorderMissing: Recorder.missing,
                                 updates: Updates.count, weather: Weather.ok ? Weather.temp + "° " + Weather.place : "" });
     }
 }
