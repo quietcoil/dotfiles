@@ -424,32 +424,39 @@ PanelWindow {
             // copias (btrbk): cuándo fue la última, cuántas hay, espacio libre y la próxima. Clic = abrir la carpeta
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 30
+                implicitHeight: 46
                 color: bkArea.containsMouse ? Theme.surfaceHi : Theme.surface
                 border.width: Theme.borderWidth
-                border.color: Backups.problem ? Theme.accent : Theme.border
+                border.color: Backups.problem ? Theme.accent : (bkArea.containsMouse ? Theme.textDim : Theme.border)
+                // franja de estado: verde = todo bien, rojo = mirar
+                Rectangle { width: 3; height: parent.height; color: Backups.problem ? Theme.accent : Theme.ok }
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                    spacing: 8
-                    Label { text: "󰁯"; font.pixelSize: 14; color: Backups.problem ? Theme.accent : Theme.ok }
-                    Label {
-                        text: !Backups.checked ? "BACKUP · …"
-                            : Backups.failed ? "BACKUP FAILED"
-                            : !Backups.ok ? "BACKUP DISK NOT MOUNTED"
-                            : "BACKUP · " + Backups.ago(Backups.last).toUpperCase()
-                        color: Backups.problem ? Theme.accent : Theme.text
-                        font.pixelSize: Theme.fontSmall
-                    }
-                    Label {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
+                    spacing: 10
+                    Label { text: "󰁯"; font.pixelSize: 20; color: Backups.problem ? Theme.accent : Theme.ok }
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignRight
-                        visible: Backups.ok
-                        text: Backups.count + " snaps · " + Backups.free + " free"
-                            + (Backups.next ? " · next " + Qt.formatDateTime(Backups.next, Backups.next.getTime() - Date.now() < 86400000 ? "HH:mm" : "ddd HH:mm") : "")
-                        color: Theme.textDim
-                        font.pixelSize: 9
-                        elide: Text.ElideLeft
+                        spacing: 1
+                        Label {
+                            text: !Backups.checked ? "BACKUP · …"
+                                : Backups.failed ? "BACKUP FAILED"
+                                : !Backups.ok ? "BACKUP DISK NOT MOUNTED"
+                                : "BACKUP · " + Backups.ago(Backups.last).toUpperCase()
+                            color: Backups.problem ? Theme.accent : Theme.text
+                            font.pixelSize: Theme.fontSmall + 1
+                            font.bold: true
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: Backups.ok
+                            text: Backups.count + " snapshots · " + Backups.free + " free"
+                                + (Backups.next ? " · next " + Qt.formatDateTime(Backups.next, Backups.next.getTime() - Date.now() < 86400000 ? "HH:mm" : "ddd HH:mm") : "")
+                            color: Theme.textDim
+                            font.pixelSize: 10
+                            elide: Text.ElideRight
+                        }
                     }
+                    Label { text: "›"; color: Theme.textDim; font.pixelSize: 16 }
                 }
                 MouseArea {
                     id: bkArea
