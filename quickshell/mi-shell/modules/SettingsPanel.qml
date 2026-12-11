@@ -177,7 +177,7 @@ PanelWindow {
                     }
                 }
                 Label {
-                    text: "Add images to dotfiles/wallpapers, ~/.local/share/wallpapers or ~/Pictures/Wallpapers · Super+W switches to the ASCII version"
+                    text: "Add images to dotfiles/wallpapers or ~/Pictures/Wallpapers · Super+W: ASCII version"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
