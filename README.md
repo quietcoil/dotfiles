@@ -55,6 +55,12 @@ Por IPC (para atajos o scripts): `qs -c mi-shell ipc call toggle dnd|caffeine|ni
 
 Lanzador (Super+R): `=` calculadora · `>` ejecutar · `?` web · `/` archivos · `:` emoji · `#` portapapeles.
 
+## Bluetooth al cerrar sesión
+Para que los auriculares no se desconecten al cerrar sesión hacen falta tres cosas:
+`loginctl enable-linger` (el sonido sigue vivo entre sesiones),
+`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (enlazado en `~/.config/wireplumber/`)
+y `sudo greeter/sin-sonido.sh` (la pantalla de login no arranca su propio sonido).
+
 ## Dependencias opcionales
 - `satty` — pintar sobre capturas · `tesseract-data-spa` — OCR en español · `fd` — archivos en el lanzador
 - `wf-recorder` — grabar la pantalla · `hyprsunset` — luz nocturna · `pacman-contrib` (`checkupdates`) — actualizaciones en la barra
