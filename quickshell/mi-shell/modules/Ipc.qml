@@ -33,7 +33,7 @@ IpcHandler {
     function game(): void { Extras.setGame(!Extras.game); }
     function state(): string {
         return JSON.stringify({ dnd: Notifs.dnd, caffeine: Extras.caffeine, night: Extras.night, nightMissing: Extras.nightMissing,
-                                mic: Audio.micMuted, game: Extras.game, recording: Recorder.recording, recorderMissing: Recorder.missing,
+                                mic: Audio.micMuted, game: Extras.game, popups: Notifs.popups.length, recording: Recorder.recording, recorderMissing: Recorder.missing,
                                 updates: Updates.count, weather: Weather.ok ? Weather.temp + "° " + Weather.place : "" });
     }
 }

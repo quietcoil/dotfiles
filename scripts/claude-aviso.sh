@@ -77,15 +77,32 @@ if [[ $event == Notification ]]; then
     fi
 else
     kind=done; urgency=normal
-    took=""
+    took="" s=0 start=0
     if [[ -f $state/$session.start ]]; then
-        s=$(( now - $(cat "$state/$session.start") ))
+        start=$(cat "$state/$session.start")
+        s=$(( now - start ))
         (( s >= 60 )) && took="$((s / 60))m $((s % 60))s" || took="${s}s"
-        (( s >= 30 )) && sound complete
     fi
     echo "$now" > "$state/$session.stopped"
+    # turno corto (< 20 s): acabas de irte de la ventana; basta con marcar el escritorio en la barra
+    if [[ -f $state/$session.start ]] && (( s < 20 )) && [[ -z $CLAUDE_AVISO_FORCE ]]; then
+        qs -c mi-shell ipc call agents mark "$ws" done "$addr" >/dev/null 2>&1
+        exit 0
+    fi
+    (( s >= 30 )) && sound complete
+    # la respuesta: el último texto del agente POSTERIOR al inicio del turno. Claude Code puede lanzar
+    # este hook antes de terminar de escribir el transcript → reintentar hasta 3 s (si no, saldría la
+    # respuesta anterior)
     last=""
-    [[ -f $transcript ]] && last="$(tac "$transcript" | jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text' 2>/dev/null | head -n 40 | plain 220)"
+    if [[ -f $transcript ]]; then
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            last="$(tac "$transcript" | jq -r --argjson st "$start" '
+                select(.type == "assistant" and ((.timestamp // "") | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601? // 0) >= $st)
+                | .message.content[]? | select(.type == "text") | .text' 2>/dev/null | head -n 40 | plain 220)"
+            [[ -n $last ]] && break
+            sleep 0.25
+        done
+    fi
     summary="DONE · $title"
     body="${last:-Finished its turn}"
 fi

@@ -74,7 +74,8 @@ PanelWindow {
                     id: exit
                     NumberAnimation { target: slide; property: "x"; to: 60; duration: Theme.animFast; easing.type: Easing.InCubic }
                     NumberAnimation { target: card; property: "opacity"; to: 0; duration: Theme.animFast }
-                    onFinished: if (card.after) card.after()
+                    // si mientras tanto la notificación se cerró o se reemplazó (-r), ya no se toca
+                    onFinished: if (card.after && Notifs.popups.includes(card.modelData)) card.after()
                 }
                 ParallelAnimation {
                     id: enter
