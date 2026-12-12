@@ -18,7 +18,8 @@ falta), detecta el hardware y enlaza las configs. Drivers gráficos: en CachyOS 
 para Intel y AMD, el driver abierto de NVIDIA (DKMS) desde Turing, y el microcódigo de la CPU. Bluetooth y
 Portátil (batería en la barra, teclas de brillo) solo vienen marcados si existe ese hardware; lo que
 estorbe se guarda como `<archivo>.mi-shell.bak`. `--yes` instala lo de por defecto sin preguntar,
-`--dry-run` solo enseña el plan, `--list` lista todo, `--uninstall` lo deshace (los paquetes se quedan). Lo propio de cada máquina (monitores, teclado, NVIDIA, apps) va en
+`--dry-run` solo enseña el plan, `--list` lista todo, `--uninstall` lo deshace (los paquetes se quedan). Si el sistema no tiene pantalla de login
+(arranca en la consola de texto), la de mi-shell viene marcada; si la quitas, entra en la consola y escribe `start-hyprland`. Lo propio de cada máquina (monitores, teclado, NVIDIA, apps) va en
 `~/.config/hypr/local.lua`, fuera del repo (plantilla: `hypr/local.example.lua`).
 Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 
@@ -53,7 +54,7 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
 | Super+H (o Super+F1) | chuleta con todos los atajos |
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
-| Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Recordings; otra vez = parar |
+| Super+Shift+R | grabar la pantalla con sonido (wf-recorder; NVENC en NVIDIA) → ~/Videos/Recordings; otra vez = parar |
 | Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
 | Super+Shift+E | captura de zona y pintar / tapar encima (satty) |
 | Super+Shift+T | copiar el texto de una zona de la pantalla (OCR, tesseract) |

@@ -41,7 +41,7 @@ automatically the first time you pick a wallpaper.
 | **Control center** `Super+Esc` | audio, Bluetooth, network/VPN, notification history and do-not-disturb, system |
 | **Lock + login** | own lock screen and a twin greetd login screen with the same look |
 | **Live theming** `Super+I` | accent color, wallpaper, dock apps, night light. Changes apply and save instantly |
-| **Extras** | game mode, screen recording (NVENC), OCR from a screen region, color picker, Claude Code agent notifications |
+| **Extras** | game mode, screen recording (NVENC on NVIDIA), OCR from a screen region, color picker, Claude Code agent notifications |
 
 Everything opens with a shortcut **and** with a click. `Super+H` shows the cheat sheet.
 
@@ -73,7 +73,7 @@ Full design notes: [`quickshell/mi-shell/DESIGN.md`](quickshell/mi-shell/DESIGN.
 
 > [!NOTE]
 > This is my own desktop, built for me and shared in case you want the same. It's made for
-> **CachyOS / Arch** with Hyprland 0.55+ (Lua config). Code comments are in Spanish.
+> **CachyOS / Arch** with Hyprland 0.55+ (Lua config).
 
 On a fresh CachyOS install (any edition, even with no desktop) or Arch, from a terminal or a TTY:
 
@@ -105,7 +105,9 @@ You get a checklist. Pick what you want, read what each item does, press Enter, 
   ↑↓ move  space select  d defaults  a all  n none  enter continue  q quit
 ```
 
-Then log out and choose **Hyprland** on the login screen (or run `start-hyprland` from a TTY).
+Then log out and choose **Hyprland** on the login screen. On a system without one (a minimal install
+that boots to the text console), mi-shell's login screen is preselected; leave it out and you log in on
+the console and type `start-hyprland`.
 `Super+I` to pick a wallpaper and accent color, `Super+H` for every shortcut.
 
 **What it does**
@@ -154,7 +156,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | **AI** | Claude chat | `Super+A` with Claude (needs an account) | `claude-code` |
 | | Local AI chat | a local model in the same chat | `ollama-cuda` / `ollama-rocm` / `ollama` |
 | | Claude Code notifications | one card per agent: done / needs you, jump to its window | — |
-| **System** | Login screen | replaces SDDM / Plasma Login with mi-shell's (asks first, can be undone) | `greetd` |
+| **System** | Login screen ■ if none | replaces SDDM / Plasma Login with mi-shell's (asks first, can be undone); preselected when there's no login screen | `greetd` |
 | | Keep Bluetooth on logout | headphones stay connected across sessions | — |
 | **My apps** | Dolphin · Helium · Spotify | what I use; set as `Super+E` / `Super+B` | `dolphin` `helium-browser-bin` `spotify-launcher` |
 
