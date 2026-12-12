@@ -110,6 +110,6 @@ then pick one with `Super+I`.
 
 [Quickshell](https://quickshell.outfoxxed.me/) · [Hyprland](https://hyprland.org/) · [Doto](https://fonts.google.com/specimen/Doto) ·
 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) · YAMIS icons.
-Wallpaper in the screenshots: fan art of Hatsune Miku, not included in this repo. All rights belong to its artist.
+Wallpaper in the screenshots: [「エメラルドに沈み込んで」](https://www.pixiv.net/en/artworks/79989985) by [三日](https://www.pixiv.net/en/users/6898512) on pixiv. Not included in this repo; all rights belong to the artist.
 
 <div align="center"><sub>made by <a href="https://github.com/quietcoil">quietcoil</a></sub></div>
