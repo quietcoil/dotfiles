@@ -49,7 +49,7 @@ Full design notes (Spanish): [`quickshell/mi-shell/DISEÑO.md`](quickshell/mi-sh
 | `kitty/`, `gtk/`, `fontconfig/` | terminal, GTK theme and fonts in the same palette |
 | `claude/` | Claude Code hooks for the agent notifications |
 | `scripts/` | GTK/icon theme generators, screenshots, force-quit, KDE removal, Widevine for Helium |
-| `wallpapers/` | wallpapers + their ASCII versions and the generator in `wallpapers/tools/` |
+| `wallpapers/tools/` | ASCII wallpaper generator + "print order" maps. Drop your own images in `wallpapers/` (not tracked); the ASCII version is made when you pick one |
 
 ## Running it
 

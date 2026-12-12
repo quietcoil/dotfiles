@@ -3,3 +3,7 @@
 
 # lo genera Helium al cargar el tema
 helium/*/Cached Theme.pak
+
+# fondos: no se suben (imágenes de otros artistas); solo las herramientas
+wallpapers/*
+!wallpapers/tools/
