@@ -1,6 +1,6 @@
-// Notes — el vault de notas: una carpeta (Config.notesDir) con un archivo .md por nota.
-// Compatible con Obsidian: son archivos normales, sin base de datos.
-// Borrar = mandar a la papelera (gio trash), nunca se pierde nada.
+// Notes — the notes vault: a folder (Config.notesDir) with one .md file per note.
+// Obsidian-compatible: plain files, no database.
+// Delete = move to the trash (gio trash): nothing is ever lost.
 pragma Singleton
 
 import QtQuick
@@ -11,11 +11,11 @@ import qs
 Singleton {
     id: root
 
-    // [{ name: "ideas", mtime: 1732190000 }]  más reciente primero
+    // [{ name: "ideas", mtime: 1732190000 }]  newest first
     property var list: []
-    property string current: ""                 // nombre de la nota abierta (sin .md)
-    property string query: ""                   // buscar: nombre o contenido
-    property var hits: []                       // notas cuyo contenido contiene query
+    property string current: ""                 // name of the open note (without .md)
+    property string query: ""                   // search: name or content
+    property var hits: []                       // notes whose content contains query
 
     readonly property string dir: Config.notesDir
     function path(name) { return dir + "/" + name + ".md"; }
@@ -33,7 +33,7 @@ Singleton {
         grep.running = false; grep.running = true;
     }
 
-    // nombre válido para un archivo: sin / ni puntos al principio
+    // a valid file name: no / and no leading dots
     function clean(name) { return name.replace(/[\/\\]/g, "-").replace(/^\.+/, "").replace(/\.md$/i, "").trim(); }
     function free(base) {
         let n = base, i = 2;
@@ -41,7 +41,7 @@ Singleton {
         return n;
     }
 
-    // nueva nota (con el texto de búsqueda como nombre, si hay)
+    // new note (named after the search text, if there is one)
     function create(name) {
         const n = free(clean(name || "") || Qt.formatDateTime(new Date(), "yyyy-MM-dd"));
         run(["touch", path(n)]);
@@ -64,7 +64,7 @@ Singleton {
     }
     function open(name) { current = name; }
 
-    // órdenes sueltas, una detrás de otra
+    // one-off commands, one after another
     property var queue: []
     function run(cmd) { queue = queue.concat([cmd]); if (!job.running) next(); }
     function next() {
@@ -73,7 +73,7 @@ Singleton {
     }
     Process { id: job; onExited: root.next() }
 
-    // listar: "mtime<TAB>nombre", más reciente primero
+    // list: "mtime<TAB>name", newest first
     Process {
         id: ls
         command: ["sh", "-c", 'mkdir -p "$1" && cd "$1" && for f in *.md; do [ -f "$f" ] && printf "%s\\t%s\\n" "$(stat -c %Y "$f")" "${f%.md}"; done | sort -rn', "sh", root.dir]
@@ -85,7 +85,7 @@ Singleton {
                 });
                 if (root.current === "" || !root.list.some(x => x.name === root.current))
                     root.current = root.list.length ? root.list[0].name : "";
-                if (root.list.length === 0) root.create("notas");
+                if (root.list.length === 0) root.create("notes");
             }
         }
     }

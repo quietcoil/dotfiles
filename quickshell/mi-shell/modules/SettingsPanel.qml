@@ -1,5 +1,5 @@
-// SettingsPanel — Super+I (o SETTINGS en el centro de control): ajustes del shell sin tocar código.
-// Todo se aplica al momento y se guarda solo (Settings.qml). Esc o clic fuera para cerrar.
+// SettingsPanel — Super+I (or SETTINGS in the control center): shell settings without touching code.
+// Everything applies at once and saves itself (Settings.qml). Esc or a click outside closes it.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -28,19 +28,19 @@ PanelWindow {
     }
     onVisibleChanged: if (visible) { walls.running = true; box.forceActiveFocus(); addQuery.text = ""; }
 
-    // fondos disponibles (sin las versiones ASCII, que van con Super+W)
+    // available wallpapers (without the ASCII versions, which go with Super+W)
     property var wallpapers: []
     Process {
         id: walls
-        // carpetas: la de los dotfiles (dotfiles/wallpapers, junto al shell), ~/.local/share/wallpapers y
-        // ~/Pictures/Wallpapers. Si el mismo nombre está en varias, solo una vez
+        // folders: the dotfiles one (dotfiles/wallpapers, next to the shell), ~/.local/share/wallpapers and
+        // ~/Pictures/Wallpapers. A name found in several of them is listed once
         command: ["sh", "-c", 'for d in "$(readlink -f "$1/../../wallpapers")" "$HOME/.local/share/wallpapers" "$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME/Pictures)/Wallpapers"; do ' +
                   '[ -d "$d" ] && find "$d" -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) ! -iname "*ascii*"; done | awk -F/ \'!seen[$NF]++\'',
                   "sh", Quickshell.shellDir]
         stdout: StdioCollector { onStreamFinished: win.wallpapers = text.split("\n").filter(l => l !== "") }
     }
 
-    // apps para añadir al dock
+    // apps that can be added to the dock
     readonly property var addable: {
         const q = addQuery.text.trim().toLowerCase();
         if (q === "") return [];
@@ -69,7 +69,7 @@ PanelWindow {
             Label { text: tg.text; font.pixelSize: Theme.fontSize }
             Label { text: tg.hint; visible: tg.hint !== ""; color: Theme.textDim; font.pixelSize: Theme.fontSmall }
         }
-        Item { Layout.fillWidth: true }          // empuja el interruptor a la derecha: todos alineados
+        Item { Layout.fillWidth: true }          // pushes the switch to the right: all aligned
         Btn { text: tg.checked ? "ON" : "OFF"; active: tg.checked; implicitWidth: 52; onClicked: tg.toggled() }
     }
 
@@ -113,7 +113,7 @@ PanelWindow {
                     Btn { text: "✕"; onClicked: Ui.settings = false }
                 }
 
-                // ── acento ──
+                // ── accent ──
                 Section { Layout.fillWidth: true; title: "accent color" }
                 RowLayout {
                     Layout.fillWidth: true
@@ -142,8 +142,16 @@ PanelWindow {
                     }
                 }
 
-                // ── fondo ──
+                // ── wallpaper ──
                 Section { Layout.fillWidth: true; title: "wallpaper · " + win.wallpapers.length }
+                Label {
+                    Layout.fillWidth: true
+                    visible: win.wallpapers.length === 0
+                    wrapMode: Text.WordWrap
+                    text: "No wallpapers yet: put some images (jpg, png, webp) in ~/Pictures/Wallpapers and open this again."
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontSmall
+                }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 8
@@ -203,7 +211,7 @@ PanelWindow {
                                 id: chipRow
                                 anchors.centerIn: parent
                                 spacing: 8
-                                Label {      // mover a la izquierda
+                                Label {      // move left
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: chip.index > 0
                                     text: "‹"
@@ -248,7 +256,7 @@ PanelWindow {
                     }
                 }
 
-                // ── barra ──
+                // ── bar ──
                 Section { Layout.fillWidth: true; title: "bar" }
                 Toggle {
                     Layout.fillWidth: true
@@ -265,7 +273,7 @@ PanelWindow {
                     onToggled: Settings.showSensors = !Settings.showSensors
                 }
 
-                // ── notificaciones: cuánto se guarda el historial ──
+                // ── notifications: how long the history is kept ──
                 Section { Layout.fillWidth: true; title: "notification history · kept " + Settings.notifDays + (Settings.notifDays === 1 ? " day" : " days") }
                 RowLayout {
                     spacing: 6
@@ -281,7 +289,7 @@ PanelWindow {
                     Label { text: Notifs.history.length + " saved"; color: Theme.textDim; font.pixelSize: Theme.fontSmall; Layout.leftMargin: 6 }
                 }
 
-                // ── luz nocturna ──
+                // ── night light ──
                 Section { Layout.fillWidth: true; title: "night light · " + Settings.nightTemp + " K" }
                 RowLayout {
                     Layout.fillWidth: true
@@ -289,7 +297,7 @@ PanelWindow {
                     Label { text: "WARM"; color: Theme.warn; font.pixelSize: Theme.fontSmall }
                     Slider {
                         Layout.fillWidth: true
-                        // 2500 K (muy cálido) … 6000 K (casi neutro)
+                        // 2500 K (very warm) … 6000 K (almost neutral)
                         value: (Settings.nightTemp - 2500) / 3500
                         onMoved: v => Settings.nightTemp = Math.round((2500 + v * 3500) / 100) * 100
                     }
@@ -297,7 +305,7 @@ PanelWindow {
                     Btn { text: Extras.night ? "ON" : "OFF"; active: Extras.night; enabled: !Extras.nightMissing; onClicked: Extras.setNight(!Extras.night) }
                 }
 
-                // ── tiempo ──
+                // ── weather ──
                 Section { Layout.fillWidth: true; title: "weather" }
                 RowLayout {
                     Layout.fillWidth: true

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Proyectos de una carpeta (por defecto ~/Projects), del más reciente al más antiguo.
-# Una línea por proyecto:  nombre<TAB>ruta<TAB>rama<TAB>cambios<TAB>último commit<TAB>mtime
+# Projects in a folder (~/Projects by default), newest first.
+# One line per project:  name<TAB>path<TAB>branch<TAB>changes<TAB>last commit<TAB>mtime
 root="${1:-$HOME/Projects}"
 for d in "$root"/*/; do
     [[ -d $d ]] || continue

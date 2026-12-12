@@ -1,9 +1,9 @@
-// CalendarPanel — se despliega al hacer clic en la fecha de la barra.
-// Mes completo (lunes primero), número de semana, hoy en rojo.
-// ‹ › o la rueda del ratón cambian de mes; TODAY vuelve al actual; clic en un día lo marca.
-// Clic en el mes = elegir mes; clic en el año = elegir año (de 12 en 12).
-// Debajo: los eventos del día marcado (services/Events.qml) y una línea para crear uno
-// ("HH:MM" opcional + título, Enter). Avisan 15 min antes y a la hora.
+// CalendarPanel — drops down when you click the date in the bar.
+// Whole month (Monday first), week numbers, today in red.
+// ‹ › or the mouse wheel change the month; TODAY goes back to this one; clicking a day selects it.
+// Click the month = pick a month; click the year = pick a year (12 at a time).
+// Below: the selected day's events (services/Events.qml) and a line to add one
+// (optional "HH:MM" + title, Enter). Reminders 15 min before and on time.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -36,12 +36,12 @@ PanelWindow {
     readonly property var loc: Qt.locale("en_US")
     readonly property date today: clock.date
 
-    // mes mostrado (año, mes 0-11) y día seleccionado
+    // month shown (year, month 0-11) and the selected day
     property int year: today.getFullYear()
     property int month: today.getMonth()
     property date picked: today
     property string view: "days"          // "days" | "months" | "years"
-    property int yearPage: year - 4       // primer año de la página de años
+    property int yearPage: year - 4       // first year on the years page
     onVisibleChanged: if (visible) goToday()
 
     function goToday() { year = today.getFullYear(); month = today.getMonth(); picked = today; view = "days"; }
@@ -54,7 +54,7 @@ PanelWindow {
     function sameDay(a, b) {
         return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
     }
-    // número de semana ISO 8601
+    // ISO 8601 week number
     function isoWeek(d) {
         const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
         const day = t.getUTCDay() || 7;
@@ -62,10 +62,10 @@ PanelWindow {
         const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
         return Math.ceil(((t - y0) / 86400000 + 1) / 7);
     }
-    // 6 semanas × 7 días, empezando en lunes
+    // 6 weeks × 7 days, starting on Monday
     readonly property var days: {
         const first = new Date(year, month, 1);
-        const lead = (first.getDay() + 6) % 7;            // días del mes anterior a mostrar
+        const lead = (first.getDay() + 6) % 7;            // days of the previous month to show
         const out = [];
         for (let i = 0; i < 42; i++) out.push(new Date(year, month, 1 - lead + i));
         return out;
@@ -87,7 +87,7 @@ PanelWindow {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.pad }
             spacing: 8
 
-            // cabecera: MES AÑO   ‹ TODAY ›   (clic en mes / año para elegirlos)
+            // header: MONTH YEAR   ‹ TODAY ›   (click the month / year to pick them)
             RowLayout {
                 Layout.fillWidth: true
                 Label {
@@ -125,7 +125,7 @@ PanelWindow {
                 Btn { text: "›"; fontSize: 13; onClicked: win.shift(1) }
             }
 
-            // elegir mes / año: 4 × 3
+            // pick a month / year: 4 × 3
             GridLayout {
                 Layout.fillWidth: true
                 visible: win.view !== "days"
@@ -167,7 +167,7 @@ PanelWindow {
                 }
             }
 
-            // cuadrícula: columna de semana + 7 días
+            // grid: week column + 7 days
             GridLayout {
                 Layout.fillWidth: true
                 visible: win.view === "days"
@@ -175,8 +175,8 @@ PanelWindow {
                 columnSpacing: 2
                 rowSpacing: 2
 
-                // cabecera de días
-                Label { text: "WK"; color: Theme.border; font.pixelSize: 9; Layout.preferredWidth: 22; horizontalAlignment: Text.AlignHCenter }   // mismo ancho que la columna de semanas
+                // day names
+                Label { text: "WK"; color: Theme.border; font.pixelSize: 9; Layout.preferredWidth: 22; horizontalAlignment: Text.AlignHCenter }   // same width as the week column
                 Repeater {
                     model: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
                     Label {
@@ -190,7 +190,7 @@ PanelWindow {
                     }
                 }
 
-                // 6 filas
+                // 6 rows
                 Repeater {
                     model: 6
                     delegate: Item {
@@ -233,7 +233,7 @@ PanelWindow {
                                         color: !cell.inMonth ? Theme.border
                                              : (cell.isToday ? Theme.text : (index >= 5 ? Theme.textDim : Theme.text))
                                     }
-                                    Label {               // previsión (los próximos 3 días)
+                                    Label {               // forecast (the next 3 days)
                                         readonly property var w: Weather.forDay(cell.d)
                                         visible: w !== null && cell.inMonth
                                         anchors { top: parent.top; right: parent.right; topMargin: 1; rightMargin: 2 }
@@ -241,7 +241,7 @@ PanelWindow {
                                         color: cell.isToday ? Theme.text : Theme.textDim
                                         font.pixelSize: 9
                                     }
-                                    Rectangle {           // hay eventos ese día
+                                    Rectangle {           // there are events that day
                                         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 3 }
                                         width: 4; height: 4
                                         visible: (Events.count[Events.key(cell.d)] || 0) > 0
@@ -264,7 +264,7 @@ PanelWindow {
                 }
             }
 
-            // el tiempo: ahora + próximos días (wttr.in)
+            // weather: now + the next days (wttr.in)
             RowLayout {
                 Layout.fillWidth: true
                 visible: Weather.ok && win.view === "days"
@@ -298,7 +298,7 @@ PanelWindow {
                 }
             }
 
-            // pie: el día seleccionado, en texto
+            // footer: the selected day, in words
             Section {
                 Layout.fillWidth: true
                 title: win.loc.toString(win.picked, "dddd d MMMM yyyy")
@@ -308,7 +308,7 @@ PanelWindow {
                             + " days")
             }
 
-            // eventos del día marcado
+            // events of the selected day
             Repeater {
                 model: Events.on(win.picked)
                 delegate: RowLayout {
@@ -325,7 +325,7 @@ PanelWindow {
                 }
             }
 
-            // nuevo evento:  [HH:MM] [título…]  Enter
+            // new event:  [HH:MM] [title…]  Enter
             RowLayout {
                 id: evRow
                 Layout.fillWidth: true

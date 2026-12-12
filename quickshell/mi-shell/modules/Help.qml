@@ -1,5 +1,5 @@
-// Help — Super+H o Super+F1 (o "? KEYS" en el centro de control): todos los atajos de un vistazo.
-// Esc, H, Super+F1 o clic fuera para cerrar. Si cambias un atajo en hypr/hyprland.lua, cámbialo aquí.
+// Help — Super+H or Super+F1 (or "? KEYS" in the control center): every shortcut at a glance.
+// Esc, H, Super+F1 or a click outside closes it. If you change a shortcut in hypr/hyprland.lua, change it here too.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -133,7 +133,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             spacing: 8
-                            // las teclas, cada una en su recuadro
+                            // the keys, each in its own box
                             Row {
                                 Layout.preferredWidth: 124
                                 spacing: 3

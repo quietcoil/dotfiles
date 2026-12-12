@@ -1,4 +1,4 @@
-// Label — texto con la fuente y colores del tema.
+// Label — text with the theme's font and colors.
 import QtQuick
 import qs
 

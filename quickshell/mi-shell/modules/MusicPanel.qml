@@ -1,6 +1,6 @@
-// MusicPanel — se abre al hacer clic en la música de la barra.
-// Tocadiscos retro: vinilo girando con la carátula, brazo que baja al reproducir,
-// controles, progreso y búsqueda en Spotify.
+// MusicPanel — opens when you click the music in the bar.
+// Retro turntable: a spinning vinyl with the cover art, a tonearm that drops when playing,
+// controls, progress and Spotify search.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -34,7 +34,7 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: Ui.music = false
 
-        // ── tocadiscos ──
+        // ── turntable ──
         Rectangle {
             id: deck
             x: Theme.pad; y: Theme.pad
@@ -49,9 +49,9 @@ PanelWindow {
                 anchors.horizontalCenterOffset: -10
                 size: 170
                 art: Media.art
-                spinning: Media.playing && Ui.music    // oculto, no gira
+                spinning: Media.playing && Ui.music    // hidden: no spinning
             }
-            // brazo: pivota en la esquina; baja sobre el disco al reproducir
+            // tonearm: pivots in the corner; drops onto the record when playing
             Item {
                 x: parent.width - 30; y: 14
                 width: 12; height: 12
@@ -61,7 +61,7 @@ PanelWindow {
                     rotation: Media.playing ? 28 : 6
                     Behavior on rotation { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                     Rectangle { x: -1; y: 0; width: 2; height: 120; color: Theme.textDim }
-                    Rectangle { x: -4; y: 116; width: 8; height: 14; color: Theme.accent }   // cápsula
+                    Rectangle { x: -4; y: 116; width: 8; height: 14; color: Theme.accent }   // cartridge
                 }
             }
             Label {
@@ -72,7 +72,7 @@ PanelWindow {
             }
         }
 
-        // ── información y controles ──
+        // ── info and controls ──
         ColumnLayout {
             anchors { left: deck.right; right: parent.right; top: parent.top; margins: Theme.pad }
             spacing: 6
@@ -85,7 +85,7 @@ PanelWindow {
             }
             Label {
                 Layout.fillWidth: true
-                // sin nada sonando: una frase en vez de un guion suelto
+                // nothing playing: a sentence instead of a lone dash
                 text: Media.title || (Media.player ? "—" : "Play something, or search Spotify below")
                 color: Media.title || Media.player ? Theme.text : Theme.textDim
                 font.pixelSize: Media.title || Media.player ? 15 : Theme.fontSize
@@ -107,7 +107,7 @@ PanelWindow {
 
             Item { Layout.preferredHeight: 4 }
 
-            // progreso
+            // progress
             Slider {
                 Layout.fillWidth: true
                 visible: Media.length > 0
@@ -121,7 +121,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 Label { text: "-" + Media.fmt(Media.length - Media.position); color: Theme.textDim; font.pixelSize: Theme.fontSmall }
             }
-            Label {                     // directo o sin duración: sin barra de progreso
+            Label {                     // live or unknown length: no progress bar
                 visible: Media.player !== null && Media.length === 0
                 text: Media.playing ? "● LIVE · " + (Media.player?.identity || "").toUpperCase() : (Media.player?.identity || "").toUpperCase()
                 color: Media.playing ? Theme.accent : Theme.textDim
@@ -129,7 +129,7 @@ PanelWindow {
                 font.letterSpacing: 1
             }
 
-            // controles (sin reproductor no hacen nada: fuera)
+            // controls (without a player they do nothing: hidden)
             RowLayout {
                 Layout.fillWidth: true
                 visible: Media.player !== null
@@ -146,7 +146,7 @@ PanelWindow {
             }
         }
 
-        // ── buscar en Spotify ──
+        // ── Spotify search ──
         RowLayout {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.pad }
             spacing: 6

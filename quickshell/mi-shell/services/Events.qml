@@ -1,7 +1,7 @@
-// Events — eventos locales del calendario, con aviso 15 min antes y a la hora.
-// Se guardan en ~/.local/share/mi-shell/events.json (un archivo legible, sin cuentas ni nube).
-// Los avisos salen aunque el calendario esté cerrado (notificación de mi-shell, vía notify-send).
-// Eventos de todo el día: avisan a las 09:00.
+// Events — local calendar events, with a reminder 15 min before and on time.
+// Saved to ~/.local/share/mi-shell/events.json (a readable file, no accounts or cloud).
+// Reminders show up even with the calendar closed (a mi-shell notification, through notify-send).
+// All-day events: reminded at 09:00.
 pragma Singleton
 
 import QtQuick
@@ -12,7 +12,7 @@ import qs
 Singleton {
     id: root
 
-    readonly property int warnBefore: 15          // minutos
+    readonly property int warnBefore: 15          // minutes
     readonly property string allDayAt: "09:00"
 
     // [{ id, date: "yyyy-MM-dd", time: "HH:mm" | "", title, warned: ["before", "now"] }]
@@ -23,7 +23,7 @@ Singleton {
         const k = key(d);
         return list.filter(e => e.date === k).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
     }
-    // días con algo: { "2026-11-21": 2, … } (para el punto de la cuadrícula)
+    // days with something on: { "2026-11-21": 2, … } (for the dot in the grid)
     readonly property var count: {
         const c = {};
         for (const e of list) c[e.date] = (c[e.date] || 0) + 1;
@@ -40,7 +40,7 @@ Singleton {
             time = m[1].padStart(2, "0") + ":" + (m[2] || "00");
         }
         const e = { id: Date.now().toString(36), date: key(d), time: time, title: title, warned: [] };
-        // si ya ha pasado la hora de algún aviso, no lo mandes ahora
+        // if a reminder's time has already passed, don't send it now
         const at = start(e), now = Date.now();
         if (at - warnBefore * 60000 <= now) e.warned.push("before");
         if (at <= now) e.warned.push("now");
@@ -56,7 +56,7 @@ Singleton {
         return new Date(y, mo - 1, d, h, mi).getTime();
     }
 
-    // ── avisos ──
+    // ── reminders ──
     function check() {
         const now = Date.now();
         let changed = false;
@@ -65,7 +65,7 @@ Singleton {
             if (!e.warned.includes("before") && now >= at - warnBefore * 60000 && now < at) {
                 notify(e, "IN " + warnBefore + " MIN"); e.warned.push("before"); changed = true;
             }
-            if (!e.warned.includes("now") && now >= at && now < at + 60 * 60000) {   // tarde, pero menos de 1 h
+            if (!e.warned.includes("now") && now >= at && now < at + 60 * 60000) {   // late, but by less than 1 h
                 notify(e, e.time ? "NOW" : "TODAY"); e.warned.push("now"); changed = true;
             }
         }
@@ -77,7 +77,7 @@ Singleton {
     }
     Timer { interval: 20000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.check() }
 
-    // ── archivo ──
+    // ── file ──
     function save() { file.setText(JSON.stringify(list, null, 1)); }
     FileView {
         id: file

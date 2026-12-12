@@ -1,5 +1,5 @@
-// Weather — el tiempo de wttr.in (sin cuenta ni clave). Lugar: Config.weatherLocation, o vacío =
-// por tu IP (con la VPN puesta saldrá el de la VPN). Se pide al arrancar y cada 30 min.
+// Weather — from wttr.in (no account or key). Place: Config.weatherLocation, or empty = from your IP
+// (with a VPN on, you get the VPN's location). Fetched at start and every 30 min.
 pragma Singleton
 
 import QtQuick
@@ -17,16 +17,16 @@ Singleton {
     property string icon: ""
     property var days: []        // [{ date: Date, max, min, icon, desc }]
 
-    // códigos de wttr.in (WWO) → icono Nerd Font
+    // wttr.in (WWO) codes → Nerd Font icon
     function glyph(code, night) {
         code = parseInt(code);
-        if (code === 113) return night ? "󰖔" : "󰖙";                    // despejado (luna de noche)
-        if (code === 116) return night ? "󰼱" : "󰖕";                    // algo nuboso
-        if (code === 119 || code === 122) return "󰖐";                   // nublado
-        if ([143, 248, 260].includes(code)) return "󰖑";                 // niebla
-        if ([200, 386, 389, 392, 395].includes(code)) return "󰖓";       // tormenta
-        if ([179, 182, 185, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377].includes(code)) return "󰖘"; // nieve
-        return "󰖗";                                                     // lluvia
+        if (code === 113) return night ? "󰖔" : "󰖙";                    // clear (a moon at night)
+        if (code === 116) return night ? "󰼱" : "󰖕";                    // partly cloudy
+        if (code === 119 || code === 122) return "󰖐";                   // cloudy
+        if ([143, 248, 260].includes(code)) return "󰖑";                 // fog
+        if ([200, 386, 389, 392, 395].includes(code)) return "󰖓";       // thunderstorm
+        if ([179, 182, 185, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377].includes(code)) return "󰖘"; // snow
+        return "󰖗";                                                     // rain
     }
 
     function refresh() { proc.running = true; }
@@ -45,7 +45,7 @@ Singleton {
                     root.temp = parseInt(c.temp_C);
                     root.feels = parseInt(c.FeelsLikeC);
                     root.desc = c.weatherDesc[0].value;
-                    // ¿de noche? con la salida y puesta del sol de hoy ("07:45 AM")
+                    // night? from today's sunrise and sunset ("07:45 AM")
                     const astro = j.weather[0].astronomy[0];
                     const mins = t => { const m = t.match(/(\d+):(\d+) (AM|PM)/); return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] : -1; };
                     const now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
@@ -59,7 +59,7 @@ Singleton {
                                  icon: root.glyph(noon.weatherCode), desc: noon.weatherDesc[0].value };
                     });
                     root.ok = true;
-                } catch (e) { /* sin red o respuesta rara: se queda lo último */ }
+                } catch (e) { /* no network or an odd answer: keep the last one */ }
             }
         }
     }

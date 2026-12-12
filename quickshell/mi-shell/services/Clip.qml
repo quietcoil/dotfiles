@@ -1,4 +1,4 @@
-// Clip — historial del portapapeles (cliphist). Se relee al copiar algo.
+// Clip — clipboard history (cliphist). Re-read whenever something is copied.
 pragma Singleton
 
 import QtQuick
@@ -7,17 +7,17 @@ import Quickshell.Io
 
 Singleton {
     id: root
-    // [{ id: "123", text: "lo copiado", image: bool }, …] — lo más reciente primero
+    // [{ id: "123", text: "what was copied", image: bool }, …] — newest first
     property var entries: []
     property string query: ""
     readonly property var shown: {
         const q = query.trim().toLowerCase();
         return q === "" ? entries : entries.filter(e => !e.image && e.text.toLowerCase().includes(q));
     }
-    // miniaturas: las imágenes se decodifican una vez a $XDG_RUNTIME_DIR/mi-shell-clip/<id>.png
+    // thumbnails: images are decoded once to $XDG_RUNTIME_DIR/mi-shell-clip/<id>.png
     readonly property string thumbDir: Quickshell.env("XDG_RUNTIME_DIR") + "/mi-shell-clip"
-    property int thumbsVersion: 0          // sube cuando hay miniaturas nuevas (para recargar las Image)
-    function thumb(id) { return "file://" + thumbDir + "/" + id + ".png?v=" + thumbsVersion; }   // ?v= fuerza recargar al llegar la miniatura
+    property int thumbsVersion: 0          // goes up when there are new thumbnails (to reload the Images)
+    function thumb(id) { return "file://" + thumbDir + "/" + id + ".png?v=" + thumbsVersion; }   // ?v= forces a reload when the thumbnail arrives
 
     function refresh() { list.running = true; }
     function copy(id) {
@@ -52,7 +52,7 @@ Singleton {
     }
     Process { id: thumbs; onExited: root.thumbsVersion++ }
 
-    // cliphist guarda la copia un momento después: esperar un poco y releer
+    // cliphist stores the copy a moment later: wait a little, then re-read
     Timer { id: delay; interval: 400; onTriggered: root.refresh() }
     Connections {
         target: Quickshell

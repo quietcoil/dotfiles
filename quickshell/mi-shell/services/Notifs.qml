@@ -1,10 +1,10 @@
-// Notifs — servidor de notificaciones de mi-shell, historial y "no molestar".
-//  popups:  las que se ven ahora (modules/Notifications.qml)
-//  history: copia de las últimas 100 (centro de control), aunque ya hayan caducado.
-//           Se guarda en disco (notifications.json) y se borran solas las más viejas
-//           que Settings.notifDays días.
-//  dnd:     no molestar — solo pasan las urgentes; el resto va directo al historial.
-//           Se recuerda al reiniciar.
+// Notifs — mi-shell's notification server, history and "do not disturb".
+//  popups:  the ones on screen now (modules/Notifications.qml)
+//  history: a copy of the last 100 (control center), even after they expire.
+//           Saved to disk (notifications.json); the ones older than Settings.notifDays
+//           days are deleted by themselves.
+//  dnd:     do not disturb — only urgent ones get through; the rest go straight to the history.
+//           Remembered across restarts.
 pragma Singleton
 
 import QtQuick
@@ -16,23 +16,23 @@ import qs
 Singleton {
     id: root
 
-    property var popups: []          // objetos Notification vivos
+    property var popups: []          // live Notification objects
     property var history: []         // [{ key, app, summary, body, icon, image, time (ms), critical }]
-    property int unread: 0           // llegadas desde la última vez que abriste el centro de control
+    property int unread: 0           // arrived since you last opened the control center
     property bool dnd: false
 
     function setDnd(on) { dnd = on; dndFile.setText(on ? "1" : "0"); }
     function clearHistory() { history = []; unread = 0; save(); }
     function forget(key) { history = history.filter(h => h.key !== key); save(); }
 
-    // ── historial en disco, con caducidad ──
+    // ── history on disk, with expiry ──
     readonly property real maxAge: Settings.notifDays * 86400000
     function prune() {
         const keep = history.filter(h => Date.now() - h.time < maxAge);
         if (keep.length !== history.length) { history = keep; save(); }
     }
     function save() { saveTimer.restart(); }
-    Timer {          // agrupa escrituras (llegan ráfagas de notificaciones)
+    Timer {          // batches writes (notifications come in bursts)
         id: saveTimer
         interval: 1500
         onTriggered: histFile.setText(JSON.stringify({ unread: root.unread, history: root.history }))
@@ -44,7 +44,7 @@ Singleton {
         onLoaded: {
             try {
                 const d = JSON.parse(histFile.text());
-                // las que llegaron antes de cargar (al arrancar) van delante
+                // the ones that arrived before loading (at startup) go first
                 root.history = root.history.concat(d.history || []).slice(0, 100);
                 root.unread += d.unread || 0;
                 root._seq = Math.max(root._seq, ...root.history.map(h => h.key));
@@ -74,14 +74,14 @@ Singleton {
                 summary: n.summary || "",
                 body: n.body || "",
                 icon: n.appIcon || "",
-                // las imágenes en memoria (image://…) no sobreviven a un reinicio: solo se guardan rutas
+                // in-memory images (image://…) don't survive a restart: only paths are saved
                 image: /^(file:\/\/|\/)/.test(n.image || "") ? n.image : "",
                 time: Date.now(),
                 critical: critical
             }].concat(root.history).slice(0, 100);
             root.unread++;
             root.save();
-            if ((root.dnd || Extras.game) && !critical) { n.expire(); return; }   // no molestar / modo juego: solo al historial
+            if ((root.dnd || Extras.game) && !critical) { n.expire(); return; }   // do not disturb / game mode: history only
             n.tracked = true;
             root.popups = [n].concat(root.popups).slice(0, 5);
             n.closed.connect(() => root.popups = root.popups.filter(x => x !== n));
@@ -95,7 +95,7 @@ Singleton {
         onLoaded: root.dnd = dndFile.text().trim() === "1"
     }
 
-    // "hace 5 min" (tick: para que se recalcule mientras lo miras)
+    // "5 min" ago (tick: so it's recomputed while you look at it)
     property int tick: 0
     Timer { interval: 30000; repeat: true; running: Ui.control; onTriggered: root.tick++ }
     function ago(t) {

@@ -1,4 +1,4 @@
-// Sep — separador vertical fino para la barra.
+// Sep — a thin vertical divider for the bar.
 import QtQuick
 import QtQuick.Layouts
 import qs

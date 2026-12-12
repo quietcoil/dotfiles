@@ -1,5 +1,5 @@
-// NowPlaying — aviso arriba a la derecha al cambiar de canción:
-// "NOW LISTENING TO" + canción + vinilo girando. Entra deslizando y se va a los 5 s.
+// NowPlaying — a card at the top right when the song changes:
+// "NOW LISTENING TO" + song + spinning vinyl. Slides in and leaves after 5 s.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -17,10 +17,10 @@ PanelWindow {
     implicitWidth: 380
     implicitHeight: 96
     color: "transparent"
-    visible: card.x < implicitWidth     // implicitWidth y no width: width cambia al ocultarse (bucle de bindings)
+    visible: card.x < implicitWidth     // implicitWidth, not width: width changes when hidden (binding loop)
 
     property bool shown: false
-    property bool ready: false          // no avisar de la canción que ya sonaba al arrancar
+    property bool ready: false          // don't announce the song already playing at startup
 
     Timer { interval: 3000; running: true; onTriggered: win.ready = true }
     Timer { id: hide; interval: 5000; onTriggered: win.shown = false }

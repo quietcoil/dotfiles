@@ -1,11 +1,11 @@
-// Wallpaper — fondo de pantalla con dos modos: normal y alternativo (arte ASCII).
-// Super+W  (qs -c mi-shell ipc call wallpaper toggle) cambia de uno a otro "imprimiéndolo",
-// como una impresora 3D (shaders/print.frag):
-//   1. la silueta: los contornos se trazan línea a línea
-//   2. el relleno: crece desde esas líneas hacia fuera, en anillos y en el mismo orden
-//   (en ASCII, carácter a carácter, como si lo tecleara una terminal; la boquilla = cursor rojo)
-//   con la "boquilla" en rojo en el frente de dibujo
-// El modo elegido se guarda y se recuerda al reiniciar.
+// Wallpaper — the wallpaper, with two modes: normal and alternative (ASCII art).
+// Super+W  (qs -c mi-shell ipc call wallpaper toggle) switches between them by "printing" them,
+// like a 3D printer (shaders/print.frag):
+//   1. the outline: contours are traced line by line
+//   2. the fill: grows outward from those lines, in rings and in the same order
+//   (in ASCII, character by character, as if a terminal typed it)
+//   with a red "nozzle" on the drawing front (in ASCII, a red cursor)
+// The chosen mode is saved and remembered across restarts.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -14,10 +14,10 @@ import qs
 
 Scope {
     id: root
-    property bool dots: true          // modo actual: true = alternativo (ASCII)
+    property bool dots: true          // current mode: true = alternative (ASCII)
     property bool loaded: false
 
-    // modo guardado en ~/.local/state/quickshell/…/wallpaper-mode
+    // mode saved in ~/.local/state/quickshell/…/wallpaper-mode
     FileView {
         id: state
         path: Quickshell.statePath("wallpaper-mode")
@@ -26,13 +26,13 @@ Scope {
         onLoadFailed: root.loaded = true
     }
 
-    // fondo nuevo elegido en Ajustes: se imprime su versión normal (la ASCII puede no estar aún).
-    // Aquí y no en cada pantalla: con varios monitores, cada uno haría toggle() y se anularían
+    // a new wallpaper picked in Settings: its normal version is printed (the ASCII one may not exist yet).
+    // Here and not per screen: with several monitors, each would call toggle() and they'd cancel out
     signal redraw()
     Connections {
         target: Config
-        // solo después de cargar el modo guardado: al arrancar, Ajustes "cambia" el fondo al leer su
-        // archivo, y escribir el modo a mitad de la lectura la cancelaba (loaded no llegaba nunca: negro)
+        // only after the saved mode loads: at startup, Settings "changes" the wallpaper when it reads
+        // its file, and writing the mode mid-read cancelled the read (loaded never came: black screen)
         function onWallpaperChanged() { if (!root.loaded || !Settings.ready) return; if (root.dots) root.toggle(); else root.redraw(); }
     }
 
@@ -63,19 +63,19 @@ Scope {
 
             function src(d) { return "file://" + (d ? Config.wallpaperAlt : Config.wallpaper); }
 
-            // capa de abajo: lo que ya está dibujado
+            // bottom layer: what's already drawn
             Image {
                 id: base
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
-                asynchronous: false        // ya está en caché (la cargó "next"): cambio instantáneo, sin parpadeo
-                // se fija al arrancar y al terminar cada dibujado (mientras, sigue la imagen vieja)
+                asynchronous: false        // already cached ("next" loaded it): instant swap, no flicker
+                // set at startup and when each drawing ends (meanwhile, the old image stays)
                 Component.onCompleted: if (root.loaded) source = win.src(root.dots)
-                // sin versión ASCII (aún no hecha, o falta python-numpy/pillow): la normal
+                // no ASCII version (not made yet, or python-numpy/pillow missing): the normal one
                 onStatusChanged: if (status === Image.Error && root.dots) source = win.src(false)
             }
 
-            // capa de arriba: la imagen nueva, "impresa" por el shader
+            // top layer: the new image, "printed" by the shader
             Image {
                 id: next
                 anchors.fill: parent
@@ -83,20 +83,20 @@ Scope {
                 asynchronous: true
                 visible: false
                 onStatusChanged: {
-                    // la versión ASCII no existe: volver al fondo normal en vez de quedarse en negro
+                    // the ASCII version doesn't exist: go back to the normal wallpaper instead of black
                     if (status === Image.Error && root.dots) { root.dots = false; return; }
                     win.tryStart();
                 }
             }
             Image {
-                id: orderImg                     // orden del contorno (wallpapers/tools/print_order.py)
+                id: orderImg                     // outline order (wallpapers/tools/print_order.py)
                 anchors.fill: parent
                 fillMode: Image.Stretch
-                smooth: false                    // ¡sin interpolar! cada píxel guarda un número
-                cache: false                     // releer si se regeneran las texturas
+                smooth: false                    // no interpolation! each pixel stores a number
+                cache: false                     // re-read if the textures are regenerated
                 mipmap: false
                 visible: false
-                // el mapa de ESTE fondo; si aún no está hecho, el genérico de assets/
+                // THIS wallpaper's map; if it isn't made yet, the generic one in assets/
                 property bool fallback: false
                 onStatusChanged: {
                     if (status === Image.Error && !fallback) {
@@ -124,11 +124,11 @@ Scope {
                 from: 0
                 to: 1
                 duration: Config.wallpaperDrawMs
-                easing.type: Easing.Linear       // velocidad constante, como una máquina
+                easing.type: Easing.Linear       // constant speed, like a machine
                 onFinished: base.source = next.source
             }
 
-            // empezar a dibujar cuando la imagen nueva y la máscara estén cargadas
+            // start drawing once the new image and the mask are loaded
             property bool pending: false
             function tryStart() {
                 if (pending && next.status === Image.Ready && orderImg.status === Image.Ready) {
@@ -138,10 +138,10 @@ Scope {
                 }
             }
 
-            // dibujar ("imprimir") la versión que toca del fondo actual
+            // draw ("print") the right version of the current wallpaper
             function draw() {
                 if (!root.loaded) return;
-                if (drawAnim.running) { drawAnim.stop(); base.source = next.source; }   // cambio a mitad: terminar el anterior
+                if (drawAnim.running) { drawAnim.stop(); base.source = next.source; }   // switched midway: finish the previous one
                 pending = true;
                 next.source = src(root.dots);
                 orderImg.fallback = false;

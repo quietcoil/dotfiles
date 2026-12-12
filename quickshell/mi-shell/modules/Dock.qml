@@ -1,5 +1,5 @@
-// Dock — abajo, oculto. Aparece al llevar el ratón al borde inferior.
-// Apps fijas (Config.dockApps). Línea bajo el icono = abierta; roja = la ventana activa.
+// Dock — at the bottom, hidden. Shows up when the mouse reaches the bottom edge.
+// Pinned apps (Config.dockApps). A line under the icon = open; red = the active window.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -16,7 +16,7 @@ PanelWindow {
     implicitHeight: 100
     color: "transparent"
 
-    // ── qué hay en el dock ──
+    // ── what's in the dock ──
     readonly property var tops: ToplevelManager.toplevels.values
     function windowsOf(match) { return tops.filter(t => (t.appId || "").toLowerCase().includes(match)); }
     readonly property var pinned: Config.dockApps.map(a => ({
@@ -33,7 +33,7 @@ PanelWindow {
         return ids.map(id => ({ name: id, entry: DesktopEntries.heuristicLookup(id), windows: tops.filter(t => t.appId === id) }));
     }
 
-    // Visible mientras el ratón esté en el borde o sobre el dock; se esconde 350 ms después de salir.
+    // Visible while the mouse is on the edge or over the dock; hides 350 ms after it leaves.
     property bool shown: false
     readonly property bool inside: edgeHover.hovered || zoneHover.hovered || bodyHover.hovered
     onInsideChanged: {
@@ -42,8 +42,8 @@ PanelWindow {
     }
     Timer { id: hideTimer; interval: 350; onTriggered: dock.shown = false }
 
-    // Zona que recibe el ratón: oculto = una franja de 6 px abajo; visible = todo el hueco del dock.
-    // (Es fija, no se mueve con la animación: así el ratón no "se cae" mientras el dock sube.)
+    // The area that takes the mouse: hidden = a 6 px strip at the bottom; shown = the dock's whole space.
+    // (It's fixed and doesn't move with the animation, so the mouse doesn't "fall off" while the dock rises.)
     mask: Region { item: dock.shown ? zone : edge }
 
     Item {
@@ -68,14 +68,14 @@ PanelWindow {
         height: 60
         y: dock.shown ? dock.height - height - 8 : dock.height + 2
         Behavior on y { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-        HoverHandler { id: bodyHover }     // también cuenta el ratón sobre los iconos
+        HoverHandler { id: bodyHover }     // the mouse over the icons counts too
 
         Row {
             id: apps
             anchors.centerIn: parent
             spacing: 14
 
-            // apps fijas
+            // pinned apps
             Repeater {
                 model: dock.pinned
                 delegate: DockItem {
@@ -85,7 +85,7 @@ PanelWindow {
                     name: modelData.name
                 }
             }
-            // separador (solo si hay apps abiertas que no están fijadas)
+            // divider (only if there are open apps that aren't pinned)
             Rectangle {
                 visible: dock.extra.length > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -93,7 +93,7 @@ PanelWindow {
                 height: 32
                 color: Theme.border
             }
-            // apps abiertas no fijadas
+            // open apps that aren't pinned
             Repeater {
                 model: dock.extra
                 delegate: DockItem {

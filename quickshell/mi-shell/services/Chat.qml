@@ -1,6 +1,6 @@
-// Chat — consultas rápidas a Claude (CLI `claude -p`, con búsqueda web) o a un modelo local (Ollama).
-// Local: la respuesta llega en directo (stream de Ollama, una línea JSON por trozo) y el modelo
-// se descarga de la VRAM tras Config.localKeepAlive sin usarlo, o al momento si abres un juego.
+// Chat — quick questions to Claude (the `claude -p` CLI, with web search) or to a local model (Ollama).
+// Local: the answer streams in live (Ollama stream, one JSON line per chunk) and the model leaves
+// VRAM after Config.localKeepAlive unused, or right away when you open a game.
 pragma Singleton
 
 import QtQuick
@@ -14,9 +14,9 @@ Singleton {
 
     property string provider: "claude"          // "claude" | "local"
     property bool busy: false
-    property string sessionId: ""               // conversación de Claude (para --resume)
-    property string live: ""                    // respuesta local que se está escribiendo
-    property bool loaded: false                 // el modelo local está en la VRAM
+    property string sessionId: ""               // Claude conversation (for --resume)
+    property string live: ""                    // local answer being written
+    property bool loaded: false                 // the local model is in VRAM
     // [{ role: "user"|"assistant"|"error", text: "…" }]
     property var messages: []
 
@@ -28,7 +28,7 @@ Singleton {
         messages = []; sessionId = ""; live = ""; busy = false;
     }
     function setProvider(p) { if (p !== provider) { reset(); provider = p; } }
-    // parar la respuesta en curso sin borrar la conversación (lo ya escrito por el local se queda)
+    // stop the current answer without clearing the conversation (what the local model wrote stays)
     function stop() {
         if (!busy) return;
         cancelled = true;
@@ -38,7 +38,7 @@ Singleton {
         proc.running = false; local.running = false;
         busy = false;
     }
-    // últimas preguntas, para recuperarlas con ↑
+    // previous questions, to bring them back with ↑
     readonly property var asked: messages.filter(m => m.role === "user").map(m => m.text)
 
     function send(text) {
@@ -47,9 +47,11 @@ Singleton {
         add("user", text);
         busy = true;
         if (provider === "claude") {
-            // solo buscar y leer webs: nada de comandos ni archivos. El texto va primero
-            // (--tools / --allowedTools aceptan varios valores y se "comerían" lo que vaya detrás)
-            const cmd = ["claude", "-p", text, "--output-format", "json",
+            // only search and read the web: no commands or files. The text goes first
+            // (--tools / --allowedTools take several values and would "eat" what follows them).
+            // Through sh: if claude isn't installed, Quickshell would never report the process ending
+            const cmd = ["sh", "-c", 'command -v claude >/dev/null || exit 127; exec claude "$@"', "sh",
+                         "-p", text, "--output-format", "json",
                          "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch",
                          "--append-system-prompt", Config.claudeSystemPrompt];
             if (sessionId !== "") cmd.push("--resume", sessionId);
@@ -66,7 +68,7 @@ Singleton {
         }
     }
 
-    // sacar el modelo de la VRAM ya (keep_alive 0)
+    // take the model out of VRAM now (keep_alive 0)
     function unload() {
         if (!loaded) return;
         free.command = ["curl", "-sS", "-m", "10", Config.localUrl, "-d",
@@ -76,10 +78,10 @@ Singleton {
     }
     Process { id: free }
 
-    // tras keep_alive sin usarlo, Ollama lo descarga solo; aquí solo lo apuntamos
+    // after keep_alive unused, Ollama unloads it by itself; here we only note that
     Timer { id: idle; interval: 5 * 60 * 1000; onTriggered: root.loaded = false }
 
-    // al abrir un juego de Steam: VRAM libre para él
+    // when a Steam game opens: free VRAM for it
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
@@ -96,6 +98,10 @@ Singleton {
         onExited: code => {
             root.busy = false;
             if (root.cancelled) { root.cancelled = false; return; }
+            if (code === 127) {
+                root.add("error", "Claude Code isn't installed. Install it with the installer:  ./install.sh --only claude\nthen run  claude  once in a terminal to log in.");
+                return;
+            }
             const raw = out.text.trim();
             try {
                 const j = JSON.parse(raw);
@@ -107,7 +113,7 @@ Singleton {
         }
     }
 
-    // ── local (Ollama, en directo) ──
+    // ── local (Ollama, streaming) ──
     property string localErr: ""
     Process {
         id: local
@@ -130,7 +136,7 @@ Singleton {
                 root.loaded = true; idle.restart();
             } else {
                 root.add("error", (root.localErr || lerr.text.trim() || ("exit code " + code)) +
-                    "\n\nIs Ollama running?  sudo pacman -S ollama-cuda && sudo systemctl enable --now ollama && ollama pull " + Config.localModel);
+                    "\n\nIs Ollama running? Install it with  ./install.sh --only ollama  then run  ollama pull " + Config.localModel);
             }
             root.live = "";
         }

@@ -1,6 +1,6 @@
-// Settings — lo que cambias desde el panel de ajustes (Super+I), guardado en
-// ~/.local/state/quickshell/by-shell/…/settings.json. Theme.qml y Config.qml leen de aquí;
-// si borras el archivo, vuelve todo a los valores por defecto de abajo.
+// Settings — what you change in the settings panel (Super+I), saved to
+// ~/.local/state/quickshell/by-shell/…/settings.json. Theme.qml and Config.qml read from here;
+// delete the file and everything goes back to the defaults below.
 pragma Singleton
 
 import QtQuick
@@ -11,7 +11,7 @@ Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
 
-    // acentos que encajan con la paleta (negro + gris + un solo color)
+    // accents that fit the palette (black + gray + a single color)
     readonly property var accents: [
         { name: "EVA RED",    color: "#d71921" },
         { name: "UNIT-00",    color: "#2f7de1" },
@@ -21,7 +21,7 @@ Singleton {
         { name: "AMBER",      color: "#e2a82f" }
     ]
 
-    // ── valores (con sus valores por defecto) ──
+    // ── values (with their defaults) ──
     property alias accent: a.accent
     property alias wallpaper: a.wallpaper
     property alias dockApps: a.dockApps
@@ -29,7 +29,7 @@ Singleton {
     property alias weatherLocation: a.weatherLocation
     property alias clockSeconds: a.clockSeconds
     property alias showSensors: a.showSensors
-    property alias notifDays: a.notifDays          // días que se guarda el historial de notificaciones
+    property alias notifDays: a.notifDays          // days the notification history is kept
 
     function reset() {
         a.accent = "#d71921";
@@ -47,9 +47,9 @@ Singleton {
         path: Quickshell.statePath("settings.json")
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()            // cada cambio se guarda solo
+        onAdapterUpdated: writeAdapter()            // every change saves itself
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); root.ready = true; }
-        // ready: ya se leyó el archivo. Lo que cambie antes de esto es la carga, no algo que hayas elegido
+        // ready: the file has been read. Changes before this are the load, not something you picked
         onLoaded: Qt.callLater(() => root.ready = true)
         printErrors: false
 
@@ -66,15 +66,15 @@ Singleton {
         }
     }
 
-    // al elegir un fondo: crear lo que le falte (versión ASCII para Super+W y los mapas de "impresión")
-    // con wallpapers/tools/preparar.sh. Al terminar sube prepared y el fondo recarga sus mapas
+    // when a wallpaper is picked: make what it lacks (ASCII version for Super+W and the "printing" maps)
+    // with wallpapers/tools/prepare.sh. When done, prepared goes up and the wallpaper reloads its maps
     property int prepared: 0
     property bool ready: false
-    // (la ruta se pone aquí, no con un binding en command: el binding podía actualizarse DESPUÉS de
-    //  arrancar el proceso, que entonces preparaba el fondo anterior)
+    // (the path is set here, not with a binding on command: the binding could update AFTER the
+    //  process started, which then prepared the previous wallpaper)
     onWallpaperChanged: {
         prep.running = false;
-        prep.command = ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/preparar.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir];
+        prep.command = ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/prepare.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir];
         prep.running = true;
     }
     Process {
@@ -82,16 +82,16 @@ Singleton {
         onExited: root.prepared++
     }
 
-    // el acento también en Hyprland (borde de la ventana activa) y en kitty (cursor, selección,
-    // pestaña activa, borde: ~/.config/kitty/mi-shell-accent.conf, incluido al final de kitty.conf).
-    // kitty se recarga con USR1, solo si el color cambió de verdad
+    // the accent in Hyprland too (active window border) and in kitty (cursor, selection,
+    // active tab, border: ~/.config/kitty/mi-shell-accent.conf, included at the end of kitty.conf).
+    // kitty reloads on USR1, only if the color really changed
     onAccentChanged: applyAccent()
     function applyAccent() {
         Quickshell.execDetached(["hyprctl", "eval",
             'hl.config({ general = { col = { active_border = "rgba(' + accent.replace("#", "") + 'ff)" } } })']);
         Quickshell.execDetached(["sh", "-c",
             'f="$HOME/.config/kitty/mi-shell-accent.conf"; ' +
-            'new=$(printf "# lo escribe mi-shell (Settings.qml) al cambiar el acento\\ncursor %s\\nselection_background %s\\nactive_tab_background %s\\nactive_border_color %s\\n" "$1" "$1" "$1" "$1"); ' +
+            'new=$(printf "# written by mi-shell (Settings.qml) when the accent changes\\ncursor %s\\nselection_background %s\\nactive_tab_background %s\\nactive_border_color %s\\n" "$1" "$1" "$1" "$1"); ' +
             '[ "$(cat "$f" 2>/dev/null)" = "$new" ] && exit 0; printf "%s\\n" "$new" > "$f"; pkill -USR1 -x kitty; exit 0',
             "sh", accent]);
     }

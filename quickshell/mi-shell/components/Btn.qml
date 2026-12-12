@@ -1,12 +1,12 @@
-// Btn — botón cuadrado tipo [ TEXTO ]. Borde fino; se ilumina al pasar el ratón.
+// Btn — a square [ TEXT ] button. Thin border; lights up on hover.
 import QtQuick
 import qs
 
 Rectangle {
     id: root
     property string text: ""
-    property bool active: false          // resaltado en rojo
-    property bool danger: false          // texto rojo
+    property bool active: false          // highlighted in red
+    property bool danger: false          // red text
     property int fontSize: Theme.fontSmall
     signal clicked()
 
@@ -19,7 +19,7 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-    // teclado: Tab llega aquí, Enter / Espacio lo pulsan; marco de foco visible
+    // keyboard: Tab reaches it, Enter / Space press it; visible focus frame
     activeFocusOnTab: true
     Keys.onReturnPressed: root.clicked()
     Keys.onEnterPressed: root.clicked()
@@ -36,7 +36,7 @@ Rectangle {
     Label {
         id: lbl
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: area.pressed ? 1 : 0     // se "hunde" al pulsar
+        anchors.verticalCenterOffset: area.pressed ? 1 : 0     // "sinks" when pressed
         text: root.text
         font.pixelSize: root.fontSize
         color: root.active ? Theme.text : (root.danger ? Theme.accent : Theme.text)

@@ -1,6 +1,6 @@
 -- ~/.config/hypr/local.lua — settings for THIS machine (not tracked in the repo).
 --
--- hypr/hyprland.lua reads it on every reload; the login screen (greeter/instalar.sh) uses
+-- hypr/hyprland.lua reads it on every reload; the login screen (greeter/install.sh) uses
 -- monitors, kb_layout, nvidia and env from it too. ./install.sh creates it from this template,
 -- guessing your keyboard layout and whether you have an NVIDIA card.
 -- Every field is optional: delete what you don't need. A syntax error here is reported in the

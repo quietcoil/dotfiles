@@ -1,4 +1,4 @@
-// Config.qml — ajustes personales.
+// Config.qml — personal settings.
 pragma Singleton
 
 import QtQuick
@@ -7,28 +7,27 @@ import Quickshell
 Singleton {
     readonly property string home: Quickshell.env("HOME")
 
-    // fondo de pantalla
-    // fondo: dos versiones; Super+W cambia entre ellas "imprimiéndolas" (modules/Wallpaper.qml)
-    //   alternativa ASCII:  wallpapers/tools/ascii_wallpaper.py
-    //   orden de dibujo:    wallpapers/tools/print_order.py  (la rejilla que imprime ascii_wallpaper.py)
-    readonly property string wallpaper:      Settings.wallpaper                  // se elige en Ajustes (Super+I)
-    // la versión ASCII de cada fondo va a su lado: EVA-01.jpg → EVA-01-ascii.png (Settings la crea si falta)
+    // wallpaper: two versions; Super+W switches between them by "printing" them (modules/Wallpaper.qml)
+    //   ASCII version:  wallpapers/tools/ascii_wallpaper.py
+    //   drawing order:  wallpapers/tools/print_order.py  (the grid ascii_wallpaper.py prints)
+    readonly property string wallpaper:      Settings.wallpaper                  // picked in Settings (Super+I)
+    // each wallpaper's ASCII version sits next to it: EVA-01.jpg → EVA-01-ascii.png (Settings makes it if missing)
     readonly property string wallpaperAlt:   wallpaper.replace(/\.[^.\/]+$/, "") + "-ascii.png"
-    // orden de "impresión" de cada versión (lo crea wallpapers/tools/preparar.sh en la caché);
-    // si aún no existe, Wallpaper.qml usa el genérico de assets/wallpaper/
+    // "printing" order of each version (made by wallpapers/tools/prepare.sh in the cache);
+    // until it exists, Wallpaper.qml uses the generic one in assets/wallpaper/
     readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/mi-shell/wallpaper/"
     function wallpaperOrder(ascii) {
         return wallpaperCache + wallpaper.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + (ascii ? "-ascii.png" : "-lines.png");
     }
-    readonly property int wallpaperDrawMs: 4000       // duración de la "impresión" (contorno + relleno)
+    readonly property int wallpaperDrawMs: 4000       // how long the "printing" takes (outline + fill)
 
-    // dock: apps fijas (id del .desktop + texto para reconocer su ventana por appId).
-    // Las apps abiertas que no estén aquí aparecen también, a la derecha de la línea.
-    // Iconos: tema YAMIS-Nothing (scripts/tema-iconos.sh); los que no estén, en blanco y negro.
-    // Se editan en Ajustes (Super+I). "match" sale de la clase de ventana del .desktop o, si no
-    // la tiene, de la última parte de su id (org.kde.dolphin → dolphin).
-    // .desktop de una app por su id (o parecido: "helium" → helium-browser). Reactivo: se vuelve a
-    // evaluar cuando Quickshell termina de cargar la lista de apps (byId solo, al arrancar, da null)
+    // dock: pinned apps (.desktop id + text to recognize its window by appId).
+    // Open apps that aren't pinned show up too, right of the divider.
+    // Icons: the YAMIS-Nothing theme (scripts/icon-theme.sh); the ones it lacks, in black and white.
+    // Edited in Settings (Super+I). "match" comes from the .desktop's window class or, if it has
+    // none, from the last part of its id (org.kde.dolphin → dolphin).
+    // An app's .desktop entry by id (or close to it: "helium" → helium-browser). Reactive: re-evaluated
+    // when Quickshell finishes loading the app list (byId alone, at startup, gives null)
     function entry(id) {
         DesktopEntries.applications.values;
         return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
@@ -39,36 +38,36 @@ Singleton {
         return { id: id, match: m.toLowerCase() };
     })
 
-    // escritorio de desarrollo (Super+D): su número y la carpeta de proyectos
+    // dev workspace (Super+D): its number and the projects folder
     readonly property int codeWorkspace: 5
     readonly property string projectsDir: home + "/Projects"
 
-    // vault de notas: una carpeta con un .md por nota (compatible con Obsidian)
-    readonly property string notesDir: home + "/Documents/notas"
+    // notes vault: a folder with one .md per note (Obsidian-compatible)
+    readonly property string notesDir: home + "/Documents/Notes"
 
-    // chat IA
+    // AI chat
     readonly property string claudeSystemPrompt: "You are a quick assistant living in the desktop bar, used for fast lookups. Be brief and direct. Search the web when the answer may be recent or you are not sure; otherwise answer directly. Cite sources as short links. Reply in the language the user writes in. Use markdown only when it helps."
-    readonly property string localModel: "qwen2.5:7b"                  // modelo de Ollama (general, buen español)
+    readonly property string localModel: "qwen2.5:7b"                  // Ollama model (general-purpose, multilingual)
     readonly property string localUrl: "http://127.0.0.1:11434/api/chat"
-    readonly property string localKeepAlive: "5m"                     // tras esto sin usarlo, sale de la VRAM (y al abrir un juego, al momento)
+    readonly property string localKeepAlive: "5m"                     // unused this long, it leaves VRAM (and right away when a game starts)
 
-    // monitor del sistema (clic en los sensores de la barra, MONITOR en el centro de control):
-    // el primero que esté instalado; si no hay ninguno, btop (o top) en la terminal
+    // system monitor (click on the bar's sensors, MONITOR in the control center):
+    // the first one installed; if there's none, btop (or top) in the terminal
     function openMonitor() {
         Quickshell.execDetached(["sh", "-c",
             "for m in plasma-systemmonitor gnome-system-monitor missioncenter; do command -v $m >/dev/null && exec $m; done; " +
             "command -v btop >/dev/null && exec kitty --title btop btop; exec kitty --title top top"]);
     }
 
-    // música: la app que se abre desde el panel (y la que manda en la barra)
+    // music: the app opened from the panel (and the one the bar prefers)
     readonly property string musicApp: "spotify-launcher"
 
-    // luz nocturna (hyprsunset): temperatura de color en K (más bajo = más cálido)
+    // night light (hyprsunset): color temperature in K (lower = warmer)
     readonly property int nightTemp: Settings.nightTemp
-    // tiempo (wttr.in): ciudad, o vacío = la de tu IP
+    // weather (wttr.in): a city, or empty = the one of your IP
     readonly property string weatherLocation: Settings.weatherLocation
 
-    // umbrales: temperatura (°C) y RAM (%) -> [alto, crítico]
+    // thresholds: temperature (°C) and RAM (%) -> [high, critical]
     readonly property var ramUse: [75, 90]
     readonly property var cpuTemp: [70, 85]
     readonly property var gpuTemp: [75, 87]

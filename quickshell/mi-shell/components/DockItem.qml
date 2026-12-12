@@ -1,14 +1,14 @@
-// DockItem — un icono del dock. Línea debajo: blanca = abierta, roja = ventana activa.
-// Clic: abre la app, o enfoca su ventana (otro clic pasa a la siguiente ventana de esa app).
-// Clic central: abre otra ventana nueva. La etiqueta dice cuántas ventanas tiene.
+// DockItem — one dock icon. Line under it: white = open, red = active window.
+// Click: opens the app, or focuses its window (another click moves to that app's next window).
+// Middle click: opens a new window. The label says how many windows it has.
 import QtQuick
 import Quickshell
 import qs
 
 Item {
     id: app
-    property var entry: null          // DesktopEntry (puede ser null)
-    property var windows: []          // ventanas abiertas de esta app (Toplevel)
+    property var entry: null          // DesktopEntry (may be null)
+    property var windows: []          // this app's open windows (Toplevel)
     property string name: ""
     readonly property bool running: windows.length > 0
     readonly property bool active: windows.some(t => t.activated)
@@ -21,7 +21,7 @@ Item {
     }
     AppIcon {
         anchors.horizontalCenter: parent.horizontalCenter
-        // al pasar el ratón sube un poco y crece (sin rebote); al pulsar, se hunde
+        // on hover it rises a little and grows (no bounce); when pressed, it sinks
         y: area.pressed ? 5 : (area.containsMouse ? 0 : 4)
         scale: area.pressed ? 0.94 : (area.containsMouse ? 1.12 : 1)
         Behavior on y { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
@@ -46,7 +46,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         onClicked: m => {
-            if (m.button === Qt.MiddleButton) { if (app.entry) app.entry.execute(); return; }   // otra ventana nueva
+            if (m.button === Qt.MiddleButton) { if (app.entry) app.entry.execute(); return; }   // another new window
             if (app.running) {
                 const i = app.windows.findIndex(t => t.activated);
                 app.windows[(i + 1) % app.windows.length].activate();

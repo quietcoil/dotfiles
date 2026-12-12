@@ -1,11 +1,12 @@
-// Lock — pantalla de bloqueo propia (protocolo de bloqueo de Wayland + contraseña por PAM).
-// Se activa con Super+L, el botón LOCK del centro de control, hypridle (inactividad / antes
-// de suspender) o:  qs -c mi-shell ipc call ui lock
-// Fondo: el EVA-01 en ASCII, oscurecido. Reloj en Doto. Enter = desbloquear, Esc = borrar.
-//  · contraseña mal: el campo tiembla y se pone rojo; los mensajes de PAM se enseñan tal cual
-//    (p. ej. faillock: "account locked… N minutes left")
-//  · lo escrito se borra solo tras 30 s sin teclear (que nadie lo termine por ti)
-//  · abajo: la canción con ⏮ ❚❚ ⏭, y las notificaciones que han llegado mientras tanto
+// Lock — mi-shell's own lock screen (Wayland session lock protocol + password through PAM).
+// Turned on by Super+L, the control center's LOCK button, hypridle (idle / before suspending)
+// or:  qs -c mi-shell ipc call ui lock
+// Background: the wallpaper's ASCII version, darkened (or the wallpaper itself). Clock in Doto.
+// Enter = unlock, Esc = clear.
+//  · wrong password: the field shakes and turns red; PAM's messages are shown as they are
+//    (e.g. faillock: "account locked… N minutes left")
+//  · what you typed clears itself after 30 s without typing (so nobody else can finish it)
+//  · at the bottom: the song with ⏮ ❚❚ ⏭, and the notifications that arrived meanwhile
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -18,14 +19,14 @@ import qs.services
 
 Scope {
     id: root
-    property string pending: ""        // la contraseña, solo mientras PAM la pide
+    property string pending: ""        // the password, only while PAM asks for it
     property bool busy: false
     property string error: ""
-    property string pamInfo: ""        // último mensaje de PAM que no es la pregunta de la contraseña
+    property string pamInfo: ""        // PAM's last message that isn't the password prompt
     property int fails: 0
-    signal failed()                    // para el temblor del campo
+    signal failed()                    // for the field's shake
 
-    // notificaciones llegadas con la pantalla bloqueada
+    // notifications that arrived while locked
     property int notifMark: 0
     readonly property int notifNew: Notifs.history.filter(h => h.key > notifMark).length
     Connections {
@@ -68,7 +69,7 @@ Scope {
         }
         onError: () => { root.busy = false; root.pending = ""; root.error = "AUTH ERROR"; root.failed(); }
     }
-    // Bloq Mayús: se lee el LED del teclado (/sys/class/leds/inputN::capslock), solo con la pantalla bloqueada
+    // Caps Lock: read from the keyboard LED (/sys/class/leds/inputN::capslock), only while locked
     property string capsPath: ""
     property bool caps: false
     Process {
@@ -84,7 +85,7 @@ Scope {
     }
     Timer { interval: 300; repeat: true; running: Ui.locked && root.capsPath !== ""; onTriggered: capsFile.reload() }
 
-    // PAM nunca tarda tanto: devolver el campo si se queda colgado
+    // PAM never takes this long: give the field back if it hangs
     Timer { interval: 15000; running: root.busy; onTriggered: { pam.abort(); root.busy = false; root.error = "TIMEOUT"; } }
 
     WlSessionLock {
@@ -95,9 +96,9 @@ Scope {
             id: surface
             color: Theme.bg
 
-            SystemClock { id: clock; precision: SystemClock.Minutes }   // solo se ve HH:mm
+            SystemClock { id: clock; precision: SystemClock.Minutes }   // only HH:mm is shown
 
-            // todo entra con un fundido corto
+            // everything comes in with a short fade
             Item {
                 id: content
                 anchors.fill: parent
@@ -105,15 +106,16 @@ Scope {
                 Component.onCompleted: fadeIn.start()
                 NumberAnimation { id: fadeIn; target: content; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutCubic }
 
-                // fondo ASCII oscurecido
+                // darkened ASCII background; the normal wallpaper if there's no ASCII version
                 Image {
                     anchors.fill: parent
                     source: "file://" + Config.wallpaperAlt
+                    onStatusChanged: if (status === Image.Error && source != "file://" + Config.wallpaper) source = "file://" + Config.wallpaper
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     opacity: 0.35
                 }
-                Rectangle {       // recuadro central, más oscuro, donde va el texto
+                Rectangle {       // the darker central box that holds the text
                     anchors.centerIn: parent
                     width: 620; height: 440
                     color: Qt.rgba(0, 0, 0, 0.75)
@@ -150,7 +152,7 @@ Scope {
 
                     Item { Layout.preferredHeight: 10 }
 
-                    // campo de contraseña: un cuadrado por carácter
+                    // password field: one square per character
                     Rectangle {
                         id: field
                         Layout.alignment: Qt.AlignHCenter
@@ -161,7 +163,7 @@ Scope {
                         border.color: root.error !== "" ? Theme.accent : (pw.activeFocus ? Theme.text : Theme.border)
                         transform: Translate { id: shakeX }
 
-                        // contraseña mal: tiembla (sin rebotes raros: 4 sacudidas cortas)
+                        // wrong password: it shakes (no odd bounces: 4 short shakes)
                         SequentialAnimation {
                             id: shake
                             NumberAnimation { target: shakeX; property: "x"; to: -12; duration: 40 }
@@ -185,7 +187,7 @@ Scope {
                                 model: Math.min(pw.text.length, 24)
                                 Rectangle { width: 8; height: 8; color: root.busy ? Theme.textDim : Theme.text }
                             }
-                            Rectangle {       // cursor
+                            Rectangle {       // caret
                                 width: 8; height: 14
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: Theme.accent
@@ -198,7 +200,7 @@ Scope {
                                 }
                             }
                         }
-                        // comprobando: una barra que recorre el borde de abajo
+                        // checking: a bar running along the bottom edge
                         Rectangle {
                             visible: root.busy
                             anchors.bottom: parent.bottom
@@ -214,12 +216,12 @@ Scope {
                         TextInput {
                             id: pw
                             anchors.fill: parent
-                            opacity: 0                 // invisible: lo que se ve son los cuadrados
+                            opacity: 0                 // invisible: what you see are the squares
                             echoMode: TextInput.Password
                             focus: true
                             enabled: !root.busy
                             Component.onCompleted: forceActiveFocus()
-                            onEnabledChanged: if (enabled) forceActiveFocus()   // tras un fallo, seguir escribiendo sin hacer clic
+                            onEnabledChanged: if (enabled) forceActiveFocus()   // after a failure, keep typing without clicking
                             onTextChanged: { if (text !== "") { root.error = ""; idleClear.restart(); } }
                             Keys.onReturnPressed: { root.tryUnlock(text); text = ""; }
                             Keys.onEnterPressed: { root.tryUnlock(text); text = ""; }
@@ -242,7 +244,7 @@ Scope {
                         font.pixelSize: Theme.fontSmall
                         font.letterSpacing: 1
                     }
-                    Label {     // aviso de faillock antes de que pase (3 fallos = 10 min sin poder entrar)
+                    Label {     // faillock warning before it happens (3 failures = 10 min locked out)
                         Layout.alignment: Qt.AlignHCenter
                         visible: root.fails >= 2 && !root.busy
                         text: "CAREFUL · 3 WRONG TRIES LOCK THE ACCOUNT FOR 10 MIN"
@@ -252,7 +254,7 @@ Scope {
                     }
                 }
 
-                // abajo: notificaciones nuevas y la canción con controles
+                // bottom: new notifications and the song with controls
                 ColumnLayout {
                     anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 36 }
                     spacing: 12

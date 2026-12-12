@@ -1,7 +1,7 @@
-// NotesPanel — borde derecho: el vault de notas (services/Notes.qml) + historial del portapapeles.
-// Pestaña en el borde; clic o Super+N. Esc cierra. Las notas se guardan solas.
-// Arriba: buscar (nombre o contenido) y la lista; Enter en la búsqueda abre la primera o, si no
-// hay ninguna, crea una con ese nombre. Doble clic en el título de la nota = renombrar.
+// NotesPanel — right edge: the notes vault (services/Notes.qml) + clipboard history.
+// A tab on the edge; click it or Super+N. Esc closes. Notes save themselves.
+// Top: search (name or content) and the list; Enter in the search opens the first one or, if
+// there's none, creates one with that name. Double-click the note's title = rename.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -13,7 +13,7 @@ import qs.services
 
 Scope {
     id: root
-    // ── pestaña del borde ──
+    // ── edge tab ──
     PanelWindow {
         WlrLayershell.namespace: "mi-shell-tab"
         exclusionMode: ExclusionMode.Ignore
@@ -46,33 +46,33 @@ Scope {
         }
     }
 
-    // ── la nota abierta ──
+    // ── the open note ──
     property bool loading: false
     FileView {
         id: file
         path: Notes.current !== "" ? Notes.path(Notes.current) : ""
         atomicWrites: true
-        blockWrites: true                                   // guardar antes de renombrar o cambiar de nota
+        blockWrites: true                                   // save before renaming or switching notes
         printErrors: false
-        watchChanges: true                                  // si la editas fuera (Obsidian, Kate…)
+        watchChanges: true                                  // if you edit it elsewhere (Obsidian, Kate…)
         onFileChanged: if (!saveTimer.running) reload()
         onLoaded: { if (!saveTimer.running) root.put(file.text()); }
         onLoadFailed: root.put("")
     }
-    property string firstText: ""            // si el archivo carga antes de que exista el editor
+    property string firstText: ""            // if the file loads before the editor exists
     property bool editorReady: false
     function put(t) {
         if (!editorReady) { firstText = t; return; }
         loading = true; editor.text = t; loading = false;
     }
     function flush() { if (saveTimer.running) { saveTimer.stop(); file.setText(editor.text); } }
-    Timer {          // guardar 600 ms después de dejar de escribir
+    Timer {          // save 600 ms after you stop typing
         id: saveTimer
         interval: 600
         onTriggered: file.setText(editor.text)
     }
 
-    // ── el panel ──
+    // ── the panel ──
     PanelWindow {
         id: win
         WlrLayershell.namespace: "mi-shell-notes"
@@ -112,7 +112,7 @@ Scope {
                     Btn { text: "+ NEW"; onClicked: { root.flush(); Notes.create(search.text); search.text = ""; editor.forceActiveFocus(); } }
                     Btn { text: "✕"; onClicked: Ui.notes = false }
                 }
-                // buscar
+                // search
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 28
@@ -152,7 +152,7 @@ Scope {
                     }
                 }
 
-                // lista del vault
+                // the vault's list
                 ListView {
                     id: notes
                     Layout.fillWidth: true
@@ -201,7 +201,7 @@ Scope {
                     }
                 }
 
-                // título de la nota: doble clic para renombrar · DEL la manda a la papelera
+                // note title: double-click to rename · DEL sends it to the trash
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -241,7 +241,7 @@ Scope {
                     }
                 }
 
-                // editor de la nota
+                // note editor
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -256,7 +256,7 @@ Scope {
                         clip: true
                         contentHeight: editor.contentHeight
                         boundsBehavior: Flickable.StopAtBounds
-                        function follow(r) {   // que el cursor no se salga de la vista
+                        function follow(r) {   // keep the cursor in view
                             if (r.y < contentY) contentY = r.y;
                             else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height;
                         }
@@ -278,7 +278,7 @@ Scope {
                     }
                 }
 
-                // portapapeles: buscar + lista (las imágenes, con miniatura)
+                // clipboard: search + list (images with a thumbnail)
                 RowLayout {
                     Layout.fillWidth: true
                     Section { Layout.fillWidth: true; title: "clipboard · " + (Clip.query ? Clip.shown.length + "/" : "") + Clip.entries.length }
@@ -302,7 +302,7 @@ Scope {
                     delegate: Rectangle {
                         id: clipRow
                         required property var modelData
-                        // imágenes: cliphist las lista como "[[ binary data 472 KiB png 903x746 ]]"
+                        // images: cliphist lists them as "[[ binary data 472 KiB png 903x746 ]]"
                         readonly property var img: modelData.image ? modelData.text.match(/^\[\[ binary data ([\d.]+ \w+) (\w+) (\d+x\d+) \]\]$/) : null
                         width: clips.width
                         height: modelData.image ? 64 : 30

@@ -1,12 +1,12 @@
-// Vinyl — disco de vinilo retro: surcos, brillo, y la carátula como etiqueta central.
-// Gira mientras "spinning" sea true. Velocidad: Theme.vinylTurnMs (ms por vuelta).
+// Vinyl — a retro vinyl record: grooves, sheen, and the cover art as the center label.
+// Spins while "spinning" is true. Speed: Theme.vinylTurnMs (ms per turn).
 import QtQuick
 import Quickshell.Widgets
 import qs
 
 Item {
     id: root
-    property string art: ""           // URL de la carátula
+    property string art: ""           // cover art URL
     property bool spinning: false
     property int size: 120
     implicitWidth: size
@@ -16,7 +16,7 @@ Item {
         id: disc
         anchors.fill: parent
 
-        // el disco
+        // the record
         Rectangle {
             anchors.fill: parent
             radius: width / 2
@@ -24,7 +24,7 @@ Item {
             border.width: 1
             border.color: Theme.border
         }
-        // surcos
+        // grooves
         Repeater {
             model: 7
             Rectangle {
@@ -38,7 +38,7 @@ Item {
                 border.color: index % 2 ? "#141414" : "#1c1c1c"
             }
         }
-        // reflejo (dos cuñas de luz que giran con el disco)
+        // sheen (two wedges of light that turn with the record)
         Rectangle {
             anchors.centerIn: parent
             width: root.size * 0.9
@@ -55,7 +55,7 @@ Item {
             color: "#ffffff"
             opacity: 0.04
         }
-        // etiqueta: carátula recortada en círculo, con anillo rojo
+        // label: cover art cut into a circle, with a red ring
         ClippingRectangle {
             anchors.centerIn: parent
             width: root.size * 0.38
@@ -79,7 +79,7 @@ Item {
             border.width: 2
             border.color: Theme.accent
         }
-        // agujero central
+        // center hole
         Rectangle {
             anchors.centerIn: parent
             width: Math.max(4, root.size * 0.04)

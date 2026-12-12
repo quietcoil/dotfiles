@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'@DOTFILES@/scripts/claude-aviso.sh' Notification 2>/dev/null || true",
+            "command": "'@DOTFILES@/scripts/claude-notify.sh' Notification 2>/dev/null || true",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'@DOTFILES@/scripts/claude-aviso.sh' Stop 2>/dev/null || true",
+            "command": "'@DOTFILES@/scripts/claude-notify.sh' Stop 2>/dev/null || true",
             "timeout": 10
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'@DOTFILES@/scripts/claude-aviso.sh' UserPromptSubmit 2>/dev/null || true",
+            "command": "'@DOTFILES@/scripts/claude-notify.sh' UserPromptSubmit 2>/dev/null || true",
             "timeout": 5
           }
         ]

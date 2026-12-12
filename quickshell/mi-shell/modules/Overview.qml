@@ -1,8 +1,8 @@
-// Overview — Super+Tab: todas las ventanas de los escritorios 1, 2, 3…, con vista en directo.
-// (El espacio de código va aparte: Super+D, modules/CodeView.qml.)
-// Clic / flechas + Enter = ir a esa ventana · arrastrar a un escritorio (fila de arriba o su sección)
-// = mandarla allí · ratón encima (o seleccionada) + 1-9 = mandarla a ese escritorio · Esc = cerrar.
-// También salen las ventanas de escritorios especiales (scratch…), para poder sacarlas de ahí.
+// Overview — Super+Tab: every window of workspaces 1, 2, 3…, with live previews.
+// (The code workspace is separate: Super+D, modules/CodeView.qml.)
+// Click / arrows + Enter = go to that window · drag onto a workspace (top row or its section)
+// = send it there · mouse over (or selected) + 1-9 = send it to that workspace · Esc = close.
+// Windows on special workspaces (scratch…) show up too, so you can get them out of there.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -27,11 +27,11 @@ PanelWindow {
         if (!visible) return;
         Hyprland.refreshToplevels();
         filter = "";
-        sel = Math.max(0, wins.indexOf(Hyprland.activeToplevel));   // empieza en la ventana activa
+        sel = Math.max(0, wins.indexOf(Hyprland.activeToplevel));   // starts on the active window
         overlay.forceActiveFocus();
     }
 
-    // escribir filtra por título o app (los números siguen siendo "mover a escritorio")
+    // typing filters by title or app (numbers still mean "move to workspace")
     property string filter: ""
     function matches(t) {
         if (filter === "") return true;
@@ -40,11 +40,11 @@ PanelWindow {
     }
     onFilterChanged: sel = 0
 
-    // escritorios con ventanas, en orden: 1, 2, 3… y al final los especiales (id < 0)
+    // workspaces with windows, in order: 1, 2, 3… and the special ones (id < 0) last
     readonly property var spaces: Hyprland.workspaces.values
         .filter(w => w.id !== 0 && w.toplevels.values.some(t => win.matches(t)))
         .sort((a, b) => (a.id < 0) - (b.id < 0) || a.id - b.id)
-    // todas las ventanas en el orden en que se ven, para moverse con el teclado
+    // every window in the order shown, for keyboard navigation
     readonly property var wins: spaces.reduce((all, w) => all.concat(w.toplevels.values.filter(t => win.matches(t))), [])
     property int sel: 0
     readonly property var selected: wins.length ? wins[Math.min(sel, wins.length - 1)] : null
@@ -53,12 +53,12 @@ PanelWindow {
                         : w.name.replace(/^special:/, "") + " (oculto)";
     }
 
-    // tamaño de las tarjetas: más grandes cuantas menos ventanas hay (16:9 + título)
+    // card size: bigger the fewer windows there are (16:9 + title)
     readonly property int cardW: wins.length <= 2 ? 560 : wins.length <= 6 ? 440 : 340
     readonly property int cardH: Math.round((cardW - 12) * 9 / 16) + 44
 
-    property var dragging: null   // ventana que se está arrastrando
-    property var hovered: null    // ventana bajo el ratón (para 1-9)
+    property var dragging: null   // window being dragged
+    property var hovered: null    // window under the mouse (for 1-9)
 
     function go(t) {
         Ui.overview = false;
@@ -70,8 +70,8 @@ PanelWindow {
         return w ? w.toplevels.values.length : 0;
     }
 
-    // Hyprland (API Lua) solo mueve la ventana ACTIVA y la sigue: así que, en un solo lote,
-    // se enfoca la ventana, se mueve y se vuelve al escritorio en el que estabas.
+    // Hyprland (Lua API) only moves the ACTIVE window and follows it: so, in a single batch,
+    // the window is focused, moved, and you're taken back to the workspace you were on.
     property var queue: []
     function moveTo(t, ws) {
         if (!t || (t.workspace && t.workspace.id === ws)) return;
@@ -133,7 +133,7 @@ PanelWindow {
                     font.pixelSize: 30
                     font.weight: Font.Black
                 }
-                Rectangle {          // lo que has escrito para filtrar
+                Rectangle {          // what you typed to filter
                     Layout.leftMargin: 14
                     visible: win.filter !== ""
                     implicitWidth: filterLbl.implicitWidth + 16
@@ -156,7 +156,7 @@ PanelWindow {
                 }
             }
 
-            // escritorios 1-9 como destinos (también los vacíos). Clic = ir a ese escritorio.
+            // workspaces 1-9 as targets (empty ones too). Click = go to that workspace.
             Row {
                 spacing: 8
                 Repeater {
@@ -218,7 +218,7 @@ PanelWindow {
                             width: rows.width
                             height: spaceCol.implicitHeight
 
-                            // soltar en la sección de un escritorio = mandarla allí
+                            // dropping on a workspace's section = send it there
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: -6
@@ -261,7 +261,7 @@ PanelWindow {
                                             border.width: isActive || isSel ? 2 : Theme.borderWidth
                                             border.color: isSel ? Theme.text : (isActive ? Theme.accent : (cardArea.containsMouse ? Theme.text : Theme.border))
 
-                                            // vista en directo de la ventana
+                                            // live preview of the window
                                             ScreencopyView {
                                                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
                                                 height: win.cardH - 44
@@ -282,7 +282,7 @@ PanelWindow {
                                                 id: cardArea
                                                 anchors.fill: parent
                                                 hoverEnabled: true
-                                                preventStealing: true   // que el Flickable no se quede el arrastre
+                                                preventStealing: true   // so the Flickable doesn't steal the drag
                                                 cursorShape: moved ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                                                 property point pressPos
                                                 property bool moved: false
@@ -321,7 +321,7 @@ PanelWindow {
             }
         }
 
-        // lo que se ve bajo el cursor al arrastrar una ventana
+        // what's shown under the cursor while dragging a window
         Rectangle {
             id: ghost
             width: 240

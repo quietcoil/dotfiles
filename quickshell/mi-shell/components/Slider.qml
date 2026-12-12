@@ -1,4 +1,4 @@
-// Slider — barra horizontal 0..1, sin redondeos. Rueda del ratón = ±5 %.
+// Slider — horizontal 0..1 bar, no rounded corners. Mouse wheel = ±5 %.
 import QtQuick
 import qs
 
@@ -19,7 +19,7 @@ Item {
             color: Theme.text
         }
     }
-    Rectangle {          // tirador cuadrado
+    Rectangle {          // square handle
         x: (root.width - width) * Math.max(0, Math.min(1, root.value))
         anchors.verticalCenter: parent.verticalCenter
         width: 8; height: 14

@@ -28,6 +28,17 @@ First public release.
 - Shell fallbacks: normal wallpaper if the ASCII one can't be made, any installed system monitor
   (or btop / top), a clear message if the screenshot tools are missing
 - NetworkManager is only turned on if no other network manager is in use
+- Everything in the repo is in English: comments, script messages, file and folder names
+  (`scripts/screenshot.sh region|edit|text|color`, `greeter/install.sh`, `~/Pictures/Screenshots`,
+  `~/Videos/Recordings`, `~/Documents/Notes`)
+- A failing item no longer stops the installer: it's reported, the rest goes on, and a summary
+  lists what to retry. Same for AUR packages
+- Fresh-system fixes: the icon theme creates `~/.local/share/icons`, the GTK theme is configured
+  after the icons, `gsettings` can't make it fail, scripts follow `XDG_DATA_HOME` / `XDG_CONFIG_HOME`
+- Shell: the AI chat, calculator and file search say what to install when their tool is missing
+  (they used to wait forever); the network section hides without NetworkManager; the lock screen
+  falls back to the normal wallpaper; the wallpaper picker explains where to put images
+- Login screen `--uninstall` works on systems that had no display manager (back to the TTY)
 - Works on any GPU: screen recording uses NVENC only with NVIDIA (libx264 otherwise)
 - Update button uses paru, yay or pacman, whichever is installed
 - Backup status (btrbk) only appears if btrbk is configured; no false warnings without it

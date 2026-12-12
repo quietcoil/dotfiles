@@ -1,10 +1,10 @@
-// Extras — interruptores rápidos del centro de control:
-//   caffeine:  la pantalla no se bloquea ni se apaga (inhibidor de inactividad de Wayland, en Bar.qml;
-//              hypridle lo respeta). No se recuerda al reiniciar, a propósito.
-//   night:     luz nocturna (hyprsunset, temperatura Config.nightTemp). Se recuerda al reiniciar.
-//   game:      modo juego (Super+Shift+G): Hyprland sin animaciones, blur ni transparencias, avisos
-//              silenciados (solo urgentes), sin espectro ni comprobar actualizaciones. Los valores de
-//              Hyprland de antes se guardan en disco: si el shell se reinicia a mitad, sabe volver.
+// Extras — quick toggles in the control center:
+//   caffeine:  the screen doesn't lock or turn off (Wayland idle inhibitor, in Bar.qml; hypridle
+//              respects it). Not remembered across restarts, on purpose.
+//   night:     night light (hyprsunset, temperature Config.nightTemp). Remembered across restarts.
+//   game:      game mode (Super+Shift+G): Hyprland without animations, blur or transparency,
+//              notifications muted (urgent ones only), no spectrum, no update checks. Hyprland's
+//              previous values are saved to disk: if the shell restarts midway, it knows how to go back.
 pragma Singleton
 
 import QtQuick
@@ -17,18 +17,18 @@ Singleton {
 
     property bool caffeine: false
     property bool night: false
-    property bool nightMissing: false        // hyprsunset no instalado
+    property bool nightMissing: false        // hyprsunset not installed
 
     function setNight(on) { night = on; nightFile.setText(on ? "1" : "0"); }
 
-    // ── modo juego ──
+    // ── game mode ──
     property bool game: false
     function setGame(on) {
         if (on === game) return;
         if (on) { game = true; gameOn.running = true; }
         else {
             game = false;
-            const v = (gameFile.text() || "").trim().split(" ");       // "animaciones blur opacidad_activa opacidad_inactiva"
+            const v = (gameFile.text() || "").trim().split(" ");       // "animations blur active_opacity inactive_opacity"
             const ok = v.length === 4;
             Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = " + (ok ? v[0] : "true") + " }, "
                 + "decoration = { blur = { enabled = " + (ok ? v[1] : "true") + " }, active_opacity = " + (ok ? v[2] : "0.97")
@@ -48,7 +48,7 @@ Singleton {
         id: gameFile
         path: Quickshell.statePath("game")
         printErrors: false
-        onLoaded: root.game = gameFile.text().trim() !== ""     // seguía en modo juego al reiniciar el shell
+        onLoaded: root.game = gameFile.text().trim() !== ""     // still in game mode when the shell restarted
     }
 
     Process {

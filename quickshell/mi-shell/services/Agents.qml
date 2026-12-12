@@ -1,8 +1,8 @@
-// Agents — agentes de Claude Code que piden atención.
-// Lo rellena scripts/claude-aviso.sh (hooks de Claude Code) vía:
-//   qs -c mi-shell ipc call agents mark <escritorio> waiting|done <ventana>
-// <escritorio> es el nombre de Hyprland: "3", "5" (el de desarrollo)…
-// La marca de la ventana se borra al enfocarla; la del escritorio, al entrar en él.
+// Agents — Claude Code agents asking for attention.
+// Filled in by scripts/claude-notify.sh (Claude Code hooks) through:
+//   qs -c mi-shell ipc call agents mark <workspace> waiting|done <window>
+// <workspace> is Hyprland's name for it: "3", "5" (the dev one)…
+// A window's mark is cleared when it's focused; a workspace's, when you enter it.
 pragma Singleton
 
 import QtQuick
@@ -12,15 +12,15 @@ import Quickshell.Hyprland
 
 Singleton {
     id: root
-    property var marks: ({})     // escritorio -> "waiting" | "done"
-    property var windows: ({})   // dirección de ventana (sin 0x) -> "waiting" | "done"
+    property var marks: ({})     // workspace -> "waiting" | "done"
+    property var windows: ({})   // window address (without 0x) -> "waiting" | "done"
 
     function kind(ws) { return marks[String(ws)] || ""; }
     function windowKind(addr) { return windows[String(addr)] || ""; }
 
     function _set(obj, key, k) {
         const m = Object.assign({}, obj);
-        if (!(m[key] === "waiting" && k === "done")) m[key] = k;   // "waiting" no se pisa
+        if (!(m[key] === "waiting" && k === "done")) m[key] = k;   // "done" never overwrites "waiting"
         return m;
     }
     function _del(obj, key) {
@@ -38,7 +38,7 @@ Singleton {
             const k = kind === "waiting" ? "waiting" : "done";
             const a = addr.replace(/^0x/, "");
             const act = Hyprland.activeToplevel;
-            if (act && act.address === a) return;                     // ya la estás mirando
+            if (act && act.address === a) return;                     // you're already looking at it
             if (a !== "") root.windows = root._set(root.windows, a, k);
             const f = Hyprland.focusedWorkspace;
             if (!(f && f.name === ws) || ws.startsWith("special:")) root.marks = root._set(root.marks, ws, k);
@@ -54,7 +54,7 @@ Singleton {
             const t = Hyprland.activeToplevel;
             if (!t) return;
             root.clearWindow(t.address);
-            if (t.workspace) root.clear(t.workspace.name);          // también el espacio de código
+            if (t.workspace) root.clear(t.workspace.name);          // the code workspace too
         }
     }
 }

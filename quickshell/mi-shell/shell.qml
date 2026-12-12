@@ -1,23 +1,23 @@
 //@ pragma IconTheme YAMIS-Nothing
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 
-// shell.qml — punto de entrada de mi-shell.  Arranca con: qs -c mi-shell
+// shell.qml — mi-shell's entry point.  Start it with: qs -c mi-shell
 //
-//   Theme.qml / Config.qml   apariencia y ajustes (edita estos dos)
-//   modules/                 piezas de la pantalla (barra, dock, paneles…)
-//   services/                datos (música, audio, sensores, chat…)
-//   components/              bloques reutilizables (botones, textos, iconos)
+//   Theme.qml / Config.qml   look and settings (edit these two)
+//   modules/                 pieces of the screen (bar, dock, panels…)
+//   services/                data (music, audio, sensors, chat…)
+//   components/              reusable blocks (buttons, labels, icons)
 //
-// Atajos (ver hypr/hyprland.lua en el repo):
-//   Super+A chat IA · Super+N notas/portapapeles · Super+Tab ventanas · Super+D código
-//   Super+R lanzador · Super+Escape centro de control · Super+H chuleta de atajos · Super+I ajustes 
+// Shortcuts (see hypr/hyprland.lua in the repo):
+//   Super+A AI chat · Super+N notes/clipboard · Super+Tab windows · Super+D code
+//   Super+R launcher · Super+Escape control center · Super+H shortcut cheat sheet · Super+I settings
 import QtQuick
 import Quickshell
 import qs.modules
 import qs.services
 
 ShellRoot {
-    Wallpaper {}    // Super+W: normal ⇄ puntos
+    Wallpaper {}    // Super+W: normal ⇄ ASCII
     Bar {}
     Dock {}
     ChatPanel {}
@@ -36,6 +36,6 @@ ShellRoot {
     Lock {}
     Ipc {}
 
-    // servicios que trabajan aunque no se vea nada: avisos de eventos
+    // services that work even when nothing is shown: event notifications
     readonly property var _events: Events
 }

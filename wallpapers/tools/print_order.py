@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Orden de "impresión" del contorno para la transición del fondo (mi-shell, shaders/print.frag).
+"""Outline "printing" order for the wallpaper transition (mi-shell, shaders/print.frag).
 
-Como una impresora 3D: primero se traza la silueta (los contornos de la imagen, siguiendo
-cada línea) y después el relleno crece desde esas mismas líneas hacia fuera, en "anillos"
-(como los perímetros de una pieza impresa), en el mismo orden en que se trazaron.
-Por celda:  R,G = cuándo se dibuja (16 bits, 0 = primero)   B = 255 si es contorno
-  contorno: el orden dentro de la fase de silueta;  resto: el orden dentro de la fase de relleno
+Like a 3D printer: first the outline is traced (the image's contours, following each
+line), then the fill grows outward from those same lines, in "rings" (like the perimeters
+of a printed part), in the same order they were traced.
+Per cell:  R,G = when it's drawn (16 bits, 0 = first)   B = 255 if it's outline
+  outline: the order within the outline phase;  the rest: the order within the fill phase
 
-uso: print_order.py imagen.jpg salida.png --cell 3            (modo normal: líneas de 3 px)
-     print_order.py imagen.jpg salida.png --cell 8x16 --offset 0,4   (ASCII: una celda = un carácter;
-                                                    usar la rejilla que imprime ascii_wallpaper.py)
+usage: print_order.py image.jpg output.png --cell 3            (normal mode: 3 px lines)
+       print_order.py image.jpg output.png --cell 8x16 --offset 0,4   (ASCII: one cell = one character;
+                                                      use the grid ascii_wallpaper.py prints)
 """
 import argparse
 from collections import deque
@@ -18,10 +18,10 @@ from PIL import Image, ImageFilter, ImageOps
 
 p = argparse.ArgumentParser()
 p.add_argument("src"); p.add_argument("dst")
-p.add_argument("--cell", default="3", help="celda en px: N o AxB")
-p.add_argument("--offset", default="0,0", help="desplazamiento de la rejilla en px: x,y")
+p.add_argument("--cell", default="3", help="cell size in px: N or WxH")
+p.add_argument("--offset", default="0,0", help="grid offset in px: x,y")
 p.add_argument("--size", default="1920x1080")
-p.add_argument("--amount", type=float, default=0.14, help="fracción de celdas que son contorno")
+p.add_argument("--amount", type=float, default=0.14, help="fraction of cells that are outline")
 a = p.parse_args()
 
 W, H = map(int, a.size.split("x"))
@@ -30,15 +30,15 @@ ox, oy = map(int, a.offset.split(","))
 cols, rows = -(-(W - ox) // gw), -(-(H - oy) // gh)
 img = ImageOps.fit(Image.open(a.src).convert("L"), (W, H), Image.LANCZOS)
 area = img.crop((ox, oy, ox + cols * gw, oy + rows * gh))
-# contornos calculados con detalle (blur pequeño) y luego reducidos a la rejilla
+# outlines computed in detail (small blur), then reduced to the grid
 def trace(mask):
-    """Recorre cada línea de contorno (componentes conexas, desde su punto más alto).
-    Devuelve el orden de cada celda (-1 = no es contorno)."""
+    """Walks each outline line (connected components, from its highest point).
+    Returns each cell's order (-1 = not outline)."""
     R, C = mask.shape
     order = np.full((R, C), -1, dtype=np.int64)
     seen = np.zeros_like(mask)
     n = 0
-    for y, x in zip(*np.nonzero(mask)):           # en orden de lectura: arriba-izquierda primero
+    for y, x in zip(*np.nonzero(mask)):           # in reading order: top-left first
         if seen[y, x]:
             continue
         q = deque([(y, x)]); seen[y, x] = True; comp = []
@@ -49,14 +49,14 @@ def trace(mask):
                     yy, xx = cy + dy, cx + dx
                     if 0 <= yy < R and 0 <= xx < C and mask[yy, xx] and not seen[yy, xx]:
                         seen[yy, xx] = True; q.append((yy, xx))
-        if len(comp) >= 6:                         # fuera motas sueltas
+        if len(comp) >= 6:                         # drop stray specks
             for cy, cx in comp:
                 order[cy, cx] = n; n += 1
     return order
 
-# Contornos con detalle: siempre en una rejilla fina (celdas de ~3-4 px) y, si la celda pedida
-# es más grande (ASCII), se reducen: una celda es contorno si contiene contorno fino, y toma
-# el orden del primer trozo que pasa por ella.
+# Detailed outlines: always on a fine grid (~3-4 px cells) and, if the requested cell is
+# bigger (ASCII), reduced: a cell is outline if it contains fine outline, and takes the
+# order of the first piece passing through it.
 fw = gw // max(1, round(gw / 4)); fh = gh // max(1, round(gh / 4))
 fcols, frows = cols * (gw // fw), rows * (gh // fh)
 edges = area.filter(ImageFilter.GaussianBlur(1.5)).filter(ImageFilter.FIND_EDGES)
@@ -65,16 +65,16 @@ fe[:2, :] = 0; fe[-2:, :] = 0; fe[:, :2] = 0; fe[:, -2:] = 0
 fine = trace(fe > np.percentile(fe, 100 * (1 - a.amount)))
 big = np.where(fine >= 0, fine, np.iinfo(np.int64).max).reshape(rows, gh // fh, cols, gw // fw).min(axis=(1, 3))
 has = big != np.iinfo(np.int64).max
-# reordenar 0..n-1 conservando el orden de trazado
+# renumber 0..n-1 keeping the tracing order
 order = np.full((rows, cols), -1, dtype=np.int64)
 idx = np.argsort(big[has], kind="stable")
 vals = np.empty(idx.size, dtype=np.int64); vals[idx] = np.arange(idx.size)
 order[has] = vals
 n = int(has.sum())
 
-# relleno: distancia a la línea más cercana (anillos que crecen) + un poco del orden de esa línea
+# fill: distance to the nearest line (growing rings) + a bit of that line's order
 src = np.where(order >= 0, order / max(1, n - 1), -1.0)
-# distancia "redonda" (8 vecinos, diagonales √2): anillos circulares, no rombos
+# "round" distance (8 neighbours, √2 diagonals): circular rings, not diamonds
 import heapq
 dist = np.full((rows, cols), np.inf)
 heap = []
@@ -94,7 +94,7 @@ while heap:
             src[yy, xx] = src[cy, cx]
             heapq.heappush(heap, (d0 + w, yy, xx))
 fill = dist / max(1, dist.max()) + 0.35 * src           # 0 … 1.35
-# ritmo constante: se rellena la misma superficie por segundo (ordenar y repartir)
+# constant pace: the same area is filled every second (sort and spread)
 rank = np.empty(fill.size); rank[np.argsort(fill, axis=None, kind="stable")] = np.arange(fill.size)
 fill = (rank / max(1, fill.size - 1)).reshape(fill.shape)
 
@@ -106,7 +106,7 @@ rgba[..., 1] = t & 255
 rgba[..., 2] = np.where(order >= 0, 255, 0)
 rgba[..., 3] = 255
 cells = Image.fromarray(rgba, "RGBA").resize((cols * gw, rows * gh), Image.NEAREST)
-full = Image.new("RGBA", (W, H), (255, 255, 0, 255))     # fuera de la rejilla: relleno al final (t = 1)
+full = Image.new("RGBA", (W, H), (255, 255, 0, 255))     # outside the grid: filled last (t = 1)
 full.paste(cells, (ox, oy))
 full.crop((0, 0, W, H)).save(a.dst)
-print(f"guardado: {a.dst}  ({n} celdas de contorno, rejilla {cols}x{rows})")
+print(f"saved: {a.dst}  ({n} outline cells, grid {cols}x{rows})")

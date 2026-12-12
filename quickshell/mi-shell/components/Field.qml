@@ -1,4 +1,4 @@
-// Field — campo de texto de una línea con el estilo del tema (y texto de ayuda cuando está vacío).
+// Field — a one-line text field in the theme's style (with placeholder text when empty).
 import QtQuick
 import qs
 

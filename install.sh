@@ -128,6 +128,7 @@ have Hyprland && HYPR_VER=$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[
 
 # ── items ─────────────────────────────────────────────────────────────────────
 # id | group | on by default | packages | title | description
+# (configured in this order: icons come before gtk, whose settings only name installed themes)
 # Packages found in the official repos go to pacman; the rest come from the AUR (paru).
 ITEMS_TABLE="
 base|BASE|1|hyprland quickshell kitty hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland wl-clipboard jq curl git playerctl pipewire pipewire-pulse wireplumber libpulse libnotify xdg-user-dirs ttf-jetbrains-mono-nerd|Desktop|Required: the rest builds on it. Hyprland and Quickshell (bar, dock, launcher, notifications, control center, lock screen, overview, media keys), with audio (PipeWire) and kitty, the terminal the shell opens for updates, projects and commands. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected).
@@ -138,10 +139,10 @@ laptop|HARDWARE|$LAPTOP|brightnessctl upower|Laptop|$( ((LAPTOP)) && echo "Lapto
 kitty|LOOK|1||Terminal theme|kitty config in the shell's palette, with the accent color you pick in Super+I.
 fonts|LOOK|1|inter-font|Fonts|Doto (the dot-matrix clock and titles, downloaded from Google Fonts) and Inter for the interface.
 fontconfig|LOOK|1||Font defaults|Makes Inter and JetBrains Mono Nerd Font the system-wide defaults (sans and monospace), with tuned rendering. Leave it off to keep your own defaults.
-gtk|LOOK|1||GTK theme|MiShell theme for GTK 3/4 apps: same palette, square corners, dark.
 cursor|LOOK|1|xcursor-simp1e-adw-dark|Cursor|Simp1e Adwaita Dark cursor.
 icons|LOOK|1|yamis-icon-theme-git|Icons|YAMIS monochrome icons, recolored to the shell's palette (YAMIS-Nothing). Used in the dock and the launcher; without them, app icons are shown in black and white.
-screenshots|FEATURES|1|grim slurp|Screenshots|Print: full screen · Super+Shift+S: a region. Saved to Pictures/Capturas and copied to the clipboard.
+gtk|LOOK|1||GTK theme|MiShell theme for GTK 3/4 apps: same palette, square corners, dark.
+screenshots|FEATURES|1|grim slurp|Screenshots|Print: full screen · Super+Shift+S: a region. Saved to Pictures/Screenshots and copied to the clipboard.
 clipboard|FEATURES|1|cliphist wl-clip-persist|Clipboard history|# in the launcher and in the notes panel, with images. Copied text also survives closing the app it came from.
 idle|FEATURES|1|hypridle|Auto lock|Locks after 10 minutes, turns the screen off after 15, and locks before suspending. Videos and games keep it awake.
 network|FEATURES|1|networkmanager|Network panel|Wi-Fi, connections and VPN toggles in the control center (NetworkManager, the CachyOS default).
@@ -159,7 +160,7 @@ audio|FEATURES|1|pavucontrol sound-theme-freedesktop|Audio extras|Full audio mix
 claude|AI|0|claude-code|Claude chat|Super+A: quick questions to Claude from the bar. Needs a Claude account (run claude once to log in).
 ollama|AI|0|$OLLAMA|Local AI chat|A local model in the same chat ($OLLAMA for your GPU). Starts the Ollama service; then run: ollama pull qwen2.5:7b (about 5 GB).
 hooks|AI|0||Claude Code notifications|One card per Claude Code agent: done / needs you, with a button to jump to its window. Merged into ~/.claude/settings.json.
-greeter|SYSTEM|0|greetd|Login screen|Replaces your login screen (SDDM, Plasma Login…) with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/instalar.sh --uninstall.
+greeter|SYSTEM|0|greetd|Login screen|Replaces your login screen (SDDM, Plasma Login…) with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/install.sh --uninstall.
 bt-session|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
 dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
 helium|APPS|0|helium-browser-bin|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking.
@@ -430,7 +431,7 @@ declare -A LINKS_kitty=( [kitty/kitty.conf]=$CONFIG/kitty/kitty.conf )
 # shellcheck disable=SC2034
 declare -A LINKS_fontconfig=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
 # shellcheck disable=SC2034
-declare -A LINKS_btsession=( [wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf )
+declare -A LINKS_btsession=( [wireplumber/wireplumber.conf.d/90-bluetooth-session.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-session.conf )
 links() {   # $1 = item, $2 = link|unlink_
     local -n map=LINKS_$1
     local k
@@ -496,12 +497,12 @@ install_gtk() {
     local f
     for f in "${GTK_FILES[@]}"; do keep "$f"; done
     step "theme   $(tilde "$DATA/themes/MiShell")"
-    run bash "$REPO/scripts/tema-gtk.sh" >/dev/null
+    run bash "$REPO/scripts/gtk-theme.sh" >/dev/null
 }
 install_icons() {
     if [[ -d $DATA/icons/YAMIS || -d /usr/share/icons/yet-another-monochrome-icon-set ]] || ((DRY)); then
         step "icons   $(tilde "$DATA/icons/YAMIS-Nothing")"
-        run bash "$REPO/scripts/tema-iconos.sh" >/dev/null
+        run bash "$REPO/scripts/icon-theme.sh" >/dev/null
     else
         warn "YAMIS isn't installed: icons skipped (install yamis-icon-theme-git and run this again)"
     fi
@@ -567,10 +568,10 @@ install_bt_session() {
 install_greeter() {
     local args=()
     ((YES)) && args+=(-y)
-    step "sudo greeter/instalar.sh ${args[*]}"
+    step "sudo greeter/install.sh ${args[*]}"
     ((DRY)) && return
-    sudo bash "$REPO/greeter/instalar.sh" "${args[@]}"
-    ((SEL[bt-session])) && { step "sudo greeter/sin-sonido.sh"; sudo sh "$REPO/greeter/sin-sonido.sh"; }
+    sudo bash "$REPO/greeter/install.sh" "${args[@]}"
+    ((SEL[bt-session])) && { step "sudo greeter/no-sound.sh"; sudo sh "$REPO/greeter/no-sound.sh"; }
     return 0
 }
 
@@ -605,7 +606,7 @@ unconfigure() {
         icons)     uninstall_icons ;;
         hooks)     uninstall_hooks ;;
         bt-session) links btsession unlink_ ;;
-        greeter)   step "sudo greeter/instalar.sh --uninstall"; ((DRY)) || sudo bash "$REPO/greeter/instalar.sh" --uninstall ;;
+        greeter)   step "sudo greeter/install.sh --uninstall"; ((DRY)) || sudo bash "$REPO/greeter/install.sh" --uninstall ;;
         *)         return 0 ;;
     esac
 }

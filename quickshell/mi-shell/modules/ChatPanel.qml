@@ -1,5 +1,5 @@
-// ChatPanel — chat rápido con IA, en el centro del borde izquierdo.
-// Pestaña siempre visible en el borde; clic o Super+A para abrir. Esc para cerrar.
+// ChatPanel — quick AI chat, in the middle of the left edge.
+// A tab always visible on the edge; click it or Super+A to open. Esc to close.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -9,7 +9,7 @@ import qs.components
 import qs.services
 
 Scope {
-    // ── pestaña del borde ──
+    // ── edge tab ──
     PanelWindow {
         WlrLayershell.namespace: "mi-shell-tab"
         exclusionMode: ExclusionMode.Ignore
@@ -42,7 +42,7 @@ Scope {
         }
     }
 
-    // ── el panel ──
+    // ── the panel ──
     PanelWindow {
         id: win
         WlrLayershell.namespace: "mi-shell-chat"
@@ -68,7 +68,7 @@ Scope {
                 anchors.margins: Theme.pad
                 spacing: Theme.gap
 
-                // cabecera
+                // header
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -91,7 +91,7 @@ Scope {
                                                       : "ollama · " + Config.localModel + (Chat.loaded ? " · in VRAM" : "")
                 }
 
-                // mensajes
+                // messages
                 ListView {
                     id: list
                     Layout.fillWidth: true
@@ -119,7 +119,7 @@ Scope {
                                 color: msg.modelData.role === "user" ? Theme.textDim : (msg.modelData.role === "error" ? Theme.accent : Theme.ok)
                                 font.pixelSize: Theme.fontSmall
                             }
-                            Label {        // copiar el mensaje (texto tal cual, con su markdown)
+                            Label {        // copy the message (raw text, with its markdown)
                                 anchors.right: parent.right
                                 visible: msgHover.hovered || msg.copied
                                 text: msg.copied ? "COPIED" : "COPY"
@@ -150,7 +150,7 @@ Scope {
                         }
                     }
 
-                    // respuesta local escribiéndose
+                    // local answer being written
                     footer: Column {
                         width: list.width
                         visible: Chat.live !== ""
@@ -181,7 +181,7 @@ Scope {
                     }
                 }
 
-                // "pensando…"
+                // "thinking…"
                 Label {
                     visible: Chat.busy && Chat.live === ""
                     text: "▌ thinking" + ".".repeat(dots.n)
@@ -190,7 +190,7 @@ Scope {
                     Timer { id: dots; property int n: 0; interval: 350; repeat: true; running: Chat.busy; onTriggered: n = (n + 1) % 4 }
                 }
 
-                // entrada
+                // input
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: Math.min(120, input.contentHeight + 16)
@@ -213,8 +213,8 @@ Scope {
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSize
                         wrapMode: TextEdit.Wrap
-                        // Enter envía; Shift+Enter = salto de línea
-                        property int back: 0            // ↑ / ↓: preguntas anteriores
+                        // Enter sends; Shift+Enter = new line
+                        property int back: 0            // ↑ / ↓: previous questions
                         Keys.onReturnPressed: e => {
                             if (e.modifiers & Qt.ShiftModifier) { e.accepted = false; return; }
                             if (Chat.busy) return;

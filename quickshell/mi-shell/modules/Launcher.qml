@@ -1,12 +1,13 @@
-// Launcher — Super+R: buscar y abrir apps, y algo más:
-//   texto        apps (por nombre, iniciales "vsc", palabras, descripción, palabras clave)
-//   = 2^10 · 10 usd to eur · 3 km in mi     calculadora (qalc); Enter copia el resultado
-//   (las cuentas sencillas como 12*7 salen solas, sin "=")
-//   > comando    ejecutarlo · Ctrl+Enter: en una terminal (para ver lo que dice)
-//   ? texto      buscar en la web
-// Si ninguna app coincide, ofrece buscar en la web o ejecutarlo.
-// ↑↓ / Tab / Ctrl+J·K / RePág·AvPág para moverse, Enter abre, Esc o clic fuera cierra.
-// Las apps que más abres salen primero (cuenta guardada en el estado de Quickshell).
+// Launcher — Super+R: find and open apps, and a bit more:
+//   text         apps (by name, initials "vsc", words, description, keywords)
+//   = 2^10 · 10 usd to eur · 3 km in mi     calculator (qalc); Enter copies the result
+//   (simple sums like 12*7 work by themselves, without "=")
+//   > command    run it · Ctrl+Enter: in a terminal (to see its output)
+//   ? text       search the web
+//   / name       find files in your home (fd) · : emoji · # clipboard history
+// If no app matches, it offers to search the web or run the text.
+// ↑↓ / Tab / Ctrl+J·K / PgUp·PgDn to move, Enter opens, Esc or a click outside closes.
+// The apps you open most come first (count kept in Quickshell's state).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -28,14 +29,14 @@ PanelWindow {
     color: "transparent"
     visible: Ui.launcher
 
-    // clic fuera = cerrar
+    // click outside = close
     HyprlandFocusGrab {
         active: Ui.launcher
         windows: [win]
         onCleared: Ui.launcher = false
     }
 
-    // veces que se ha abierto cada app (id del .desktop → número)
+    // times each app was opened (.desktop id → count)
     property var uses: ({})
     FileView {
         id: usesFile
@@ -45,7 +46,7 @@ PanelWindow {
         onLoaded: { try { win.uses = JSON.parse(text()) || {}; } catch (e) { win.uses = {}; } }
     }
 
-    // ── qué se ha escrito ──
+    // ── what was typed ──
     readonly property string raw: search.text
     readonly property string q: raw.trim().toLowerCase()
     readonly property string mode: raw.startsWith(">") ? "run"
@@ -58,7 +59,7 @@ PanelWindow {
                                   : "apps"
     readonly property string arg: (mode === "apps" || (mode === "calc" && !raw.startsWith("="))) ? raw.trim() : raw.slice(1).trim()
 
-    // ── apps: puntuación sencilla y rápida ──
+    // ── apps: simple, fast scoring ──
     function initials(s) { return s.split(/[\s\-_.]+/).filter(w => w).map(w => w[0]).join("").toLowerCase(); }
     function subseq(s, q) {                 // "vscd" ⊂ "visual studio code"
         let i = 0;
@@ -92,15 +93,18 @@ PanelWindow {
                   .map(x => x.a);
     }
 
-    // ── / archivos: fd en tu carpeta personal (sin ocultos, respeta .gitignore), al dejar de escribir ──
+    // ── / files: fd in your home folder (no hidden files, respects .gitignore), once you stop typing ──
     property var files: []
+    property bool fdMissing: false
     Timer {
         id: fdDelay
         interval: 150
         onTriggered: {
             if (win.mode !== "files" || win.arg === "") { win.files = []; return; }
             fd.running = false;
-            fd.command = ["fd", "-i", "--max-results", "40", "--", win.arg, Quickshell.env("HOME")];
+            // through sh: if fd isn't installed, Quickshell would never report the process ending
+            fd.command = ["sh", "-c", 'command -v fd >/dev/null || exit 127; exec fd -i --max-results 40 -- "$1" "$2"',
+                          "sh", win.arg, Quickshell.env("HOME")];
             fd.running = true;
         }
     }
@@ -109,14 +113,14 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const home = Quickshell.env("HOME");
-                // primero lo más corto (lo más probable), carpetas con / al final
+                // shortest first (the most likely), folders end in /
                 win.files = text.split("\n").filter(l => l).sort((a, b) => a.length - b.length).slice(0, 40);
             }
         }
-        onExited: code => { if (code === 127) win.files = []; }
+        onExited: code => { win.fdMissing = code === 127; if (code === 127) win.files = []; }
     }
 
-    // ── : emoji (data/emoji.tsv: "emoji<TAB>nombre") ──
+    // ── : emoji (data/emoji.tsv: "emoji<TAB>name") ──
     property var emojis: []
     FileView {
         path: Quickshell.shellDir + "/data/emoji.tsv"
@@ -128,7 +132,7 @@ PanelWindow {
                      .sort((a, b) => a[1].length - b[1].length).slice(0, 40);
     }
 
-    // ── filas que se ven: [{ kind: "app"|"calc"|"web"|"run"|"file"|"emoji"|"clip", app?, text, sub, … }] ──
+    // ── rows shown: [{ kind: "app"|"calc"|"web"|"run"|"file"|"emoji"|"clip", app?, text, sub, … }] ──
     readonly property var rows: {
         const r = [];
         if (mode === "calc" && arg !== "")
@@ -164,7 +168,7 @@ PanelWindow {
     onRowsChanged: sel = 0
     onVisibleChanged: if (visible) { search.text = ""; search.forceActiveFocus(); }
 
-    // ── calculadora (qalc, sin bloquear: espera a que dejes de escribir 120 ms) ──
+    // ── calculator (qalc, non-blocking: waits until you stop typing for 120 ms) ──
     QtObject {
         id: calc
         property string result: ""
@@ -178,14 +182,14 @@ PanelWindow {
         interval: 120
         onTriggered: {
             if (win.arg === "") { calc.result = ""; return; }
-            qalc.command = ["qalc", "-t", "--", win.arg];
+            qalc.command = ["sh", "-c", 'command -v qalc >/dev/null || exit 127; exec qalc -t -- "$1"', "sh", win.arg];
             qalc.running = false; qalc.running = true;
         }
     }
     Process {
         id: qalc
         stdout: StdioCollector { onStreamFinished: calc.result = text.trim().split("\n").pop() }
-        onExited: code => { if (code === 127) calc.result = "qalc not installed (pacman -S libqalculate)"; }
+        onExited: code => { if (code === 127) calc.result = "qalc isn't installed: ./install.sh --only search"; }
     }
 
     function activate(row, inTerminal) {
@@ -202,7 +206,7 @@ PanelWindow {
         } else if (row.kind === "web") {
             Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(row.text)]);
         } else if (row.kind === "file") {
-            // enter = abrir; ctrl+enter = abrir la carpeta donde está
+            // enter = open; ctrl+enter = open the folder it's in
             Quickshell.execDetached(["xdg-open", inTerminal && !row.dir ? row.path.slice(0, row.path.lastIndexOf("/")) : row.path]);
         } else if (row.kind === "emoji") {
             Quickshell.execDetached(["wl-copy", "--", row.emoji]);
@@ -296,7 +300,7 @@ PanelWindow {
                     color: isSel ? Theme.surfaceHi : "transparent"
                     Rectangle { visible: row.isSel; width: 2; height: parent.height; color: Theme.accent }
 
-                    // icono: el de la app, o un símbolo para calc / web / run
+                    // icon: the app's, or a symbol for calc / web / run
                     AppIcon {
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -344,20 +348,21 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPositionChanged: win.sel = row.index      // solo si el ratón se mueve de verdad
+                        onPositionChanged: win.sel = row.index      // only when the mouse really moves
                         onClicked: win.activate(row.modelData, false)
                     }
                 }
                 Label {
                     anchors.centerIn: parent
                     visible: list.count === 0
-                    text: win.mode === "apps" || win.arg !== "" ? "NOTHING FOUND" : "TYPE SOMETHING"
+                    text: win.mode === "files" && win.fdMissing ? "FILE SEARCH NEEDS fd: ./install.sh --only search"
+                        : win.mode === "apps" || win.arg !== "" ? "NOTHING FOUND" : "TYPE SOMETHING"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
             }
 
-            // pie: atajos
+            // footer: shortcuts
             Label {
                 Layout.fillWidth: true
                 text: search.text === ""

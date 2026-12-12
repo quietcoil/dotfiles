@@ -1,6 +1,6 @@
-// Projects — tus proyectos (Config.projectsDir) y cómo abrirlos en el espacio de código.
-// Las ventanas que se abren desde aquí llevan la clase "code-…": Hyprland las manda al
-// escritorio de desarrollo, el 5 (hypr/hyprland.lua, regla "escritorio-dev").
+// Projects — your projects (Config.projectsDir) and how to open them in the code workspace.
+// Windows opened from here get the class "code-…": Hyprland sends them to the dev
+// workspace, 5 (hypr/hyprland.lua, rule "dev-workspace").
 pragma Singleton
 
 import QtQuick
@@ -27,7 +27,7 @@ Singleton {
     function editor(p) {
         Quickshell.execDetached(["code", "--new-window", p.path]);
     }
-    // Super+D: ir al escritorio de desarrollo con la barra abierta; ya en él, abrirla / cerrarla
+    // Super+D: go to the dev workspace with the bar open; when already there, open / close it
     function dev() {
         if (Hyprland.focusedWorkspace?.id === Config.codeWorkspace) Ui.code = !Ui.code;
         else { Hyprland.dispatch("hl.dsp.focus({ workspace = " + Config.codeWorkspace + " })"); Ui.code = true; }

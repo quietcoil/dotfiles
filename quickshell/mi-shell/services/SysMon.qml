@@ -1,4 +1,4 @@
-// SysMon — temperatura y uso de CPU y GPU, y RAM (scripts/sysmon.sh, cada 2 s).
+// SysMon — CPU and GPU temperature and use, and RAM (scripts/sysmon.sh, every 2 s).
 pragma Singleton
 
 import QtQuick
@@ -16,7 +16,7 @@ Singleton {
     property int ramTotalMb: 1
     readonly property int ramUse: Math.round(100 * ramUsedMb / Math.max(1, ramTotalMb))
 
-    // tiempo encendido ("3h 12m"), se relee cada minuto
+    // uptime ("3h 12m"), re-read every minute
     property string uptime: ""
     FileView {
         id: up
@@ -30,7 +30,7 @@ Singleton {
     }
     Timer { interval: 60000; repeat: true; running: true; onTriggered: up.reload() }
 
-    // 0 = ok, 1 = alto, 2 = crítico
+    // 0 = ok, 1 = high, 2 = critical
     function level(v, limits) { return v >= limits[1] ? 2 : (v >= limits[0] ? 1 : 0); }
     readonly property int cpuLevel: level(cpuTemp, Config.cpuTemp)
     readonly property int gpuLevel: level(gpuTemp, Config.gpuTemp)

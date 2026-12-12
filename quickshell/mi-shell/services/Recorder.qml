@@ -1,6 +1,6 @@
-// Recorder — grabar la pantalla con wf-recorder (con NVIDIA, su codificador h264_nvenc; si no, libx264) y el
-// sonido que suena (monitor de la salida por defecto). Se guarda en ~/Videos/Grabaciones.
-// Al parar: aviso con la ruta. Super+Shift+R o el interruptor del centro de control.
+// Recorder — record the screen with wf-recorder (NVIDIA: its h264_nvenc encoder; otherwise libx264)
+// and the audio that's playing (monitor of the default output). Saved to ~/Videos/Recordings.
+// When stopped: a notification with the path. Super+Shift+R or the control center toggle.
 pragma Singleton
 
 import QtQuick
@@ -13,19 +13,19 @@ Singleton {
     readonly property bool recording: rec.running
     property int seconds: 0
     property string file: ""
-    readonly property string dir: (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Grabaciones"
+    readonly property string dir: (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Recordings"
 
     function toggle() { if (recording) stop(); else start(); }
     function start() {
         if (missing || recording) return;
         file = dir + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mp4";
         seconds = 0;
-        // sonido del escritorio: monitor de la salida por defecto (pactl la da por nombre)
+        // desktop audio: monitor of the default output (pactl gives it by name)
         rec.command = ["sh", "-c", 'mkdir -p "$1" || exit 1; c=libx264; command -v nvidia-smi >/dev/null && c=h264_nvenc; exec wf-recorder -c "$c" ' +
                        '--audio="$(pactl get-default-sink).monitor" -f "$2"', "sh", dir, file];
         rec.running = true;
     }
-    function stop() { if (recording) rec.signal(2); }      // SIGINT: wf-recorder cierra bien el archivo
+    function stop() { if (recording) rec.signal(2); }      // SIGINT: wf-recorder closes the file properly
 
     Process {
         id: rec
@@ -37,7 +37,7 @@ Singleton {
                                          recErr.text.trim().split("\n").slice(-3).join("\n")]);
                 return;
             }
-            // clic en el aviso = abrir el vídeo; "FOLDER" = abrir la carpeta
+            // click on the notification = open the video; "FOLDER" = open the folder
             Quickshell.execDetached(["sh", "-c",
                 'a=$(notify-send -w -a Recorder -i video-x-generic -A default=Open -A folder=FOLDER "RECORDING SAVED" "$2"); ' +
                 'case "$a" in default) xdg-open "$1" ;; folder) xdg-open "$(dirname "$1")" ;; esac',

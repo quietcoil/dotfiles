@@ -1,6 +1,6 @@
-// Updates — paquetes por actualizar (checkupdates: repos, sin tocar la base de datos del sistema;
-// paru -Qua: AUR). Se mira al arrancar y cada 30 min. update() abre una terminal con paru -Syu (o yay, o pacman)
-// y vuelve a mirar al cerrarla.
+// Updates — pending package updates (checkupdates: repos, without touching the system database;
+// paru -Qua: AUR). Checked at start and every 30 min. update() opens a terminal with paru -Syu
+// (or yay, or pacman) and checks again when it closes.
 pragma Singleton
 
 import QtQuick
@@ -29,7 +29,7 @@ Singleton {
 
     Process {
         id: proc
-        // separador "--AUR--" entre las dos listas; checkupdates sale con 2 si no hay nada
+        // "--AUR--" separates the two lists; checkupdates exits with 2 when there's nothing
         command: ["sh", "-c", "checkupdates 2>/dev/null; echo --AUR--; command -v paru >/dev/null && paru -Qua 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -49,5 +49,5 @@ Singleton {
                   "echo; read -n1 -rsp 'Done · press any key to close'"]
         onExited: { root.updating = false; root.check(); }
     }
-    Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!Extras.game) root.check() }   // en modo juego no
+    Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!Extras.game) root.check() }   // not in game mode
 }

@@ -1,7 +1,7 @@
-// Notifications — avisos arriba a la derecha (los datos, en services/Notifs.qml).
-// Desaparecen a los 6 s (los urgentes se quedan); con el ratón encima, esperan.
-// Clic = acción principal de la app (si tiene) y cerrar · ✕ = cerrar · botones = sus acciones.
-// Con "no molestar" (centro de control) solo salen los urgentes.
+// Notifications — popups at the top right (the data lives in services/Notifs.qml).
+// They go away after 6 s (urgent ones stay); with the mouse over them, they wait.
+// Click = the app's main action (if any) and close · ✕ = close · buttons = its actions.
+// With "do not disturb" (control center) only urgent ones show.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -37,7 +37,7 @@ PanelWindow {
                 readonly property var mainAction: modelData.actions.find(a => a.identifier === "default") ?? null
                 readonly property var buttons: modelData.actions.filter(a => a.identifier !== "default")
                 readonly property string pic: modelData.image || ""
-                // tarjeta de agente (scripts/claude-aviso.sh): "waiting" | "done" | ""
+                // agent card (scripts/claude-notify.sh): "waiting" | "done" | ""
                 readonly property string agent: (modelData.hints && modelData.hints["x-mi-shell-agent"]) || ""
                 readonly property string meta: (modelData.hints && modelData.hints["x-mi-shell-meta"]) || ""
                 readonly property color tone: agent === "done" ? Theme.ok : (agent === "waiting" || critical ? Theme.accent : Theme.border)
@@ -45,13 +45,13 @@ PanelWindow {
                 height: body.implicitHeight + 22
                 border.color: agent !== "" || critical ? tone : (hover.hovered ? Theme.textDim : Theme.border)
 
-                // franja de estado a la izquierda (agentes: verde = terminó, rojo = te necesita)
+                // status strip on the left (agents: green = finished, red = needs you)
                 Rectangle {
                     visible: card.agent !== "" || card.critical
                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                     width: 3
                     color: card.tone
-                    SequentialAnimation on opacity {        // "te necesita": late despacio
+                    SequentialAnimation on opacity {        // "needs you": a slow pulse
                         running: card.agent === "waiting" && card.critical
                         loops: Animation.Infinite
                         NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
@@ -59,11 +59,11 @@ PanelWindow {
                     }
                 }
 
-                // entra deslizándose desde la derecha
+                // slides in from the right
                 transform: Translate { id: slide; x: 40 }
                 opacity: 0
                 Component.onCompleted: enter.start()
-                // salir: se desliza a la derecha y se desvanece; después, lo que toque (cerrar / caducar)
+                // leaving: slides right and fades; then whatever applies (close / expire)
                 property var after: null
                 function leave(fn) {
                     if (exit.running) return;
@@ -74,7 +74,7 @@ PanelWindow {
                     id: exit
                     NumberAnimation { target: slide; property: "x"; to: 60; duration: Theme.animFast; easing.type: Easing.InCubic }
                     NumberAnimation { target: card; property: "opacity"; to: 0; duration: Theme.animFast }
-                    // si mientras tanto la notificación se cerró o se reemplazó (-r), ya no se toca
+                    // if the notification was closed or replaced (-r) meanwhile, leave it alone
                     onFinished: if (card.after && Notifs.popups.includes(card.modelData)) card.after()
                 }
                 ParallelAnimation {
@@ -84,7 +84,7 @@ PanelWindow {
                 }
 
                 HoverHandler { id: hover }
-                MouseArea {           // debajo de ✕ y de los botones: ellos se quedan su clic
+                MouseArea {           // under ✕ and the buttons: they keep their own clicks
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: card.leave(() => {
@@ -93,7 +93,7 @@ PanelWindow {
                     })
                 }
 
-                // barra de tiempo restante (no en las urgentes)
+                // time-left bar (not on urgent ones)
                 Rectangle {
                     visible: !card.critical
                     anchors { left: parent.left; bottom: parent.bottom; margins: 1 }
@@ -115,7 +115,7 @@ PanelWindow {
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 11 }
                     spacing: 10
 
-                    // icono de la app, o la imagen que manda (carátula, captura, avatar…)
+                    // the app's icon, or the image it sends (cover art, screenshot, avatar…)
                     Item {
                         Layout.alignment: Qt.AlignTop
                         implicitWidth: 36
@@ -143,7 +143,7 @@ PanelWindow {
                         spacing: 3
                         RowLayout {
                             Layout.fillWidth: true
-                            Rectangle {          // insignia de estado del agente
+                            Rectangle {          // agent status badge
                                 visible: card.agent !== ""
                                 implicitWidth: badge.implicitWidth + 10
                                 implicitHeight: 15
@@ -187,7 +187,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             visible: text !== ""
-                            text: card.modelData.body.replace(/\n/g, "<br>")      // StyledText ignora los \n
+                            text: card.modelData.body.replace(/\n/g, "<br>")      // StyledText ignores \n
                             textFormat: Text.StyledText
                             wrapMode: Text.Wrap
                             maximumLineCount: hover.hovered ? 12 : 4
@@ -197,7 +197,7 @@ PanelWindow {
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.fontSmall
                         }
-                        Label {                 // dónde está el agente y cuánto tardó
+                        Label {                 // where the agent is and how long it took
                             Layout.fillWidth: true
                             visible: card.meta !== ""
                             text: "▸ " + card.meta.toUpperCase()
@@ -205,7 +205,7 @@ PanelWindow {
                             font.pixelSize: 9
                             font.letterSpacing: 1
                         }
-                        // acciones de la app (Responder, Abrir…)
+                        // the app's actions (Reply, Open…)
                         Flow {
                             Layout.fillWidth: true
                             Layout.topMargin: 4

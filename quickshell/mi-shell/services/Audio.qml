@@ -1,4 +1,4 @@
-// Audio — salida de sonido actual (PipeWire), volumen y lista de salidas.
+// Audio — current sound output (PipeWire), volume and the list of outputs.
 pragma Singleton
 
 import QtQuick
@@ -17,18 +17,18 @@ Singleton {
 
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio !== null)
 
-    // ── micrófono ──
+    // ── microphone ──
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property bool micMuted: source !== null && source.audio !== null && source.audio.muted
     function toggleMic() { if (source && source.audio) source.audio.muted = !source.audio.muted; }
-    // apps grabando ahora: flujos de captura (isStream y no van a una salida). Fuera cava (escucha la
-    // salida para el espectro de la barra), wf-recorder (graba el sonido del escritorio, no el micro)
-    // y el flujo interno de bluez de los auriculares.
-    // Se recalcula con un temporizador: los datos de un nodo nuevo llegan un momento después de que
-    // aparezca, y esas propiedades no avisan cuando cambian.
+    // apps recording right now: capture streams (isStream and not going to an output). Leaves out cava
+    // (it listens to the output for the bar's spectrum), wf-recorder (records desktop audio, not the
+    // mic) and the headphones' internal bluez stream.
+    // Recomputed on a timer: a new node's data arrives a moment after the node appears, and those
+    // properties don't notify when they change.
     function appOf(n) { return n.properties["application.name"] || n.nickname || n.name || "?"; }
     property var recorders: []
-    // apps sonando ahora (flujos de reproducción), para el mezclador del centro de control
+    // apps playing right now (playback streams), for the control center's mixer
     property var streams: []
     function same(a, b) { return a.length === b.length && a.every((n, i) => n === b[i]); }
     function scan() {
@@ -39,14 +39,14 @@ Singleton {
         const p = all.filter(n => n.isStream && n.isSink && n.audio !== null);
         if (!same(p, streams)) streams = p;
     }
-    // icono de la app: el que declara el flujo, o el de su .desktop
+    // the app's icon: the one the stream declares, or the one in its .desktop file
     function iconOf(n) {
         const p = n.properties;
         if (p["application.icon-name"]) return p["application.icon-name"];
         const e = DesktopEntries.heuristicLookup(p["application.process.binary"] || p["application.name"] || "");
         return e ? e.icon : "";
     }
-    // mandar una app a otra salida (por nombre de nodo de PipeWire)
+    // send an app to another output (by PipeWire node name)
     function moveStream(n, sinkNode) {
         Quickshell.execDetached(["sh", "-c",
             'i=$(pactl -f json list sink-inputs | jq -r --arg id "$1" \'.[] | select(.properties["object.id"] == $id) | .index\'); ' +
@@ -66,6 +66,6 @@ Singleton {
     function toggleMute() { if (ready) sink.audio.muted = !sink.audio.muted; }
     function use(node) { Pipewire.preferredDefaultAudioSink = node; }
 
-    // PipeWire solo rellena volumen/nombre de los nodos "seguidos"
+    // PipeWire only fills in volume/name for "tracked" nodes
     PwObjectTracker { objects: root.sinks.concat(root.source ? [root.source] : []).concat(root.streams) }
 }

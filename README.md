@@ -67,7 +67,7 @@ Everything opens with a shortcut **and** with a click. `Super+H` shows the cheat
 | **Motion** | short transitions only (≤ 150 ms), no bounces |
 | **Details** | UPPERCASE labels and HUD/terminal touches: `[ 01 ]`, `//`, `>_` |
 
-Full design notes (Spanish): [`quickshell/mi-shell/DISEÑO.md`](quickshell/mi-shell/DISEÑO.md)
+Full design notes: [`quickshell/mi-shell/DESIGN.md`](quickshell/mi-shell/DESIGN.md)
 
 ## ✦ Install
 
@@ -166,6 +166,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | Accent color, wallpaper, dock apps, weather city, night light | `Super+I`. Saved instantly |
 | Projects folder, notes vault, AI models, thresholds | [`quickshell/mi-shell/Config.qml`](quickshell/mi-shell/Config.qml) |
 | Wallpapers | `~/.local/share/wallpapers`, `~/Pictures/Wallpapers` or `wallpapers/` in the repo (images aren't included) |
+| Screenshots · recordings · notes | `~/Pictures/Screenshots` · `~/Videos/Recordings` · `~/Documents/Notes` (one `.md` per note, Obsidian-compatible) |
 
 ## ✦ Keybindings
 
@@ -209,7 +210,7 @@ The login screen is only undone with `--uninstall --only greeter`.
   A mistake there is logged and the file is skipped, so the desktop still starts.
 - **Invisible cursor or broken video decoding on NVIDIA**: set `nvidia = true` in `local.lua`.
 - **Check the Hyprland config without applying it**: `Hyprland --verify-config -c ~/.config/hypr/hyprland.lua`
-- **Login screen doesn't appear**: `Ctrl+Alt+F3`, log in, run `start-hyprland`. Go back with `sudo greeter/instalar.sh --uninstall`.
+- **Login screen doesn't appear**: `Ctrl+Alt+F3`, log in, run `start-hyprland`. Go back with `sudo greeter/install.sh --uninstall`.
 
 ## ✦ Repository
 

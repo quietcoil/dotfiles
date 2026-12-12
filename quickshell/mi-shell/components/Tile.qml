@@ -1,4 +1,4 @@
-// Tile — interruptor grande del centro de control: icono, nombre y estado. Rojo = encendido.
+// Tile — a big control center toggle: icon, name and state. Red = on.
 import QtQuick
 import qs
 
@@ -8,7 +8,7 @@ Rectangle {
     property string label: ""
     property string sub: ""
     property bool on: false
-    property bool enabled_: true          // false = no disponible (gris, sin clic)
+    property bool enabled_: true          // false = not available (gray, no click)
     signal clicked()
 
     implicitHeight: 56
@@ -19,7 +19,7 @@ Rectangle {
     border.color: on ? Theme.accent : (area.containsMouse ? Theme.textDim : Theme.border)
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-    // teclado: Tab llega aquí, Enter / Espacio lo pulsan; marco de foco visible
+    // keyboard: Tab reaches it, Enter / Space press it; visible focus frame
     activeFocusOnTab: true
     Keys.onReturnPressed: if (root.enabled_) root.clicked()
     Keys.onEnterPressed: if (root.enabled_) root.clicked()

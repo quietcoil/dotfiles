@@ -1,5 +1,5 @@
-// ControlCenter — se despliega desde la pestaña ▾ de la barra (o Super+Escape).
-// Audio, Bluetooth, red, accesos al sistema y apagado.
+// ControlCenter — drops down from the bar's ▾ tab (or Super+Escape).
+// Audio, Bluetooth, network, system shortcuts and power.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -21,13 +21,13 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Theme.barHeight; right: 8 }
     implicitWidth: 380
-    // nunca más alto que la pantalla: si no cabe, el contenido hace scroll
+    // never taller than the screen: if it doesn't fit, the content scrolls
     readonly property int maxH: (screen ? screen.height : 1080) - Theme.barHeight - 16
     implicitHeight: Math.min(content.implicitHeight + 2 * Theme.pad, maxH)
     color: "transparent"
     visible: Ui.control
 
-    // clic fuera = cerrar
+    // click outside = close
     HyprlandFocusGrab {
         active: Ui.control
         windows: [win]
@@ -36,10 +36,10 @@ PanelWindow {
 
     readonly property var adapter: Bluetooth.defaultAdapter
     onVisibleChanged: if (visible) { Notifs.seen(); histOpen = false; outOpen = false; Backups.refresh(); flick.contentY = 0; }
-    property bool histOpen: false
-    property bool outOpen: false       // lista de salidas de audio desplegada      // historial desplegado (si no, solo las 3 últimas)
+    property bool histOpen: false      // history expanded (otherwise only the last 3)
+    property bool outOpen: false       // list of audio outputs expanded
     readonly property int histPeek: 3
-    property string confirm: ""        // acción de apagado pendiente de confirmar
+    property string confirm: ""        // power action waiting for confirmation
 
     Box {
         anchors.fill: parent
@@ -79,7 +79,7 @@ PanelWindow {
                 Btn { text: "? KEYS"; onClicked: Ui.toggle("help") }
             }
 
-            // ── interruptores rápidos ──
+            // ── quick toggles ──
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3
@@ -136,7 +136,7 @@ PanelWindow {
                     on: Updates.count > 0
                     onClicked: { if (Updates.count > 0) { Updates.update(); Ui.control = false; } else Updates.check(); }
                 }
-                Tile {          // franja ancha: es un "modo", no un interruptor más
+                Tile {          // a wide strip: it's a "mode", not just another toggle
                     Layout.fillWidth: true
                     Layout.columnSpan: 3
                     icon: "󰊴"
@@ -166,12 +166,12 @@ PanelWindow {
                 }
                 Label { text: Math.round(Audio.volume * 100) + "%"; Layout.preferredWidth: 36 }
             }
-            // salida: una fila con la actual; clic = desplegar las demás
+            // output: one row with the current one; click = show the others
             Btn {
                 Layout.fillWidth: true
                 visible: Audio.sinks.length > 0
                 text: (Audio.bluetooth ? "󰂯  " : "󰕾  ") + Audio.name + (Audio.sinks.length > 1 ? (win.outOpen ? "   ▴" : "   ▾") : "")
-                // selector, no interruptor: neutro (el rojo macizo es para lo que está ACTIVADO)
+                // a selector, not a toggle: neutral (solid red is for things that are ON)
                 onClicked: if (Audio.sinks.length > 1) win.outOpen = !win.outOpen
             }
             Repeater {
@@ -184,7 +184,7 @@ PanelWindow {
                 }
             }
 
-            // mezclador: volumen de cada app que suena y a qué salida va (clic en la salida = la siguiente)
+            // mixer: volume of each app playing and which output it goes to (click the output = the next one)
             Repeater {
                 model: Audio.streams
                 delegate: Rectangle {
@@ -193,9 +193,8 @@ PanelWindow {
                     readonly property var a: modelData.audio
                     readonly property string app: Audio.appOf(modelData)
                     readonly property string media: modelData.properties["media.name"] || ""
-                    // salida actual: a dónde va el enlace de este flujo
-                    // salida actual: el enlace que sale de este flujo hacia una salida de verdad
-                    // (PwNodeLinkTracker no sirve: con flujos de reproducción solo sigue los que llegan)
+                    // current output: the link leaving this stream towards a real output
+                    // (PwNodeLinkTracker doesn't work here: for playback streams it only tracks incoming links)
                     readonly property var out: Pipewire.linkGroups.values.find(g => g.source === modelData
                                                    && g.target && g.target.isSink && !g.target.isStream)?.target ?? null
                     Layout.fillWidth: true
@@ -218,7 +217,7 @@ PanelWindow {
                                 font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
-                            Btn {          // salida (solo si hay dónde elegir)
+                            Btn {          // output (only when there's a choice)
                                 visible: Audio.sinks.length > 1 && strm.out !== null
                                 text: strm.out ? (strm.out.name.startsWith("bluez") ? "󰂯 " : "󰕾 ") + Audio.shortName(strm.out) : ""
                                 fontSize: 9
@@ -255,7 +254,7 @@ PanelWindow {
                 }
             }
 
-            // ── BLUETOOTH ── (sin adaptador, la sección no sale)
+            // ── BLUETOOTH ── (no adapter: the section isn't shown)
             RowLayout {
                 Layout.fillWidth: true
                 visible: win.adapter !== null
@@ -273,7 +272,7 @@ PanelWindow {
                 }
             }
             Repeater {
-                // emparejados primero; durante la búsqueda, también los nuevos con nombre
+                // paired ones first; while scanning, new ones with a name too
                 model: win.adapter && win.adapter.enabled
                        ? Bluetooth.devices.values.filter(d => d.paired || (win.adapter.discovering && d.name))
                                                  .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired))
@@ -299,8 +298,8 @@ PanelWindow {
                 }
             }
 
-            // ── RED ──
-            Section { Layout.fillWidth: true; title: "network" }
+            // ── NETWORK ── (without NetworkManager there's nothing to show: the section isn't shown)
+            Section { Layout.fillWidth: true; title: "network"; visible: Networking.devices.values.length > 0 || Vpn.list.length > 0 }
             Repeater {
                 model: Networking.devices.values
                 delegate: RowLayout {
@@ -320,7 +319,7 @@ PanelWindow {
                     }
                 }
             }
-            // VPN (WireGuard / OpenVPN de NetworkManager)
+            // VPN (NetworkManager WireGuard / OpenVPN)
             Repeater {
                 model: Vpn.list
                 delegate: RowLayout {
@@ -341,7 +340,7 @@ PanelWindow {
                 }
             }
 
-            // ── NOTIFICACIONES: no molestar + las últimas ──
+            // ── NOTIFICATIONS: do not disturb + the latest ──
             RowLayout {
                 Layout.fillWidth: true
                 Section { Layout.fillWidth: true; title: "notifications · " + Notifs.history.length }
@@ -353,7 +352,7 @@ PanelWindow {
                 color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
-            // historial (se guarda en disco): plegado = las 3 últimas; desplegado = todo, con scroll
+            // history (saved to disk): collapsed = the last 3; expanded = all of it, scrolling
             ListView {
                 id: histList
                 Layout.fillWidth: true
@@ -414,9 +413,9 @@ PanelWindow {
                 onClicked: { win.histOpen = !win.histOpen; histList.positionViewAtBeginning(); }
             }
 
-            // ── SISTEMA ──
+            // ── SYSTEM ──
             Section { Layout.fillWidth: true; title: "system" }
-            // copias (btrbk): cuándo fue la última, cuántas hay, espacio libre y la próxima. Clic = abrir la carpeta
+            // backups (btrbk): when the last one ran, how many, free space and the next one. Click = open the folder
             Rectangle {
                 Layout.fillWidth: true
                 visible: Backups.enabled
@@ -424,7 +423,7 @@ PanelWindow {
                 color: bkArea.containsMouse ? Theme.surfaceHi : Theme.surface
                 border.width: Theme.borderWidth
                 border.color: Backups.problem ? Theme.accent : (bkArea.containsMouse ? Theme.textDim : Theme.border)
-                // franja de estado: verde = todo bien, rojo = mirar
+                // status strip: green = all good, red = take a look
                 Rectangle { width: 3; height: parent.height; color: Backups.problem ? Theme.accent : Theme.ok }
                 RowLayout {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
@@ -474,7 +473,7 @@ PanelWindow {
                 Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: { Ui.control = false; Ui.notes = true; } }
                 Btn { Layout.fillWidth: true; text: "AI";        onClicked: { Ui.control = false; Ui.chat = true; } }
             }
-            // apagado con confirmación: primer clic arma, segundo ejecuta
+            // power with confirmation: the first click arms it, the second runs it
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -492,7 +491,7 @@ PanelWindow {
                         danger: modelData.key !== "lock"
                         active: win.confirm === modelData.key
                         onClicked: {
-                            if (modelData.key === "lock") { Ui.closeAll(); Ui.locked = true; return; }   // bloquear no necesita confirmar
+                            if (modelData.key === "lock") { Ui.closeAll(); Ui.locked = true; return; }   // locking needs no confirmation
                             if (win.confirm !== modelData.key) { win.confirm = modelData.key; disarm.restart(); return; }
                             if (modelData.key === "logout") Hyprland.dispatch("hl.dsp.exit()");
                             else Quickshell.execDetached(["systemctl", modelData.key]);

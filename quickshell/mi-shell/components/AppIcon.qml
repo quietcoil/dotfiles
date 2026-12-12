@@ -1,6 +1,6 @@
-// AppIcon — icono de app en el estilo de la paleta.
-// Del tema YAMIS-Nothing: tal cual. De otro tema (no existe en YAMIS): pasado a blanco y negro.
-// Si no hay icono, la inicial en matriz de puntos.
+// AppIcon — an app icon in the palette's style.
+// From the YAMIS-Nothing theme: as it is. From another theme (missing in YAMIS): turned black and white.
+// With no icon at all, the initial in dot-matrix.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -25,7 +25,7 @@ Item {
         visible: root.path !== "" && root.themed
         asynchronous: true
     }
-    // icono de color de otro tema -> gris y con más contraste
+    // a color icon from another theme -> gray, with more contrast
     MultiEffect {
         anchors.fill: parent
         source: img

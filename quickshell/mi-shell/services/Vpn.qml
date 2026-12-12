@@ -1,5 +1,5 @@
-// Vpn — conexiones VPN/WireGuard de NetworkManager vía nmcli.
-// Se refresca al abrir el panel de control y cada pocos segundos mientras está abierto.
+// Vpn — NetworkManager VPN/WireGuard connections, through nmcli.
+// Refreshed when the control center opens and every few seconds while it's open.
 pragma Singleton
 
 import QtQuick
@@ -11,7 +11,7 @@ Singleton {
     id: root
     // [{ name, type, active }]
     property var list: []
-    property string busy: ""            // nombre de la conexión que se está (des)activando
+    property string busy: ""            // name of the connection being turned on/off
     readonly property bool anyActive: list.some(c => c.active)
 
     function refresh() { if (!listProc.running) listProc.running = true; }
@@ -29,7 +29,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.list = text.split("\n").filter(l => l).map(l => {
-                    // nmcli -t escapa ":" como "\:" dentro de los campos
+                    // nmcli -t escapes ":" as "\:" inside fields
                     const f = l.replace(/\\:/g, "\u0001").split(":").map(s => s.replace(/\u0001/g, ":"));
                     return { name: f[0], type: f[1], active: !!f[2] };
                 }).filter(c => c.type === "wireguard" || c.type === "vpn");

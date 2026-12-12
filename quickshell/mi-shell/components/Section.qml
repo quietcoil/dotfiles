@@ -1,4 +1,4 @@
-// Section — título de sección estilo HUD:  // TÍTULO ───────
+// Section — a HUD-style section title:  // TITLE ───────
 import QtQuick
 import qs
 

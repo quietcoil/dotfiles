@@ -29,15 +29,15 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | `hypr/hyprland.lua` | config de Hyprland (enlazada en `~/.config/hypr/hyprland.lua`); lo de cada máquina en `~/.config/hypr/local.lua` |
 | `hypr/hypridle.conf` | bloqueo y apagado de pantalla por inactividad |
 | `kitty/kitty.conf` | terminal con la paleta EVA Nothing |
-| `gtk/MiShell/` | tema GTK (lo instala `scripts/tema-gtk.sh`) |
-| `claude/hooks.json` | hooks de Claude Code (`./install.sh --with hooks`): avisos de agentes (`scripts/claude-aviso.sh`): una tarjeta por agente que se actualiza (✓ DONE / ● NEEDS YOU), título de la sesión, resumen de la respuesta, cuánto tardó, sonido y botón GO TO WINDOW |
-| `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
-| `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
-| `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `./install.sh --with greeter` (o `sudo greeter/instalar.sh [fondo.png]`; `--uninstall` vuelve al gestor de antes) |
+| `gtk/MiShell/` | tema GTK (lo instala `scripts/gtk-theme.sh`) |
+| `claude/hooks.json` | hooks de Claude Code (`./install.sh --with hooks`): avisos de agentes (`scripts/claude-notify.sh`): una tarjeta por agente que se actualiza (✓ DONE / ● NEEDS YOU), título de la sesión, resumen de la respuesta, cuánto tardó, sonido y botón GO TO WINDOW |
+| `scripts/gtk-theme.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
+| `scripts/icon-theme.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
+| `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `./install.sh --with greeter` (o `sudo greeter/install.sh [fondo.png]`; `--uninstall` vuelve al gestor de antes) |
 | `scripts/helium-widevine.sh` | DRM en Helium (Netflix…): copia Widevine de `chromium-widevine` al perfil; repetir al actualizar ese paquete |
-| `scripts/captura.sh` | capturas con grim/slurp: guarda en ~/Pictures/Capturas, copia y avisa |
-| `scripts/cerrar-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
-| `scripts/quitar-kde.sh` | quita el escritorio Plasma, deja las apps KDE que se usan en Hyprland |
+| `scripts/screenshot.sh` | capturas con grim/slurp: guarda en ~/Pictures/Screenshots, copia y avisa |
+| `scripts/kill-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
+| `scripts/remove-kde.sh` | quita el escritorio Plasma, deja las apps KDE que se usan en Hyprland |
 
 ## Atajos
 
@@ -47,13 +47,13 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | Super+E · Super+B | gestor de archivos · navegador (`apps` en `local.lua`) |
 | Super+R | lanzador: apps (también por iniciales, «vsc»), `= 2^10` / `10 usd to eur` calculadora (Enter copia), `> cmd` ejecutar (Ctrl+Enter en terminal), `? texto` buscar en la web |
 | Super+A | chat IA (Claude / local): ↑ recupera la pregunta anterior, Esc para la respuesta, COPY en cada mensaje |
-| Super+N | notas (vault en ~/Documents/notas, un .md por nota) + portapapeles |
+| Super+N | notas (vault en ~/Documents/Notes, un .md por nota) + portapapeles |
 | Super+Tab | ventanas de todos los escritorios, en directo (flechas + Enter, arrastrar o 1-9 para moverlas) |
 | Super+D | **escritorio de desarrollo** (el 5) con barra lateral: proyectos de ~/Projects (abrir Claude / terminal / VS Code) y sus ventanas; ya en él, abre / cierra la barra |
 | Super+Shift+D | llevar la ventana al escritorio de desarrollo |
 | Super+H (o Super+F1) | chuleta con todos los atajos |
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
-| Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Grabaciones; otra vez = parar |
+| Super+Shift+R | grabar la pantalla con sonido (wf-recorder, NVENC) → ~/Videos/Recordings; otra vez = parar |
 | Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
 | Super+Shift+E | captura de zona y pintar / tapar encima (satty) |
 | Super+Shift+T | copiar el texto de una zona de la pantalla (OCR, tesseract) |
@@ -62,11 +62,11 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | Super+L | bloquear (pantalla propia) |
 | Super+W | fondo normal ⇄ ASCII (se "imprime" como en una impresora 3D) |
 | Super+C · V · F · M | cerrar · flotante · pantalla completa · maximizar |
-| Super+Shift+C | cerrar la app del todo (`scripts/cerrar-app.sh`: SIGTERM, y SIGKILL si no responde en 2 s) |
+| Super+Shift+C | cerrar la app del todo (`scripts/kill-app.sh`: SIGTERM, y SIGKILL si no responde en 2 s) |
 | Super+G · , · . | agrupar en pestañas · pestaña anterior · siguiente |
 | Super+flechas (+Shift) | mover foco (mover ventana) |
 | Super+1…9 (+Shift) | ir a escritorio (llevar ventana) |
-| Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/captura.sh`) |
+| Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/screenshot.sh`) |
 
 Además: aviso en pantalla al cambiar el volumen (teclas multimedia, rueda en la barra); notificaciones con
 icono, acciones de la app y pausa al pasar el ratón; clic central en el dock = otra ventana de esa app.
@@ -79,8 +79,8 @@ Lanzador (Super+R): `=` calculadora · `>` ejecutar · `?` web · `/` archivos �
 ## Bluetooth al cerrar sesión
 Para que los auriculares no se desconecten al cerrar sesión hacen falta tres cosas:
 `loginctl enable-linger` (el sonido sigue vivo entre sesiones),
-`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (`./install.sh --with bt-session`)
-y `sudo greeter/sin-sonido.sh` (la pantalla de login no arranca su propio sonido).
+`wireplumber/wireplumber.conf.d/90-bluetooth-session.conf` (`./install.sh --with bt-session`)
+y `sudo greeter/no-sound.sh` (la pantalla de login no arranca su propio sonido).
 
 ## Dependencias opcionales
 - `satty` — pintar sobre capturas · `tesseract-data-spa` — OCR en español · `fd` — archivos en el lanzador

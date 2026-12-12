@@ -1,10 +1,10 @@
-// CodeView — barra lateral del escritorio de desarrollo (Config.codeWorkspace, el 5).
-// Super+D: te lleva a ese escritorio y abre la barra; ya en él, la abre o la cierra.
-//  arriba: tus proyectos (~/Projects) con rama y cambios; abre Claude, terminal o VS Code
-//  abajo:  las ventanas del escritorio, en directo (rojo = el agente te espera,
-//          verde = terminó). Clic = ir a esa ventana. ✕ = cerrarla.
-// Reserva su sitio a la izquierda: las ventanas se colocan al lado, no debajo.
-// Solo se ve en el escritorio de desarrollo; al volver, sigue como la dejaste.
+// CodeView — side bar of the dev workspace (Config.codeWorkspace, number 5).
+// Super+D: takes you to that workspace and opens the bar; when already there, opens or closes it.
+//  top:     your projects (~/Projects) with branch and changes; opens Claude, a terminal or VS Code
+//  bottom:  the workspace's windows, live (red = the agent is waiting for you,
+//           green = done). Click = go to that window. ✕ = close it.
+// It reserves its space on the left: windows are placed next to it, not under it.
+// Only shown on the dev workspace; when you come back, it's as you left it.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -31,7 +31,7 @@ PanelWindow {
 
     readonly property var space: Hyprland.workspaces.values.find(w => w.id === Config.codeWorkspace) ?? null
     readonly property var sessions: space ? space.toplevels.values : []
-    property int sel: 0                                  // proyecto seleccionado (teclado)
+    property int sel: 0                                  // selected project (keyboard)
 
     function go(t) {
         Hyprland.dispatch('hl.dsp.focus({ window = "address:0x' + t.address + '" })');
@@ -58,7 +58,7 @@ PanelWindow {
             anchors.margins: Theme.pad
             spacing: 10
 
-            // ───────────── PROYECTOS ─────────────
+            // ───────────── PROJECTS ─────────────
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -152,7 +152,7 @@ PanelWindow {
                 }
             }
 
-            // ───────────── VENTANAS DEL ESCRITORIO ─────────────
+            // ───────────── WORKSPACE WINDOWS ─────────────
             Section { Layout.fillWidth: true; title: "on this desktop · " + win.sessions.length }
             ListView {
                 id: slist

@@ -1,7 +1,7 @@
-// Bar — barra superior. Todo centrado en vertical sobre la misma línea.
-//  izquierda: escritorios + ventana activa
-//  centro:    hora y fecha
-//  derecha:   música (vinilo + espectro) │ salida de audio │ CPU · GPU · RAM │ pestaña de control
+// Bar — the top bar. Everything vertically centered on the same line.
+//  left:    workspaces + active window
+//  center:  time and date
+//  right:   music (vinyl + spectrum) │ audio output │ CPU · GPU · RAM │ control tab
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -19,15 +19,15 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
 
-    readonly property int itemH: 20          // alto común de los elementos de la barra
+    readonly property int itemH: 20          // common height of the bar's items
 
-    // sin segundos (Ajustes) la barra solo se redibuja una vez por minuto
+    // without seconds (Settings) the bar only redraws once a minute
     SystemClock { id: clock; precision: Settings.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
 
-    // cafeína (centro de control): mientras esté activo, ni bloqueo ni apagado de pantalla
+    // caffeine (control center): while it's on, no locking and no screen off
     IdleInhibitor { window: bar; enabled: Extras.caffeine }
 
-    // fondo + borde inferior con tramo rojo
+    // background + bottom border with a red stretch
     Rectangle {
         anchors.fill: parent
         color: Theme.glass
@@ -39,8 +39,8 @@ PanelWindow {
         }
     }
 
-    // ─────────────── IZQUIERDA ───────────────
-    // recuadro rojo del escritorio activo: se desliza de uno a otro en vez de saltar
+    // ─────────────── LEFT ───────────────
+    // red box on the active workspace: slides from one to the next instead of jumping
     Rectangle {
         id: wsHighlight
         readonly property int idx: (Hyprland.focusedWorkspace?.id ?? 0) - 1
@@ -58,7 +58,7 @@ PanelWindow {
         anchors { left: parent.left; leftMargin: Theme.pad; verticalCenter: parent.verticalCenter }
         spacing: 4
 
-        // escritorio de desarrollo (Super+D): nº de ventanas; rojo si un agente te espera
+        // dev workspace (Super+D): number of windows; red if an agent is waiting for you
         Rectangle {
             id: codeBtn
             readonly property var space: Hyprland.workspaces.values.find(w => w.id === Config.codeWorkspace) ?? null
@@ -111,14 +111,14 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: 26
                 implicitHeight: bar.itemH
-                color: focused ? "transparent" : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")   // el rojo lo pone wsHighlight
+                color: focused ? "transparent" : (wsArea.containsMouse ? Theme.surfaceHi : "transparent")   // the red comes from wsHighlight
                 border.color: focused ? Theme.accent
                             : agent === "waiting" ? Theme.accent
                             : agent === "done" ? Theme.ok
                             : (count > 0 ? Theme.textDim : Theme.border)
                 border.width: agent !== "" && !focused ? 2 : Theme.borderWidth
 
-                // agente esperándote: el borde rojo parpadea; terminado: esquina verde
+                // agent waiting for you: the red border blinks; done: a green corner
                 SequentialAnimation on opacity {
                     running: wsBtn.agent === "waiting" && !wsBtn.focused
                     loops: Animation.Infinite
@@ -140,7 +140,7 @@ PanelWindow {
                     font.pixelSize: Theme.fontSmall
                     color: wsBtn.focused || wsBtn.count > 0 ? Theme.text : Theme.textDim
                 }
-                Row {            // un punto por ventana (máx. 4)
+                Row {            // one dot per window (max. 4)
                     anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
                     spacing: 2
                     Repeater {
@@ -157,7 +157,7 @@ PanelWindow {
                 }
             }
         }
-        AppIcon {              // icono de la app activa
+        AppIcon {              // the active app's icon
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: 8
             visible: Hyprland.activeToplevel !== null && icon !== ""
@@ -179,7 +179,7 @@ PanelWindow {
         }
     }
 
-    // ─────────────── CENTRO: hora y fecha (clic = calendario) ───────────────
+    // ─────────────── CENTER: time and date (click = calendar) ───────────────
     Rectangle {
         anchors.centerIn: parent
         width: clockRow.implicitWidth + 16
@@ -219,7 +219,7 @@ PanelWindow {
             color: clock.date.getSeconds() % 2 ? Theme.accent : Theme.textDim
             font.pixelSize: Theme.fontSmall
         }
-        Label {                 // el tiempo (wttr.in): icono + temperatura
+        Label {                 // weather (wttr.in): icon + temperature
             Layout.alignment: Qt.AlignVCenter
             visible: Weather.ok
             text: Weather.icon + " " + Weather.temp + "°"
@@ -228,12 +228,12 @@ PanelWindow {
         }
     }
 
-    // ─────────────── DERECHA ───────────────
+    // ─────────────── RIGHT ───────────────
     RowLayout {
         anchors { right: parent.right; rightMargin: Theme.pad; verticalCenter: parent.verticalCenter }
         spacing: 12
 
-        // música: espectro · vinilo · canción.  Clic = panel de música, rueda = siguiente / anterior
+        // music: spectrum · vinyl · song.  Click = music panel, wheel = next / previous
         Item {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: musicRow.implicitWidth
@@ -248,8 +248,8 @@ PanelWindow {
                     spacing: 2
                     visible: Media.playing && Media.bars.length > 0
                     Repeater {
-                        // modelo fijo: las barras se crean una vez y solo cambia su altura
-                        // (con model: Media.bars se destruían y recreaban 30 veces por segundo)
+                        // fixed model: the bars are created once and only their height changes
+                        // (with model: Media.bars they were destroyed and recreated 30 times a second)
                         model: Media.barCount
                         Rectangle {
                             required property int index
@@ -264,7 +264,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
                     size: 18
                     art: Media.art
-                    // gira a saltos, con cada fotograma del espectro (ver Media.frame)
+                    // turns in steps, with each spectrum frame (see Media.frame)
                     rotation: (Media.frame * 360 * 1000 / (Media.barFps * Theme.vinylTurnMs)) % 360
                 }
                 Label {
@@ -286,7 +286,7 @@ PanelWindow {
 
         Sep {}
 
-        // salida de audio.  Rueda = volumen, clic = silenciar
+        // audio output.  Wheel = volume, click = mute
         Item {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: audioRow.implicitWidth
@@ -325,9 +325,9 @@ PanelWindow {
 
         Sep { visible: Settings.showSensors }
 
-        // sensores, compactos: "CPU 45°" con una raya de uso debajo (verde / ámbar / rojo).
-        // Al pasar el ratón se ven el % y el estado; si algo está HIGH/CRIT se ve siempre.
-        // Clic = monitor del sistema. Se pueden ocultar en Ajustes.
+        // sensors, compact: "CPU 45°" with a usage line under it (green / amber / red).
+        // Hover shows the % and the state; anything HIGH/CRIT always shows it.
+        // Click = system monitor. Can be hidden in Settings.
         RowLayout {
             id: sensors
             visible: Settings.showSensors
@@ -369,7 +369,7 @@ PanelWindow {
                             font.pixelSize: 9
                         }
                     }
-                    // raya de uso (fondo tenue + relleno del color del estado)
+                    // usage line (faint background + fill in the state's color)
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 3 }
                         height: 2
@@ -385,8 +385,8 @@ PanelWindow {
             }
         }
 
-        // batería (solo portátiles): "BAT 76%" con la raya de carga, como los sensores.
-        // Ámbar ≤ 20 %, rojo ≤ 10 % (y un aviso una vez); 󱐋 = cargando. Al pasar el ratón, el tiempo que queda.
+        // battery (laptops only): "BAT 76%" with a charge line, like the sensors.
+        // Amber ≤ 20 %, red ≤ 10 % (and one warning); 󱐋 = charging. Hover shows the time left.
         Item {
             id: bat
             readonly property var dev: UPower.displayDevice
@@ -395,7 +395,7 @@ PanelWindow {
                                                                                      : (dev.percentage <= 1 ? dev.percentage * 100 : dev.percentage))
             readonly property bool charging: present && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged
                                                          || dev.state === UPowerDeviceState.PendingCharge)
-            // sin batería (PC de sobremesa) el nivel es siempre 0: nada de avisos
+            // no battery (a desktop PC): the level is always 0, so no warnings
             readonly property int lvl: !present || charging || !dev.ready ? 0 : (pct <= 10 ? 2 : (pct <= 20 ? 1 : 0))
             readonly property int secs: !present ? 0 : (charging ? dev.timeToFull : dev.timeToEmpty)
             visible: present
@@ -440,7 +440,7 @@ PanelWindow {
 
         Sep {}
 
-        // grabando la pantalla: ● REC 0:12 (clic = parar)
+        // recording the screen: ● REC 0:12 (click = stop)
         Rectangle {
             Layout.alignment: Qt.AlignVCenter
             visible: Recorder.recording
@@ -466,7 +466,7 @@ PanelWindow {
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
         }
-        // actualizaciones pendientes (clic = actualizar en una terminal)
+        // pending updates (click = update in a terminal)
         Rectangle {
             Layout.alignment: Qt.AlignVCenter
             visible: Updates.count > 0 || Updates.updating
@@ -485,11 +485,11 @@ PanelWindow {
             MouseArea { id: updArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Updates.update() }
         }
 
-        // estado: micrófono (rojo = una app te está grabando; clic = silenciar), cafeína, luz nocturna
+        // status: microphone (red = an app is recording you; click = mute), caffeine, night light
         Row {
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
-            visible: Audio.recorders.length > 0 || Audio.micMuted || Extras.caffeine || Extras.night || Extras.game || Backups.problem   // no micBox.visible: depende de este mismo Row
+            visible: Audio.recorders.length > 0 || Audio.micMuted || Extras.caffeine || Extras.night || Extras.game || Backups.problem   // not micBox.visible: it depends on this same Row
             Rectangle {
                 id: micBox
                 readonly property bool rec: Audio.recorders.length > 0
@@ -517,7 +517,7 @@ PanelWindow {
             }
             Label { visible: Extras.caffeine; anchors.verticalCenter: parent.verticalCenter; text: "󰅶"; color: Theme.warn; font.pixelSize: 13 }
             Label { visible: Extras.night; anchors.verticalCenter: parent.verticalCenter; text: "󰖔"; color: Theme.warn; font.pixelSize: 13 }
-            Label {           // copias con problemas (clic = centro de control)
+            Label {           // backups with problems (click = control center)
                 visible: Backups.problem
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰁯!"
@@ -525,7 +525,7 @@ PanelWindow {
                 font.pixelSize: 13
                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("control") }
             }
-            Label {           // modo juego (clic = salir)
+            Label {           // game mode (click = leave it)
                 visible: Extras.game
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰊴"
@@ -535,7 +535,7 @@ PanelWindow {
             }
         }
 
-        // pestaña del centro de control
+        // control center tab
         Rectangle {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: 26
@@ -544,7 +544,7 @@ PanelWindow {
             border.width: Theme.borderWidth
             border.color: Ui.control ? Theme.accent : Theme.border
             Label { anchors.centerIn: parent; text: Ui.control ? "▴" : (Notifs.dnd ? "󰂛" : "▾"); color: Notifs.dnd && !Ui.control ? Theme.textDim : Theme.text; font.pixelSize: Theme.fontSmall }
-            Rectangle {              // notificaciones sin ver
+            Rectangle {              // unseen notifications
                 visible: Notifs.unread > 0 && !Ui.control
                 anchors { top: parent.top; right: parent.right; margins: 2 }
                 width: 5; height: 5

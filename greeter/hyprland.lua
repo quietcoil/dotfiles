@@ -1,8 +1,8 @@
--- Hyprland mínimo para la pantalla de inicio de sesión (lo arranca greetd como usuario "greeter").
--- Instalado en /etc/greetd/mi-shell/hyprland.lua por greeter/instalar.sh.
--- Solo muestra greeter/shell.qml; cuando entras, Quickshell sale y este Hyprland se cierra detrás.
--- Monitores, teclado y NVIDIA: los de tu ~/.config/hypr/local.lua (instalar.sh lo copia al lado).
--- Comprobar:  Hyprland --verify-config -c greeter/hyprland.lua
+-- Minimal Hyprland for the login screen (greetd starts it as the "greeter" user).
+-- Installed to /etc/greetd/mi-shell/hyprland.lua by greeter/install.sh.
+-- It only shows greeter/shell.qml; when you log in, Quickshell exits and this Hyprland closes behind it.
+-- Monitors, keyboard and NVIDIA: those of your ~/.config/hypr/local.lua (install.sh copies it next to this).
+-- Check:  Hyprland --verify-config -c greeter/hyprland.lua
 
 local dir = "/etc/greetd/mi-shell"
 
@@ -26,7 +26,7 @@ hl.env("XCURSOR_SIZE", "24")
 if user.nvidia then
     hl.env("LIBVA_DRIVER_NAME", "nvidia")
     hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-    hl.config({ cursor = { no_hardware_cursors = 1 } })   -- evita el cursor invisible
+    hl.config({ cursor = { no_hardware_cursors = 1 } })   -- avoids the invisible cursor
 end
 
 hl.on("hyprland.start", function()

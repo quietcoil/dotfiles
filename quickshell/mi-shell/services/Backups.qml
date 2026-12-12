@@ -1,9 +1,9 @@
-// Backups — estado de las copias de btrbk (/etc/btrbk/btrbk.conf → /mnt/backups, en el HDD).
-//  last:   cuándo se hizo la última copia (la instantánea más nueva en el destino)
-//  count:  instantáneas guardadas · free: espacio libre en el disco de copias
-//  failed: la última ejecución de btrbk.service falló · next: próxima ejecución (btrbk.timer)
-//  stale:  más de 2 días sin copia → aviso en la barra y una notificación (una vez al día como mucho)
-//  enabled: solo si btrbk está configurado (/etc/btrbk/btrbk.conf); sin él, ni aviso ni tarjeta
+// Backups — status of btrbk backups (/etc/btrbk/btrbk.conf → /mnt/backups).
+//  last:    when the last backup ran (the newest snapshot at the target)
+//  count:   snapshots kept · free: free space on the backup disk
+//  failed:  the last btrbk.service run failed · next: next run (btrbk.timer)
+//  stale:   no backup in more than 2 days → warning in the bar and a notification (at most once a day)
+//  enabled: only if btrbk is configured (/etc/btrbk/btrbk.conf); without it, no warning and no tile
 pragma Singleton
 
 import QtQuick
@@ -19,9 +19,9 @@ Singleton {
     property string free: ""
     property bool failed: false
     property var next: null            // Date
-    property bool ok: false            // se pudo leer el destino (¿disco montado?)
+    property bool ok: false            // the target could be read (is the disk mounted?)
     readonly property bool stale: ok && last !== null && Date.now() - last.getTime() > 2 * 86400000
-    property bool enabled: false       // hay btrbk configurado
+    property bool enabled: false       // btrbk is configured
     readonly property bool problem: enabled && (failed || stale || (checked && !ok))
     property bool checked: false
 
@@ -59,7 +59,7 @@ Singleton {
     }
     Timer { interval: 10 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refresh() }
 
-    // avisar una vez al día como mucho (se recuerda el día del último aviso)
+    // warn at most once a day (the day of the last warning is remembered)
     function warnIfNeeded() {
         if (!problem) return;
         const today = new Date().toDateString();
@@ -71,7 +71,7 @@ Singleton {
     }
     FileView { id: warned; path: Quickshell.statePath("backup-warned"); printErrors: false }
 
-    // "hace 3 h" / "hace 2 días"
+    // "3 h ago" / "2 days ago"
     function ago(d) {
         if (!d) return "never";
         const s = (Date.now() - d.getTime()) / 1000;

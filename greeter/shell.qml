@@ -1,15 +1,15 @@
-// mi-shell greeter — pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo (Super+L).
+// mi-shell greeter — the login screen (greetd + Quickshell), twin of the lock screen (Super+L).
 //
-// La lanza greetd como usuario "greeter" dentro de un Hyprland mínimo (greeter/hyprland.lua).
-// Instalada en /etc/greetd/mi-shell/ por greeter/instalar.sh (el usuario greeter no puede leer tu $HOME:
-// el fondo va copiado al lado como wallpaper.png y la fuente Doto en /usr/share/fonts).
+// greetd starts it as the "greeter" user inside a minimal Hyprland (greeter/hyprland.lua).
+// Installed to /etc/greetd/mi-shell/ by greeter/install.sh (the greeter user can't read your $HOME:
+// the wallpaper is copied next to it as wallpaper.png, and the Doto font to /usr/share/fonts).
 //
-// Probar sin instalar (sale en una ventana normal, no inicia nada):
-//     qs -p greeter/shell.qml                      (fondo opcional: GREETER_WALLPAPER=/ruta/imagen.png)
+// Try it without installing (it opens in a normal window and logs nothing in):
+//     qs -p greeter/shell.qml                      (optional wallpaper: GREETER_WALLPAPER=/path/image.png)
 //
 // Enter = entrar · Esc = borrar · F1 apagar · F2 reiniciar · F3 suspender (F1/F2: pulsar dos veces)
-// Contraseña mal: el campo tiembla; los mensajes de PAM salen tal cual (faillock: "account locked…").
-// Lo escrito se borra solo tras 30 s sin teclear.
+// Wrong password: the field shakes; PAM's messages are shown as they are (faillock: "account locked…").
+// What you typed clears itself after 30 s without typing.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -25,10 +25,10 @@ ShellRoot {
     readonly property var session: ["/usr/bin/start-hyprland"]
     readonly property var sessionEnv: ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"]
     readonly property string dir: Qt.resolvedUrl(".").toString().replace("file://", "")
-    // instalado: el que copió instalar.sh al lado (si no hay, fondo negro); probando: $GREETER_WALLPAPER
+    // installed: the one install.sh copied next to it (if none, black); when trying it: $GREETER_WALLPAPER
     readonly property string wallpaper: testing ? (Quickshell.env("GREETER_WALLPAPER") || "") : dir + "wallpaper.png"
 
-    // paleta EVA Nothing (copia de quickshell/mi-shell/Theme.qml)
+    // EVA Nothing palette (a copy of quickshell/mi-shell/Theme.qml)
     readonly property color cBg: "#000000"
     readonly property color cSurface: "#0e0e0e"
     readonly property color cBorder: "#2a2a2a"
@@ -39,13 +39,13 @@ ShellRoot {
 
     // ── estado ──
     readonly property bool testing: !Greetd.available
-    property string pending: ""       // la contraseña, solo mientras greetd la pide
+    property string pending: ""       // the password, only while greetd asks for it
     property bool busy: false
     property bool launching: false
     property string error: ""
-    property string pamInfo: ""       // último mensaje de PAM que no es la pregunta (p. ej. faillock)
+    property string pamInfo: ""       // PAM's last message that isn't the prompt (e.g. faillock)
     property int fails: 0
-    signal failed()                   // para el temblor del campo
+    signal failed()                   // for the field's shake
 
     function login(pw) {
         if (busy || launching || pw === "") return;
@@ -64,7 +64,7 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             root.launching = true;
-            Greetd.launch(root.session, root.sessionEnv, true);   // true = Quickshell sale; Hyprland greeter se cierra detrás
+            Greetd.launch(root.session, root.sessionEnv, true);   // true = Quickshell exits; the greeter's Hyprland closes behind it
         }
         function onAuthFailure(message) {
             root.busy = false; root.pending = ""; root.fails++;
@@ -80,7 +80,7 @@ ShellRoot {
     }
     Timer { interval: 20000; running: root.busy && !root.launching; onTriggered: { Greetd.cancelSession(); root.busy = false; root.error = "TIMEOUT"; } }
 
-    // Bloq Mayús: se lee el LED del teclado (/sys/class/leds/inputN::capslock)
+    // Caps Lock: read from the keyboard LED (/sys/class/leds/inputN::capslock)
     property string capsPath: ""
     property bool caps: false
     Process {
@@ -96,7 +96,7 @@ ShellRoot {
     }
     Timer { interval: 300; repeat: true; running: root.capsPath !== "" && !root.launching; onTriggered: capsFile.reload() }
 
-    // apagar / reiniciar: la primera pulsación arma, la segunda (en 3 s) lo hace — sin sustos por un clic suelto
+    // power off / reboot: the first press arms it, the second (within 3 s) does it — no scares from a stray click
     Process { id: power }
     property string armed: ""
     Timer { id: disarm; interval: 3000; onTriggered: root.armed = "" }
@@ -110,7 +110,7 @@ ShellRoot {
     function reboot()   { act("reboot"); }
     function suspend()  { act("suspend"); }
 
-    // ── pantalla ──
+    // ── screen ──
     Component {
         id: face
 
@@ -122,7 +122,7 @@ ShellRoot {
             Component.onCompleted: fadeIn.start()
             NumberAnimation { id: fadeIn; target: page; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
 
-            SystemClock { id: clock; precision: SystemClock.Minutes }   // solo se ve HH:mm
+            SystemClock { id: clock; precision: SystemClock.Minutes }   // only HH:mm is shown
 
             Image {
                 anchors.fill: parent
@@ -159,7 +159,7 @@ ShellRoot {
                 }
                 L {
                     text: Qt.formatDateTime(clock.date, "HH:mm")
-                    font.family: "Doto"          // instalada en /usr/share/fonts (instalar.sh), como en la barra
+                    font.family: "Doto"          // installed in /usr/share/fonts (install.sh), as in the bar
                     font.pixelSize: 120
                     font.weight: Font.Black
                 }
@@ -190,7 +190,7 @@ ShellRoot {
                         target: root
                         function onFailed() { shake.restart(); flash.restart(); }
                     }
-                    // comprobando / arrancando: una barra que recorre el borde de abajo
+                    // checking / starting: a bar running along the bottom edge
                     Rectangle {
                         visible: root.busy
                         anchors.bottom: parent.bottom
@@ -264,7 +264,7 @@ ShellRoot {
                     font.pixelSize: 10
                     font.letterSpacing: 1
                 }
-                L {     // aviso de faillock antes de que pase
+                L {     // faillock warning before it happens
                     visible: root.fails >= 2 && !root.busy
                     text: "CAREFUL · 3 WRONG TRIES LOCK THE ACCOUNT FOR 10 MIN"
                     color: "#e28c2f"
@@ -296,7 +296,7 @@ ShellRoot {
         }
     }
 
-    // De verdad: a pantalla completa en cada monitor, con el teclado para ella.
+    // For real: fullscreen on every monitor, with the keyboard to itself.
     Variants {
         model: root.testing ? [] : Quickshell.screens
         PanelWindow {
@@ -312,7 +312,7 @@ ShellRoot {
         }
     }
 
-    // Prueba: una ventana normal que puedes cerrar.
+    // Trying it: a normal window you can close.
     LazyLoader {
         active: root.testing
         FloatingWindow {

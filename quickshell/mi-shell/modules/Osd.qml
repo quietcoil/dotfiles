@@ -1,6 +1,7 @@
-// Osd — aviso en pantalla al cambiar el volumen o silenciar (teclas multimedia, rueda en la
-// barra, wpctl…) y al cambiar el brillo (teclas de brillo de los portátiles, scripts/brillo.sh). Abajo en el centro, 1,5 s; no recibe clics. No sale con el centro de
-// control abierto (ya tiene su propio deslizador).
+// Osd — on-screen display when the volume changes or mutes (media keys, wheel on the bar,
+// wpctl…) and when the brightness changes (laptop brightness keys, scripts/brightness.sh).
+// Bottom center, 1.5 s; takes no clicks. Not shown while the control center is open
+// (it has its own slider).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -19,11 +20,11 @@ PanelWindow {
     implicitWidth: 320
     implicitHeight: 52
     color: "transparent"
-    mask: Region {}                 // los clics pasan a través
+    mask: Region {}                 // clicks go through
     visible: shown
 
     property bool shown: false
-    property bool ready: false      // no saltar al arrancar (el volumen "cambia" al leerse)
+    property bool ready: false      // don't pop up at startup (the volume "changes" when it's read)
     property string mode: "volume"  // "volume" | "brightness"
     readonly property bool bright: mode === "brightness"
     readonly property real level: bright ? Math.max(0, Ui.brightness) / 100 : Audio.volume
@@ -72,7 +73,7 @@ PanelWindow {
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
-                Rectangle {               // barra de nivel, a tramos como un VU
+                Rectangle {               // level bar, in steps like a VU meter
                     Layout.fillWidth: true
                     implicitHeight: 6
                     color: Theme.surfaceHi
@@ -82,7 +83,7 @@ PanelWindow {
                         color: !win.bright && Audio.muted ? Theme.textDim : (win.level > 1.0001 ? Theme.accent : Theme.text)
                         Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     }
-                    Repeater {            // marcas cada 10 %
+                    Repeater {            // a mark every 10 %
                         model: 9
                         Rectangle {
                             required property int index

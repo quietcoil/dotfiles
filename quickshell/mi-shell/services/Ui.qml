@@ -1,4 +1,4 @@
-// Ui — qué panel está abierto. Un único sitio para abrir/cerrar.
+// Ui — which panel is open. One place to open/close them.
 pragma Singleton
 
 import QtQuick
@@ -13,12 +13,12 @@ Singleton {
     property bool launcher: false
     property bool music: false
     property bool calendar: false
-    property bool code: false         // barra lateral del escritorio de desarrollo (Super+D)
-    property bool locked: false       // pantalla de bloqueo (modules/Lock.qml)
-    property bool help: false         // chuleta de atajos (Super+F1)
-    property bool settings: false     // ajustes del shell (Super+I)
+    property bool code: false         // side bar of the dev workspace (Super+D)
+    property bool locked: false       // lock screen (modules/Lock.qml)
+    property bool help: false         // shortcut cheat sheet (Super+H / Super+F1)
+    property bool settings: false     // shell settings (Super+I)
 
-    // brillo de la pantalla (lo manda scripts/brillo.sh por IPC al pulsar las teclas de brillo)
+    // screen brightness (sent over IPC by scripts/brightness.sh when a brightness key is pressed)
     property int brightness: -1
     signal brightnessShown()
     function showBrightness(p) { brightness = p; brightnessShown(); }
@@ -26,7 +26,7 @@ Singleton {
     function closeAll() {
         chat = false; notes = false; control = false; overview = false; launcher = false; music = false; calendar = false; help = false; settings = false;
     }
-    // los "modales" (lanzador, vista de agentes, centro de control) cierran lo demás
+    // the "modal" ones (launcher, overview, control center…) close everything else
     function toggle(name) {
         const was = root[name];
         if (["overview", "launcher", "control", "music", "calendar", "help", "settings"].includes(name)) closeAll();

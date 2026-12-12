@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "EVA Nothing",
   "version": "1.0",
-  "description": "Paleta de mi-shell: negro, blanco y rojo Nothing. Nueva pestaña con el EVA-01 en ASCII.",
+  "description": "mi-shell palette: black, white and Nothing red. New tab page with the EVA-01 in ASCII.",
   "theme": {
     "images": {
       "theme_ntp_background": "images/ntp.png"

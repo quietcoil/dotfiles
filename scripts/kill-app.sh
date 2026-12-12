@@ -1,7 +1,7 @@
 #!/bin/sh
-# Cierre completo de la app de la ventana activa (Super+Shift+C en Hyprland).
-# Termina el proceso, no solo la ventana: primero SIGTERM (la app sale limpia y guarda,
-# p. ej. las pestañas de Helium); si a los 2 s sigue viva, SIGKILL.
+# Fully quit the active window's app (Super+Shift+C in Hyprland).
+# Ends the process, not just the window: SIGTERM first (the app exits cleanly and saves,
+# e.g. Helium's tabs); if it's still alive after 2 s, SIGKILL.
 pid="$(hyprctl activewindow -j | jq -r '.pid // empty')"
 [ -n "$pid" ] && [ "$pid" -gt 1 ] || exit 0
 kill -TERM "$pid" 2>/dev/null || exit 0
