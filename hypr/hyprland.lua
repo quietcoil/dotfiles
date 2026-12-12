@@ -270,5 +270,10 @@ hl.bind("XF86AudioPause",       hl.dsp.exec_cmd("playerctl play-pause"), { locke
 hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
+-- brillo de la pantalla (portátiles; brightnessctl), con el aviso en pantalla del shell
+local brillo = "'" .. repo .. "/scripts/brillo.sh'"
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(brillo .. " 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(brillo .. " 5%-"), { locked = true, repeating = true })
+
 -- ── al final: lo que local.lua quiera añadir o cambiar (atajos, reglas…) ──
 if type(user.extra) == "function" then user.extra(hl) end

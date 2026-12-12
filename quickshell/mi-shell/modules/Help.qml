@@ -73,6 +73,7 @@ PanelWindow {
         ]},
         { title: "media", keys: [
             ["Vol keys", "volume (on-screen bar)"],
+            ["Light keys", "screen brightness (laptops)"],
             ["Media keys", "play · next · previous"],
             ["Bar wheel", "music: track · sound: volume"],
             ["Bar click", "sound / mic: mute"],

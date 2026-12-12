@@ -14,7 +14,9 @@ git clone https://github.com/quietcoil/dotfiles ~/dotfiles
 
 Sale una lista para elegir qué instalar (con la descripción de cada cosa y qué es obligatorio); luego
 enseña el plan y pide confirmación. Instala los paquetes (pacman -Syu y, del AUR, paru, que prepara si
-falta), detecta el hardware (NVIDIA, la versión de Ollama según la GPU) y enlaza las configs; lo que
+falta), detecta el hardware y enlaza las configs. Drivers gráficos: en CachyOS con su `chwd`; en Arch, Mesa/Vulkan
+para Intel y AMD, el driver abierto de NVIDIA (DKMS) desde Turing, y el microcódigo de la CPU. Bluetooth y
+Portátil (batería en la barra, teclas de brillo) solo vienen marcados si existe ese hardware; lo que
 estorbe se guarda como `<archivo>.mi-shell.bak`. `--yes` instala lo de por defecto sin preguntar,
 `--dry-run` solo enseña el plan, `--list` lista todo, `--uninstall` lo deshace (los paquetes se quedan). Lo propio de cada máquina (monitores, teclado, NVIDIA, apps) va en
 `~/.config/hypr/local.lua`, fuera del repo (plantilla: `hypr/local.example.lua`).
@@ -77,7 +79,7 @@ Lanzador (Super+R): `=` calculadora · `>` ejecutar · `?` web · `/` archivos �
 ## Bluetooth al cerrar sesión
 Para que los auriculares no se desconecten al cerrar sesión hacen falta tres cosas:
 `loginctl enable-linger` (el sonido sigue vivo entre sesiones),
-`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (`./install.sh --with bluetooth`)
+`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (`./install.sh --with bt-session`)
 y `sudo greeter/sin-sonido.sh` (la pantalla de login no arranca su propio sonido).
 
 ## Dependencias opcionales

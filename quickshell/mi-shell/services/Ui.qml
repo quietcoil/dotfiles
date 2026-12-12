@@ -18,6 +18,11 @@ Singleton {
     property bool help: false         // chuleta de atajos (Super+F1)
     property bool settings: false     // ajustes del shell (Super+I)
 
+    // brillo de la pantalla (lo manda scripts/brillo.sh por IPC al pulsar las teclas de brillo)
+    property int brightness: -1
+    signal brightnessShown()
+    function showBrightness(p) { brightness = p; brightnessShown(); }
+
     function closeAll() {
         chat = false; notes = false; control = false; overview = false; launcher = false; music = false; calendar = false; help = false; settings = false;
     }

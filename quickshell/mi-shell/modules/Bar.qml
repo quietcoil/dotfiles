@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Services.UPower
 import qs
 import qs.components
 import qs.services
@@ -380,6 +381,58 @@ PanelWindow {
                             Behavior on width { NumberAnimation { duration: Theme.animFast } }
                         }
                     }
+                }
+            }
+        }
+
+        // batería (solo portátiles): "BAT 76%" con la raya de carga, como los sensores.
+        // Ámbar ≤ 20 %, rojo ≤ 10 % (y un aviso una vez); 󱐋 = cargando. Al pasar el ratón, el tiempo que queda.
+        Item {
+            id: bat
+            readonly property var dev: UPower.displayDevice
+            readonly property bool present: dev !== null && dev.isLaptopBattery && dev.isPresent
+            readonly property int pct: !present ? 0 : Math.round(dev.energyCapacity > 0 ? 100 * dev.energy / dev.energyCapacity
+                                                                                     : (dev.percentage <= 1 ? dev.percentage * 100 : dev.percentage))
+            readonly property bool charging: present && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged
+                                                         || dev.state === UPowerDeviceState.PendingCharge)
+            readonly property int lvl: charging ? 0 : (pct <= 10 ? 2 : (pct <= 20 ? 1 : 0))
+            readonly property int secs: !present ? 0 : (charging ? dev.timeToFull : dev.timeToEmpty)
+            visible: present
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: batRow.implicitWidth
+            implicitHeight: bar.itemH
+            HoverHandler { id: batHover }
+            onLvlChanged: if (lvl === 2) Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution",
+                                                                   "Battery low · " + pct + "%", "Plug in the charger"])
+            Row {
+                id: batRow
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -1
+                spacing: 4
+                Label { text: bat.charging ? "󱐋" : "BAT"; color: bat.charging ? Theme.ok : Theme.textDim; font.pixelSize: 9; anchors.baseline: batVal.baseline }
+                Label {
+                    id: batVal
+                    text: bat.pct + "%"
+                    color: bat.lvl === 0 ? Theme.text : SysMon.color(bat.lvl)
+                    font.pixelSize: Theme.fontSmall
+                }
+                Label {
+                    visible: batHover.hovered && bat.secs > 0
+                    anchors.baseline: batVal.baseline
+                    text: Math.floor(bat.secs / 3600) + "h " + Math.floor(bat.secs % 3600 / 60) + "m" + (bat.charging ? " to full" : " left")
+                    color: Theme.textDim
+                    font.pixelSize: 9
+                }
+            }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 3 }
+                height: 2
+                color: Theme.border
+                Rectangle {
+                    height: parent.height
+                    width: parent.width * Math.min(1, bat.pct / 100)
+                    color: bat.lvl === 0 ? (bat.charging ? Theme.ok : Theme.text) : SysMon.color(bat.lvl)
+                    Behavior on width { NumberAnimation { duration: Theme.animFast } }
                 }
             }
         }

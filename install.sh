@@ -33,6 +33,8 @@ if [[ -t 1 ]]; then
 else
     A='' OK='' DIM='' Y='' B='' N=''
 fi
+if [[ ${TERM:-} == linux ]]; then ON='#' OFF='-' HR='-' UPDN='up/down' YESG='yes' NOG='no'
+else ON='■' OFF='□' HR='─' UPDN='↑↓' YESG='✓' NOG='—'; fi
 say()  { printf '%s==>%s %s%s%s\n' "$A" "$N" "$B" "$*" "$N"; }
 step() { printf '    %s%s%s\n' "$OK" "$*" "$N"; }
 skip() { printf '    %s%s%s\n' "$DIM" "$*" "$N"; }
@@ -44,29 +46,82 @@ have() { command -v "$1" >/dev/null; }
 font() { fc-list : family 2>/dev/null | grep -i -- "$1" >/dev/null; }
 
 # ── the system ────────────────────────────────────────────────────────────────
-OS_NAME=Linux
-if [[ -r /etc/os-release ]]; then
-    OS_NAME=$(. /etc/os-release; echo "${PRETTY_NAME:-${NAME:-Linux}}")
+# (SYSROOT: only for tests, to read a fake /etc, /sys and /proc)
+R=${SYSROOT:-}
+OS_NAME=Linux IS_CACHY=0
+if [[ -r $R/etc/os-release ]]; then
+    OS_NAME=$(. "$R/etc/os-release"; echo "${PRETTY_NAME:-${NAME:-Linux}}")
+    [[ $(. "$R/etc/os-release"; echo "${ID:-} ${ID_LIKE:-}") == *cachyos* ]] && IS_CACHY=1
 fi
 ARCH_LIKE=0; have pacman && ARCH_LIKE=1
 
-# GPU vendor from sysfs (no lspci needed): decides the NVIDIA settings and the Ollama build
-GPU=other
-for v in /sys/class/drm/card*/device/vendor; do
-    [[ -r $v ]] || continue
-    case $(<"$v") in
-        0x10de) GPU=nvidia; break ;;
-        0x1002) GPU=amd ;;
-        0x8086) [[ $GPU == other ]] && GPU=intel ;;
+# ── hardware (from sysfs: works before anything is installed) ────────────────
+# GPUs: all of them (hybrid laptops have two). vendor 10de NVIDIA, 1002 AMD, 8086 Intel
+declare -A HAS=()
+NV_OPEN=0               # an NVIDIA card new enough (Turing+, device ≥ 0x1e00) for the open driver
+NV_OLD=0
+for d in "$R"/sys/class/drm/card*/device; do
+    [[ $d =~ /card[0-9]+/device$ && -r $d/vendor ]] || continue
+    case $(<"$d/vendor") in
+        0x10de) HAS[nvidia]=1
+                if (( $(<"$d/device") >= 0x1e00 )); then NV_OPEN=1; else NV_OLD=1; fi ;;
+        0x1002) HAS[amd]=1 ;;
+        0x8086) HAS[intel]=1 ;;
     esac
 done
-GPU_NAME=$GPU
+GPU=other
+for v in nvidia amd intel; do [[ -n ${HAS[$v]:-} ]] && { GPU=$v; break; }; done
+GPU_NAME=${GPU^^}
 if have lspci; then
-    GPU_NAME=$(lspci 2>/dev/null | grep -iE 'vga|3d controller' | grep -iE "${GPU/other/.}" | head -n1 | sed -E 's/.*: //; s/ \(rev .*//' || true)
-    GPU_NAME=${GPU_NAME:-$GPU}
+    GPU_NAME=$(lspci 2>/dev/null | grep -iE 'vga|3d controller' | grep -iE "${GPU/other/.}" | head -n1 \
+               | sed -E 's/.*: //; s/ \(rev .*//; s/^(NVIDIA Corporation|Advanced Micro Devices, Inc\.|Intel Corporation) //' || true)
+    GPU_NAME=${GPU_NAME:-${GPU^^}}
 fi
+VIRT=$(systemd-detect-virt 2>/dev/null || true); [[ -n $VIRT ]] || VIRT=none
+[[ $VIRT != none ]] && GPU_NAME="$VIRT VM"
+BT=0;     compgen -G "$R/sys/class/bluetooth/hci*" >/dev/null && BT=1
+LAPTOP=0
+if compgen -G "$R/sys/class/backlight/*" >/dev/null; then LAPTOP=1; fi
+for b in "$R"/sys/class/power_supply/*; do [[ -r $b/type && $(<"$b/type") == Battery && ! -e $b/scope ]] && LAPTOP=1; done
+UCODE=""
+case $(grep -m1 vendor_id "$R/proc/cpuinfo" 2>/dev/null) in
+    *GenuineIntel*) UCODE=intel-ucode ;;
+    *AuthenticAMD*) UCODE=amd-ucode ;;
+esac
+[[ $VIRT != none ]] && UCODE=""
+
 case $GPU in nvidia) OLLAMA=ollama-cuda ;; amd) OLLAMA=ollama-rocm ;; *) OLLAMA=ollama ;; esac
 TESS=tesseract-data-eng; [[ ${LANG:-} == es* ]] && TESS+=" tesseract-data-spa"
+
+# graphics drivers. CachyOS: its own detector (chwd) picks the right profile, as its installer does.
+# Arch: the packages for each GPU found (NVIDIA: open driver, DKMS, headers for each installed kernel)
+CHWD=0 CHWD_TODO=0
+if ((IS_CACHY)) && have chwd; then
+    CHWD=1
+    chwd --list-installed 2>/dev/null | grep -E '│ [a-z0-9-]+ +┆' >/dev/null || CHWD_TODO=1
+fi
+DRV_PKGS="$UCODE" DRV_NOTE=""
+if ((CHWD)); then
+    DRV_NOTE="CachyOS: chwd installs the right driver for each GPU (as the CachyOS installer does)$( ((CHWD_TODO)) || echo "; a driver profile is already installed")."
+elif [[ $VIRT != none ]]; then
+    DRV_PKGS+=" mesa"; DRV_NOTE="Virtual machine: Mesa (virtio / QXL)."
+else
+    got=()
+    [[ -n ${HAS[intel]:-} ]] && { DRV_PKGS+=" mesa vulkan-intel intel-media-driver"; got+=(Intel); }
+    [[ -n ${HAS[amd]:-} ]]   && { DRV_PKGS+=" mesa vulkan-radeon"; got+=(AMD); }
+    if ((NV_OPEN)); then
+        got+=("NVIDIA (open driver)")
+        DRV_PKGS+=" nvidia-open-dkms nvidia-utils"
+        if have pacman; then
+            # headers for every installed kernel: each one leaves its package name in /usr/lib/modules/*/pkgbase
+            kernels=$(cat /usr/lib/modules/*/pkgbase 2>/dev/null | sort -u || true)
+            for k in $kernels; do DRV_PKGS+=" $k-headers"; done
+        fi
+    fi
+    ((NV_OLD)) && DRV_NOTE="This NVIDIA card is older than the open driver supports: install its legacy driver by hand (wiki.archlinux.org/title/NVIDIA). "
+    ((${#got[@]})) && DRV_NOTE+="For your $(IFS=+; echo "${got[*]}" | sed 's/+/ + /g') graphics."
+fi
+DRV_PKGS=${DRV_PKGS# }
 
 HYPR_VER=""
 have Hyprland && HYPR_VER=$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
@@ -75,8 +130,11 @@ have Hyprland && HYPR_VER=$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[
 # id | group | on by default | packages | title | description
 # Packages found in the official repos go to pacman; the rest come from the AUR (paru).
 ITEMS_TABLE="
-base|BASE|1|hyprland quickshell kitty hypridle hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland cliphist wl-clipboard wl-clip-persist jq curl git grim slurp playerctl pipewire pipewire-pulse wireplumber libpulse libnotify networkmanager bluez bluez-utils xdg-user-dirs python-numpy python-pillow ttf-jetbrains-mono-nerd|Desktop|Required. Hyprland and Quickshell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard history, screenshots and media keys. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected). Turns on the Bluetooth service.
+base|BASE|1|hyprland quickshell kitty hypridle hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland cliphist wl-clipboard wl-clip-persist jq curl git grim slurp playerctl pipewire pipewire-pulse wireplumber libpulse libnotify networkmanager xdg-user-dirs python-numpy python-pillow ttf-jetbrains-mono-nerd|Desktop|Required. Hyprland and Quickshell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard history, screenshots and media keys. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected).
 paru|BASE|1|paru|AUR helper (paru)|Installs the packages marked AUR below. CachyOS ships it; on plain Arch it is built from the AUR (paru-bin). Without it, AUR items are skipped.
+drivers|HARDWARE|1|$DRV_PKGS|Graphics drivers|$DRV_NOTE Also the CPU microcode ($UCODE). A reboot loads new drivers.
+bluetooth|HARDWARE|$BT|bluez bluez-utils|Bluetooth|$( ((BT)) && echo "Adapter found." || echo "No adapter found: leave it off unless you'll plug one in.") Bluetooth service and the Bluetooth section in the control center (pair, connect, battery of your headphones).
+laptop|HARDWARE|$LAPTOP|brightnessctl upower|Laptop|$( ((LAPTOP)) && echo "Laptop detected." || echo "No battery or backlight found.") Battery in the bar (warning at 10 %) and the brightness keys, with the on-screen bar.
 kitty|LOOK|1||Terminal theme|kitty config in the shell's palette, with the accent color you pick in Super+I.
 fonts|LOOK|1|inter-font|Fonts|Inter for the interface, Doto (dot-matrix clock and titles, downloaded from Google Fonts) and font defaults (fontconfig).
 gtk|LOOK|1||GTK theme|MiShell theme for GTK 3/4 apps: same palette, square corners, dark.
@@ -95,7 +153,7 @@ claude|AI|0|claude-code|Claude chat|Super+A: quick questions to Claude from the 
 ollama|AI|0|$OLLAMA|Local AI chat|A local model in the same chat ($OLLAMA for your GPU). Starts the Ollama service; then run: ollama pull qwen2.5:7b (about 5 GB).
 hooks|AI|0||Claude Code notifications|One card per Claude Code agent: done / needs you, with a button to jump to its window. Merged into ~/.claude/settings.json.
 greeter|SYSTEM|0|greetd|Login screen|Replaces your login screen (SDDM, Plasma Login…) with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/instalar.sh --uninstall.
-bluetooth|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
+bt-session|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
 dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
 helium|APPS|0|helium-browser-bin|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking.
 spotify|APPS|0|spotify-launcher|Spotify|Shown in the bar and the music panel, with search.
@@ -117,7 +175,12 @@ if ((ARCH_LIKE)); then
     while read -r p; do INSTALLED[$p]=1; done < <(pacman -Qq 2>/dev/null)
 fi
 is_aur() { local p; for p in ${PKGS[$1]}; do [[ -z ${INREPO[$p]:-} ]] && return 0; done; return 1; }
-is_installed() { local p; [[ -n ${PKGS[$1]} ]] || return 1; for p in ${PKGS[$1]}; do [[ -n ${INSTALLED[$p]:-} ]] || return 1; done; }
+is_installed() {
+    local p
+    [[ $1 == drivers ]] && ((CHWD_TODO)) && return 1
+    [[ -n ${PKGS[$1]} ]] || return 1
+    for p in ${PKGS[$1]}; do [[ -n ${INSTALLED[$p]:-} ]] || return 1; done
+}
 
 # ── options ───────────────────────────────────────────────────────────────────
 DRY=0 UNINSTALL=0 YES=0 PACKAGES=1 MODE=interactive
@@ -128,9 +191,9 @@ list_items() {
     local id g=""
     for id in "${IDS[@]}"; do
         [[ ${GROUP[$id]} != "$g" ]] && { g=${GROUP[$id]}; printf '\n%s// %s%s\n' "$A" "$g" "$N"; }
-        printf '  %s %-10s %-26s %s%s%s\n' "$( ((DEF[$id])) && echo "■" || echo "□")" "$id" "${TITLE[$id]}" "$DIM" "${PKGS[$id]:-—}" "$N"
+        printf '  %s %-10s %-26s %s%s%s\n' "$( ((DEF[$id])) && echo "$ON" || echo "$OFF")" "$id" "${TITLE[$id]}" "$DIM" "${PKGS[$id]:-—}" "$N"
     done
-    printf '\n■ = installed by default\n'
+    printf '\n%s = selected by default (hardware items: when that hardware was found)\n' "$ON"
 }
 while (($#)); do
     case $1 in
@@ -175,17 +238,18 @@ tui() {
         out=$'\e[H\e[2J'
         out+=$(printf ' %s%sMI-SHELL%s %s// INSTALLER%s' "$B" "$A" "$N" "$DIM" "$N")
         out+=$(printf '%*s' $((cols - 32)) "")$(printf '%s[ 01 ] SELECT%s\n' "$DIM" "$N")$'\n'
-        out+=$(printf ' %s%s · %s · paru %s · Hyprland %s%s\n' "$DIM" "$OS_NAME" "$GPU_NAME" \
-            "$(have paru && echo "✓" || echo "—")" "${HYPR_VER:-not installed}" "$N")$'\n'
-        out+=" $DIM$(printf '─%.0s' $(seq 1 $((cols - 2))))$N"$'\n'
+        out+=$(printf ' %s%s · %s · Bluetooth %s · %s · paru %s · Hyprland %s%s\n' "$DIM" "$OS_NAME" "$GPU_NAME" \
+            "$( ((BT)) && echo "$YESG" || echo "$NOG")" "$( ((LAPTOP)) && echo laptop || echo desktop)" \
+            "$(have paru && echo "$YESG" || echo "$NOG")" "${HYPR_VER:-not installed}" "$N")$'\n'
+        out+=" $DIM$(printf -- "$HR%.0s" $(seq 1 $((cols - 2))))$N"$'\n'
         for ((i = top; i < top + view && i < ${#lines[@]}; i++)); do
             line=${lines[i]}
             if [[ $line == g:* ]]; then
                 out+=$(printf '  %s// %s%s' "$A" "${line#g:}" "$N")$'\n'; continue
             fi
             id=${line#i:}
-            if [[ $id == "$LOCKED" ]]; then mark="[■]"
-            elif ((SEL[$id])); then mark="[${A}■${N}]"
+            if [[ $id == "$LOCKED" ]]; then mark="[$ON]"
+            elif ((SEL[$id])); then mark="[${A}${ON}${N}]"
             else mark="[ ]"; fi
             tag=""
             is_installed "$id" && tag="installed"
@@ -198,12 +262,12 @@ tui() {
             fi
         done
         for ((; i < top + view; i++)); do out+=$'\n'; done
-        out+=" $DIM$(printf '─%.0s' $(seq 1 $((cols - 2))))$N"$'\n'
+        out+=" $DIM$(printf -- "$HR%.0s" $(seq 1 $((cols - 2))))$N"$'\n'
         id=${lines[cur]#i:}
         desc=$(fold -s -w $((cols - 4)) <<<"${DESC[$id]}" | head -n 4 | sed 's/^/  /')
         out+="$desc"$'\n'
         [[ -n ${PKGS[$id]} ]] && out+=$(printf '  %spackages: %s%s' "$DIM" "${PKGS[$id]}" "$N")$'\n'
-        out+=$'\n'$(printf '  %s↑↓%s move  %sspace%s select  %sd%s defaults  %sa%s all  %sn%s none  %senter%s continue  %sq%s quit' \
+        out+=$'\n'$(printf "  %s$UPDN%s move  %sspace%s select  %sd%s defaults  %sa%s all  %sn%s none  %senter%s continue  %sq%s quit" \
             "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N")
         printf '%s' "$out"
 
@@ -354,7 +418,7 @@ declare -A LINKS_kitty=( [kitty/kitty.conf]=$CONFIG/kitty/kitty.conf )
 # shellcheck disable=SC2034
 declare -A LINKS_fonts=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
 # shellcheck disable=SC2034
-declare -A LINKS_bluetooth=( [wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf )
+declare -A LINKS_btsession=( [wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf )
 links() {   # $1 = item, $2 = link|unlink_
     local -n map=LINKS_$1
     local k
@@ -384,11 +448,24 @@ install_base() {
     # instead of hyprland.lua: set it aside
     [[ -e $CONFIG/hypr/hyprland.conf && ! -L $CONFIG/hypr/hyprland.conf ]] && backup "$CONFIG/hypr/hyprland.conf"
     make_local_lua
-    if ((PACKAGES)) && have systemctl && ! systemctl is-enabled bluetooth.service >/dev/null 2>&1; then
-        step "enable  bluetooth.service"
-        run sudo systemctl enable --now bluetooth.service
+}
+
+# turn on a system service if it isn't (only when packages are installed too)
+enable_service() {
+    ((PACKAGES)) && have systemctl || return 0
+    systemctl is-enabled "$1" >/dev/null 2>&1 && { skip "ok      $1"; return 0; }
+    step "enable  $1"
+    run sudo systemctl enable --now "$1"
+}
+
+install_drivers() {
+    if ((CHWD)) && ((CHWD_TODO)) && ((PACKAGES)); then
+        step "sudo chwd -a (CachyOS hardware detection)"
+        run sudo chwd -a
+        REBOOT=1
+    else
+        skip "ok      drivers"
     fi
-    return 0
 }
 
 GTK_FILES=("$CONFIG/gtk-3.0/gtk.css" "$CONFIG/gtk-3.0/settings.ini" "$CONFIG/gtk-4.0/gtk.css" "$CONFIG/gtk-4.0/settings.ini")
@@ -454,16 +531,10 @@ uninstall_hooks() {
     mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
 }
 
-install_ollama() {
-    if have systemctl && ! systemctl is-enabled ollama.service >/dev/null 2>&1; then
-        step "enable  ollama.service"
-        run sudo systemctl enable --now ollama.service
-    fi
-    return 0
-}
+install_ollama() { enable_service ollama.service; }
 
-install_bluetooth() {
-    links bluetooth link
+install_bt_session() {
+    links btsession link
     if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
         step "enable  loginctl linger for $USER"
         run loginctl enable-linger "$USER"
@@ -477,7 +548,7 @@ install_greeter() {
     step "sudo greeter/instalar.sh ${args[*]}"
     ((DRY)) && return
     sudo bash "$REPO/greeter/instalar.sh" "${args[@]}"
-    ((SEL[bluetooth])) && { step "sudo greeter/sin-sonido.sh"; sudo sh "$REPO/greeter/sin-sonido.sh"; }
+    ((SEL[bt-session])) && { step "sudo greeter/sin-sonido.sh"; sudo sh "$REPO/greeter/sin-sonido.sh"; }
     return 0
 }
 
@@ -489,8 +560,10 @@ configure() {   # $1 = item
         gtk)       install_gtk ;;
         icons)     install_icons ;;
         ollama)    if ((PACKAGES)); then install_ollama; fi ;;
+        drivers)   install_drivers ;;
+        bluetooth) enable_service bluetooth.service ;;
         hooks)     install_hooks ;;
-        bluetooth) install_bluetooth ;;
+        bt-session) install_bt_session ;;
         greeter)   install_greeter ;;
         *)         skip "nothing to configure" ;;
     esac
@@ -504,12 +577,12 @@ unconfigure() {
         gtk)       uninstall_gtk ;;
         icons)     uninstall_icons ;;
         hooks)     uninstall_hooks ;;
-        bluetooth) links bluetooth unlink_ ;;
+        bt-session) links btsession unlink_ ;;
         greeter)   step "sudo greeter/instalar.sh --uninstall"; ((DRY)) || sudo bash "$REPO/greeter/instalar.sh" --uninstall ;;
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base kitty fonts gtk icons ollama hooks bluetooth greeter "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts gtk icons ollama hooks bt-session greeter "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then
@@ -517,7 +590,7 @@ if ((UNINSTALL)); then
     if [[ $MODE != list ]]; then for id in "${IDS[@]}"; do SEL[$id]=1; done; SEL[greeter]=0; fi
     ((DRY)) && printf '%sdry run: nothing will change%s\n' "$Y" "$N"
     for id in "${IDS[@]}"; do
-        ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* && $id != ollama ]] || continue
+        ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* && ! " ollama drivers bluetooth " == *" $id "* ]] || continue
         say "Removing: ${TITLE[$id]}"
         unconfigure "$id"
     done
@@ -539,7 +612,7 @@ fi
 echo
 say "Plan"
 printf '    %s%s · %s%s\n' "$DIM" "$OS_NAME" "$GPU_NAME" "$N"
-for id in "${IDS[@]}"; do ((SEL[$id])) && printf '    %s■%s %s\n' "$A" "$N" "${TITLE[$id]}"; done
+for id in "${IDS[@]}"; do ((SEL[$id])) && printf '    %s%s%s %s\n' "$A" "$ON" "$N" "${TITLE[$id]}"; done
 if ((PACKAGES)); then
     if ((${#REPO_PKGS[@]})); then
         printf '\n    %srepos (%d):%s %s\n' "$B" "${#REPO_PKGS[@]}" "$N" "$(fold -s -w 80 <<<"${REPO_PKGS[*]}" | sed '2,$s/^/                /')"
@@ -564,9 +637,21 @@ elif ! ((YES)); then
 fi
 
 # ── do it ─────────────────────────────────────────────────────────────────────
-if ((PACKAGES)) && ! ((DRY)) && { ((${#REPO_PKGS[@]} + ${#AUR_PKGS[@]})) || ((SEL[paru])) || ((SEL[greeter] + SEL[ollama])) || ! systemctl is-enabled bluetooth.service >/dev/null 2>&1; }; then
-    sudo_keepalive
-fi
+# ask for the password once, up front, only if something needs root
+needs_sudo() {
+    ((PACKAGES)) || return 1
+    ((${#REPO_PKGS[@]} + ${#AUR_PKGS[@]})) && return 0
+    ((SEL[paru])) && ! have paru && return 0
+    ((SEL[greeter])) && return 0
+    ((SEL[drivers])) && ((CHWD_TODO)) && return 0
+    local svc
+    for svc in bluetooth:bluetooth.service ollama:ollama.service; do
+        ((SEL[${svc%%:*}])) && ! systemctl is-enabled "${svc#*:}" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+REBOOT=0
+if ! ((DRY)) && needs_sudo; then sudo_keepalive; fi
 if ((PACKAGES)) && ! ((DRY)); then install_packages; fi
 
 for id in "${IDS[@]}"; do
@@ -586,6 +671,8 @@ fi
 echo "    Then: Super+I to pick a wallpaper and accent · Super+H for every shortcut"
 echo "    Wallpapers go in ~/Pictures/Wallpapers (none are included)."
 echo "    This machine's monitors, keyboard and apps: $(tilde "$CONFIG/hypr/local.lua")"
+((SEL[drivers])) && ((${#REPO_PKGS[@]})) && [[ " ${REPO_PKGS[*]} " =~ \ (nvidia|mesa|vulkan|intel-ucode|amd-ucode) ]] && REBOOT=1
+((REBOOT)) && printf '    %sReboot to load the new drivers.%s\n' "$Y" "$N"
 ((SEL[ollama])) && echo "    Local AI: ollama pull qwen2.5:7b"
 ((SEL[claude])) && echo "    Claude chat: run  claude  once in a terminal to log in"
 exit 0

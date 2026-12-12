@@ -255,9 +255,10 @@ PanelWindow {
                 }
             }
 
-            // ── BLUETOOTH ──
+            // ── BLUETOOTH ── (sin adaptador, la sección no sale)
             RowLayout {
                 Layout.fillWidth: true
+                visible: win.adapter !== null
                 Section { Layout.fillWidth: true; title: "bluetooth" }
                 Btn {
                     visible: win.adapter !== null
@@ -270,12 +271,6 @@ PanelWindow {
                     active: win.adapter !== null && win.adapter.enabled
                     onClicked: if (win.adapter) win.adapter.enabled = !win.adapter.enabled
                 }
-            }
-            Label {
-                visible: win.adapter === null
-                text: "No Bluetooth adapter"
-                color: Theme.textDim
-                font.pixelSize: Theme.fontSmall
             }
             Repeater {
                 // emparejados primero; durante la búsqueda, también los nuevos con nombre

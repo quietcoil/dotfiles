@@ -17,6 +17,11 @@ First public release.
   downloads Doto if needed, optional wallpaper, and `--uninstall` to go back
 - Claude Code hooks ship as `claude/hooks.json`, merged into your settings instead of replacing them
 - CI: shellcheck, JSON and Lua syntax, and an install/uninstall round trip
+- Hardware detection: graphics drivers (CachyOS `chwd`; on Arch Mesa/Vulkan, open NVIDIA driver with
+  DKMS headers, CPU microcode), Bluetooth and Laptop items preselected only when that hardware exists
+- Laptops: battery in the bar (warning at 10 %), brightness keys with the on-screen bar
+- Control center hides the Bluetooth section when there's no adapter
+- Plain-text checklist on the Linux console (TTY)
 - Works on any GPU: screen recording uses NVENC only with NVIDIA (libx264 otherwise)
 - Update button uses paru, yay or pacman, whichever is installed
 - Backup status (btrbk) only appears if btrbk is configured; no false warnings without it

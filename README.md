@@ -112,8 +112,14 @@ Then log out and choose **Hyprland** on the login screen (or run `start-hyprland
 
 - **Packages**: official repos through `pacman -Syu` (a full update, as Arch requires), AUR through
   [paru](https://github.com/Morganamilo/paru). CachyOS ships paru; on plain Arch it's built first.
-- **Hardware is detected, not assumed.** NVIDIA settings are only written on NVIDIA. The local AI package
-  matches your GPU (`ollama-cuda` / `ollama-rocm` / `ollama`). Screen recording uses the GPU encoder only on NVIDIA.
+- **Hardware is detected, not assumed**, and preselects the hardware items:
+  - **Graphics drivers**: on CachyOS, its own detector (`chwd`) installs the right driver, as the CachyOS installer
+    does. On Arch: Mesa + Vulkan for Intel / AMD, the open NVIDIA driver (DKMS, with headers for your kernels)
+    for Turing and newer, and the CPU microcode. Hybrid laptops get both. Older NVIDIA cards are pointed to the wiki.
+  - **Bluetooth** and **Laptop** (battery in the bar, brightness keys) are only preselected if that hardware
+    exists, so you don't get packages you won't use.
+  - NVIDIA settings in `local.lua` only on NVIDIA; the local AI build matches the GPU (`ollama-cuda` / `-rocm`).
+- Works in a terminal or a bare TTY (plain-text checklist there).
 - **Configs are symlinked** from the clone into `~/.config`, so keep the clone where it is.
   **Nothing is deleted**: any file in the way is moved to `<file>.mi-shell.bak`.
 - **Asks for your password once** (for pacman and services). Running it again only does what's missing.
@@ -131,6 +137,9 @@ change the selection, `--no-packages` only links configs, `--dry-run` shows the 
 |---|---|---|---|
 | **Base** | Desktop ■ | Hyprland + the whole shell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard, screenshots | `hyprland` `quickshell` `kitty` `hypridle` `cliphist` `grim` `slurp` and 20 more (`--list`) |
 | | AUR helper ■ | installs the AUR items below | `paru` |
+| **Hardware** | Graphics drivers ■ | right driver for each GPU + CPU microcode (CachyOS: `chwd`) | detected: `mesa` `vulkan-intel` / `vulkan-radeon` / `nvidia-open-dkms` … |
+| | Bluetooth ■ if found | Bluetooth service + control center section | `bluez` `bluez-utils` |
+| | Laptop ■ if found | battery in the bar, brightness keys with the on-screen bar | `brightnessctl` `upower` |
 | **Look** | Terminal theme ■ · GTK theme ■ | kitty and GTK 3/4 apps in the same palette | — |
 | | Fonts ■ | Inter, Doto (downloaded), font defaults | `inter-font` |
 | | Cursor ■ · Icons ■ | Simp1e cursor · YAMIS icons recolored to the palette | AUR: `xcursor-simp1e-adw-dark` `yamis-icon-theme-git` |
@@ -170,6 +179,7 @@ change the selection, `--no-packages` only links configs, `--dry-run` shows the 
 | `Print` · `Super+Shift+S` · `Super+Shift+E` | screenshot: full · region · region + annotate |
 | `Super+Shift+T` · `Super+Shift+P` | copy text from a region (OCR) · color picker |
 | `Super+Shift+R` · `Super+Shift+G` | record screen (again = stop) · game mode |
+| Volume · media · brightness keys | with an on-screen bar (brightness on laptops) |
 | `Super+C` · `Super+Shift+C` | close window · kill the app (SIGTERM, then SIGKILL) |
 | `Super+V` · `F` · `M` · `J` · `P` | float · fullscreen · maximize · toggle split · pseudotile |
 | `Super+G` · `Super+,` · `Super+.` | group windows into tabs · previous · next tab |

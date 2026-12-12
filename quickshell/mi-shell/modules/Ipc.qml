@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
-Scope {      // dos objetivos: "ui" y "toggle"
+Scope {      // objetivos: "ui", "osd" y "toggle"
 IpcHandler {
     target: "ui"
     function chat(): void { Ui.toggle("chat"); }
@@ -22,6 +22,11 @@ IpcHandler {
     function lock(): void { Ui.closeAll(); Ui.locked = true; }
     function close(): void { Ui.closeAll(); }
     function dismiss(): void { Notifs.dismissAll(); }          // cerrar todas las notificaciones
+}
+// aviso en pantalla:  qs -c mi-shell ipc call osd brightness <0-100>   (scripts/brillo.sh)
+IpcHandler {
+    target: "osd"
+    function brightness(percent: int): void { Ui.showBrightness(percent); }
 }
 // interruptores:  qs -c mi-shell ipc call toggle <dnd|caffeine|night|mic|game>
 IpcHandler {
