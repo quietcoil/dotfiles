@@ -411,8 +411,11 @@ install_packages() {
             return 0
         fi
         say "Installing ${#AUR_PKGS[@]} packages from the AUR (paru)"
-        if ((YES)); then paru -S --needed --noconfirm --skipreview "${AUR_PKGS[@]}"
-        else paru -S --needed "${AUR_PKGS[@]}"; fi
+        # an AUR package failing (a build error, a PKGBUILD you declined) doesn't stop the rest
+        local ok=1
+        if ((YES)); then paru -S --needed --noconfirm --skipreview "${AUR_PKGS[@]}" || ok=0
+        else paru -S --needed "${AUR_PKGS[@]}" || ok=0; fi
+        ((ok)) || { warn "some AUR packages were not installed: ${AUR_PKGS[*]}"; FAILED+=("AUR packages"); }
     fi
 }
 
@@ -483,7 +486,6 @@ install_drivers() {
     if ((CHWD)) && ((CHWD_TODO)) && ((PACKAGES)); then
         step "sudo chwd -a (CachyOS hardware detection)"
         run sudo chwd -a
-        REBOOT=1
     else
         skip "ok      drivers"
     fi
@@ -675,19 +677,29 @@ needs_sudo() {
     done
     return 1
 }
-REBOOT=0
+REBOOT=0 FAILED=()
 if ! ((DRY)) && needs_sudo; then sudo_keepalive; fi
 if ((PACKAGES)) && ! ((DRY)); then install_packages; fi
 
+# each item in its own subshell with errexit: one that fails is reported and the rest go on
 for id in "${IDS[@]}"; do
     ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* ]] || continue
     say "${TITLE[$id]}"
-    configure "$id"
+    set +e
+    ( set -e; configure "$id" )
+    rc=$?
+    set -e
+    ((rc == 0)) || { warn "${TITLE[$id]} failed (exit $rc): the rest was installed. Run ./install.sh again to retry"; FAILED+=("${TITLE[$id]}"); }
 done
 
 ((DRY)) && exit 0
 echo
-say "Done."
+if ((${#FAILED[@]})); then
+    say "Done, except: $(IFS=,; echo "${FAILED[*]}" | sed 's/,/, /g')"
+    echo "    Fix what the messages above say and run ./install.sh again: it only redoes what's missing."
+else
+    say "Done."
+fi
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     echo "    Hyprland reloads by itself; (re)start the shell with:  qs -c mi-shell kill; qs -c mi-shell -d"
 else
@@ -696,6 +708,7 @@ fi
 echo "    Then: Super+I to pick a wallpaper and accent · Super+H for every shortcut"
 echo "    Wallpapers go in ~/Pictures/Wallpapers (none are included)."
 echo "    This machine's monitors, keyboard and apps: $(tilde "$CONFIG/hypr/local.lua")"
+((SEL[drivers])) && ((CHWD_TODO)) && ((PACKAGES)) && REBOOT=1
 ((SEL[drivers])) && ((${#REPO_PKGS[@]})) && [[ " ${REPO_PKGS[*]} " =~ \ (nvidia|mesa|vulkan|intel-ucode|amd-ucode) ]] && REBOOT=1
 ((REBOOT)) && printf '    %sReboot to load the new drivers.%s\n' "$Y" "$N"
 ((SEL[ollama])) && echo "    Local AI: ollama pull qwen2.5:7b"

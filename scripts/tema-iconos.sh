@@ -10,6 +10,7 @@ DST="$HOME/.local/share/icons/YAMIS-Nothing"
 [[ -d $SRC ]] || { echo "No encuentro $SRC"; exit 1; }
 
 rm -rf "$DST"
+mkdir -p "$(dirname "$DST")"          # en un sistema nuevo ~/.local/share/icons aún no existe
 cp -a "$SRC" "$DST"
 
 # colores de YAMIS -> paleta
