@@ -3,6 +3,7 @@
 //  count:  instantáneas guardadas · free: espacio libre en el disco de copias
 //  failed: la última ejecución de btrbk.service falló · next: próxima ejecución (btrbk.timer)
 //  stale:  más de 2 días sin copia → aviso en la barra y una notificación (una vez al día como mucho)
+//  enabled: solo si btrbk está configurado (/etc/btrbk/btrbk.conf); sin él, ni aviso ni tarjeta
 pragma Singleton
 
 import QtQuick
@@ -20,7 +21,8 @@ Singleton {
     property var next: null            // Date
     property bool ok: false            // se pudo leer el destino (¿disco montado?)
     readonly property bool stale: ok && last !== null && Date.now() - last.getTime() > 2 * 86400000
-    readonly property bool problem: failed || stale || (checked && !ok)
+    property bool enabled: false       // hay btrbk configurado
+    readonly property bool problem: enabled && (failed || stale || (checked && !ok))
     property bool checked: false
 
     function refresh() { proc.running = true; }
@@ -28,7 +30,7 @@ Singleton {
     Process {
         id: proc
         command: ["sh", "-c",
-            't="$1"; ' +
+            '[ -f /etc/btrbk/btrbk.conf ] || { echo NONE; exit 0; }; t="$1"; ' +
             'if [ -d "$t" ]; then echo "OK"; ls -1 "$t" | grep -E "^@.*\\.[0-9]{8}T[0-9]{4}$" | sed "s/.*\\.//" | sort | tail -1; ' +
             '  ls -1 "$t" | grep -cE "^@.*\\.[0-9]{8}T[0-9]{4}$"; df -h --output=avail "$t" | tail -1 | tr -d " "; else echo "NO"; fi; ' +
             'systemctl show btrbk.service -p Result --value; ' +
@@ -38,6 +40,8 @@ Singleton {
             onStreamFinished: {
                 const l = text.trim().split("\n");
                 root.checked = true;
+                root.enabled = l[0] !== "NONE";
+                if (!root.enabled) return;
                 root.ok = l[0] === "OK";
                 let i = 1;
                 if (root.ok) {

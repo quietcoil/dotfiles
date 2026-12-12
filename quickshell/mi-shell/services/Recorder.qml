@@ -1,4 +1,4 @@
-// Recorder — grabar la pantalla con wf-recorder (codificador de la GPU NVIDIA, h264_nvenc) y el
+// Recorder — grabar la pantalla con wf-recorder (con NVIDIA, su codificador h264_nvenc; si no, libx264) y el
 // sonido que suena (monitor de la salida por defecto). Se guarda en ~/Videos/Grabaciones.
 // Al parar: aviso con la ruta. Super+Shift+R o el interruptor del centro de control.
 pragma Singleton
@@ -21,7 +21,7 @@ Singleton {
         file = dir + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mp4";
         seconds = 0;
         // sonido del escritorio: monitor de la salida por defecto (pactl la da por nombre)
-        rec.command = ["sh", "-c", 'mkdir -p "$1" && exec wf-recorder -c h264_nvenc ' +
+        rec.command = ["sh", "-c", 'mkdir -p "$1" || exit 1; c=libx264; command -v nvidia-smi >/dev/null && c=h264_nvenc; exec wf-recorder -c "$c" ' +
                        '--audio="$(pactl get-default-sink).monitor" -f "$2"', "sh", dir, file];
         rec.running = true;
     }

@@ -2,7 +2,7 @@
 # Quita el escritorio Plasma (KDE) y deja solo Hyprland + mi-shell.
 # Ejecútalo SOLO cuando ya entres con la pantalla nueva (greeter/instalar.sh).
 #
-#   sudo bash ~/Projects/dotfiles/scripts/quitar-kde.sh
+#   sudo scripts/quitar-kde.sh
 #
 # Se quedan las apps KDE que usas en Hyprland: Dolphin, Kate, Haruna, KCalc, Ark, Gwenview,
 # Spectacle, KDE Connect, monitor del sistema, KWallet y el estilo Qt (Klassy + EVA Nothing).

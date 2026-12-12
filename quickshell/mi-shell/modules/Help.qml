@@ -43,8 +43,8 @@ PanelWindow {
         { title: "apps", keys: [
             ["Super+Enter", "terminal (kitty)"],
             ["Super+Q", "terminal (kitty)"],
-            ["Super+E", "files (Dolphin)"],
-            ["Super+B", "browser (Helium)"],
+            ["Super+E", "file manager"],
+            ["Super+B", "browser"],
             ["Print", "screenshot · full screen"],
             ["Super+Shift+S", "screenshot · area"],
             ["Super+Shift+E", "screenshot · area + draw"],

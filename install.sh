@@ -1,0 +1,591 @@
+#!/usr/bin/env bash
+# mi-shell installer — for a fresh CachyOS / Arch desktop, or an existing one.
+#
+#   ./install.sh                 pick what to install on a checklist screen, then install it
+#   ./install.sh --yes           no questions: install the defaults (marked ■ on the screen)
+#   ./install.sh --dry-run       show the plan, change nothing
+#   ./install.sh --no-packages   only link the configs (install packages yourself)
+#   ./install.sh --uninstall     remove the links and restore your backups (keeps packages)
+#   ./install.sh --list          list every item with its packages
+#
+#   --only a,b   exactly these items      --with a,b   defaults plus these     --without a,b
+#
+# Packages come from the official repos with pacman (with a full -Syu, as Arch requires) and
+# from the AUR with paru, which is set up first if missing. Configs are symlinked from this repo;
+# any file in the way is moved to <file>.mi-shell.bak. Asks for your password once, for pacman.
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}
+BAK=.mi-shell.bak
+CREATED=${XDG_STATE_HOME:-$HOME/.local/state}/mi-shell/created-files   # see keep()
+DOTO_URL='https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf'
+
+# ── output ────────────────────────────────────────────────────────────────────
+if [[ -t 1 ]]; then
+    if [[ ${COLORTERM:-} =~ truecolor|24bit ]]; then
+        A=$'\e[38;2;215;25;33m' OK=$'\e[38;2;127;176;58m' DIM=$'\e[38;2;128;128;128m'
+    else
+        A=$'\e[31m' OK=$'\e[32m' DIM=$'\e[2m'
+    fi
+    Y=$'\e[33m' B=$'\e[1m' N=$'\e[0m' REV=$'\e[7m'
+else
+    A= OK= DIM= Y= B= N= REV=
+fi
+say()  { printf '%s==>%s %s%s%s\n' "$A" "$N" "$B" "$*" "$N"; }
+step() { printf '    %s%s%s\n' "$OK" "$*" "$N"; }
+skip() { printf '    %s%s%s\n' "$DIM" "$*" "$N"; }
+warn() { printf '    %s! %s%s\n' "$Y" "$*" "$N" >&2; }
+die()  { printf '%serror:%s %s\n' "$A" "$N" "$*" >&2; exit 1; }
+tilde() { printf '%s' "${1/#"$HOME"/\~}"; }
+have() { command -v "$1" >/dev/null; }
+# (grep without -q: with pipefail, an early exit would make fc-list fail on SIGPIPE)
+font() { fc-list : family 2>/dev/null | grep -i -- "$1" >/dev/null; }
+
+# ── the system ────────────────────────────────────────────────────────────────
+OS_NAME=Linux
+if [[ -r /etc/os-release ]]; then
+    OS_NAME=$(. /etc/os-release; echo "${PRETTY_NAME:-${NAME:-Linux}}")
+fi
+ARCH_LIKE=0; have pacman && ARCH_LIKE=1
+
+# GPU vendor from sysfs (no lspci needed): decides the NVIDIA settings and the Ollama build
+GPU=other
+for v in /sys/class/drm/card*/device/vendor; do
+    [[ -r $v ]] || continue
+    case $(<"$v") in
+        0x10de) GPU=nvidia; break ;;
+        0x1002) GPU=amd ;;
+        0x8086) [[ $GPU == other ]] && GPU=intel ;;
+    esac
+done
+GPU_NAME=$GPU
+if have lspci; then
+    GPU_NAME=$(lspci 2>/dev/null | grep -iE 'vga|3d controller' | grep -iE "${GPU/other/.}" | head -n1 | sed -E 's/.*: //; s/ \(rev .*//' || true)
+    GPU_NAME=${GPU_NAME:-$GPU}
+fi
+case $GPU in nvidia) OLLAMA=ollama-cuda ;; amd) OLLAMA=ollama-rocm ;; *) OLLAMA=ollama ;; esac
+TESS=tesseract-data-eng; [[ ${LANG:-} == es* ]] && TESS+=" tesseract-data-spa"
+
+HYPR_VER=""
+have Hyprland && HYPR_VER=$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
+
+# ── items ─────────────────────────────────────────────────────────────────────
+# id | group | on by default | packages | title | description
+# Packages found in the official repos go to pacman; the rest come from the AUR (paru).
+ITEMS_TABLE="
+base|BASE|1|hyprland quickshell kitty hypridle hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland cliphist wl-clipboard wl-clip-persist jq curl git grim slurp playerctl pipewire pipewire-pulse wireplumber libpulse libnotify networkmanager bluez bluez-utils xdg-user-dirs python-numpy python-pillow ttf-jetbrains-mono-nerd|Desktop|Required. Hyprland and Quickshell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard history, screenshots and media keys. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected). Turns on the Bluetooth service.
+paru|BASE|1|paru|AUR helper (paru)|Installs the packages marked AUR below. CachyOS ships it; on plain Arch it is built from the AUR (paru-bin). Without it, AUR items are skipped.
+kitty|LOOK|1||Terminal theme|kitty config in the shell's palette, with the accent color you pick in Super+I.
+fonts|LOOK|1|inter-font|Fonts|Inter for the interface, Doto (dot-matrix clock and titles, downloaded from Google Fonts) and font defaults (fontconfig).
+gtk|LOOK|1||GTK theme|MiShell theme for GTK 3/4 apps: same palette, square corners, dark.
+cursor|LOOK|1|xcursor-simp1e-adw-dark|Cursor|Simp1e Adwaita Dark cursor.
+icons|LOOK|1|yamis-icon-theme-git|Icons|YAMIS monochrome icons, recolored to the shell's palette (YAMIS-Nothing). Used in the dock and the launcher; without them, app icons are shown in black and white.
+spectrum|FEATURES|1|cava|Audio spectrum|Live spectrum next to the song in the bar and the music panel.
+night|FEATURES|1|hyprsunset|Night light|Warmer screen at night, from the control center (temperature in Super+I).
+annotate|FEATURES|1|satty|Annotate screenshots|Super+Shift+E: select a region and draw, blur or crop on it. Also an EDIT button on every screenshot.
+ocr|FEATURES|1|tesseract $TESS|Text from screen (OCR)|Super+Shift+T: select a region and copy the text in it.
+picker|FEATURES|1|hyprpicker|Color picker|Super+Shift+P: copy the color of any pixel.
+search|FEATURES|1|fd libqalculate|Launcher extras|File search (/ in the launcher) and calculator with unit and currency conversion (=).
+record|FEATURES|1|wf-recorder|Screen recording|Super+Shift+R, with desktop audio. Uses the NVIDIA encoder if there is one, the CPU otherwise.
+updates|FEATURES|1|pacman-contrib|Update count|Pending updates in the bar (repos + AUR); click to update.
+audio|FEATURES|1|pavucontrol sound-theme-freedesktop|Audio extras|Full audio mixer (AUDIO in the control center) and notification sounds.
+claude|AI|0|claude-code|Claude chat|Super+A: quick questions to Claude from the bar. Needs a Claude account (run claude once to log in).
+ollama|AI|0|$OLLAMA|Local AI chat|A local model in the same chat ($OLLAMA for your GPU). Starts the Ollama service; then run: ollama pull qwen2.5:7b (about 5 GB).
+hooks|AI|0||Claude Code notifications|One card per Claude Code agent: done / needs you, with a button to jump to its window. Merged into ~/.claude/settings.json.
+greeter|SYSTEM|0|greetd|Login screen|Replaces your login screen (SDDM, Plasma Login…) with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/instalar.sh --uninstall.
+bluetooth|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
+dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
+helium|APPS|0|helium-browser-bin|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking.
+spotify|APPS|0|spotify-launcher|Spotify|Shown in the bar and the music panel, with search.
+"
+IDS=()
+declare -A GROUP DEF PKGS TITLE DESC SEL
+while IFS='|' read -r id grp def pk ti de; do
+    [[ -n $id ]] || continue
+    IDS+=("$id"); GROUP[$id]=$grp DEF[$id]=$def PKGS[$id]=$pk TITLE[$id]=$ti DESC[$id]=$de SEL[$id]=$def
+done <<<"$ITEMS_TABLE"
+LOCKED=base
+
+# which packages exist in the repos / are installed (one pacman call each)
+declare -A INREPO INSTALLED
+if ((ARCH_LIKE)); then
+    all=$(printf '%s ' "${PKGS[@]}")
+    # shellcheck disable=SC2086
+    while read -r p; do INREPO[$p]=1; done < <(pacman -Si $all 2>/dev/null | awk '/^Name/ {print $3}')
+    while read -r p; do INSTALLED[$p]=1; done < <(pacman -Qq 2>/dev/null)
+fi
+is_aur() { local p; for p in ${PKGS[$1]}; do [[ -z ${INREPO[$p]:-} ]] && return 0; done; return 1; }
+is_installed() { local p; [[ -n ${PKGS[$1]} ]] || return 1; for p in ${PKGS[$1]}; do [[ -n ${INSTALLED[$p]:-} ]] || return 1; done; }
+
+# ── options ───────────────────────────────────────────────────────────────────
+DRY=0 UNINSTALL=0 YES=0 PACKAGES=1 MODE=interactive
+valid() { [[ -n ${TITLE[$1]+x} ]] || die "unknown item: $1 (see --list)"; }
+setlist() { local v=$1 id; shift; for id in $(tr ',' ' ' <<<"$*"); do valid "$id"; SEL[$id]=$v; done; }
+usage() { sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+list_items() {
+    local id g=""
+    for id in "${IDS[@]}"; do
+        [[ ${GROUP[$id]} != "$g" ]] && { g=${GROUP[$id]}; printf '\n%s// %s%s\n' "$A" "$g" "$N"; }
+        printf '  %s %-10s %-26s %s%s%s\n' "$( ((DEF[$id])) && echo "■" || echo "□")" "$id" "${TITLE[$id]}" "$DIM" "${PKGS[$id]:-—}" "$N"
+    done
+    printf '\n■ = installed by default\n'
+}
+while (($#)); do
+    case $1 in
+        -n|--dry-run)    DRY=1 ;;
+        -y|--yes)        YES=1; MODE=defaults ;;
+        --no-packages)   PACKAGES=0 ;;
+        --uninstall)     UNINSTALL=1 ;;
+        --only)          [[ -n ${2:-} ]] || die "--only needs a list"
+                         for id in "${IDS[@]}"; do SEL[$id]=0; done; setlist 1 "$2"; MODE=list; shift ;;
+        --with)          [[ -n ${2:-} ]] || die "--with needs a list";    setlist 1 "$2"; MODE=list; shift ;;
+        --without)       [[ -n ${2:-} ]] || die "--without needs a list"; setlist 0 "$2"; MODE=list; shift ;;
+        --list)          list_items; exit 0 ;;
+        -h|--help)       usage; exit 0 ;;
+        *)               die "unknown option: $1 (see --help)" ;;
+    esac
+    shift
+done
+[[ $(id -u) -ne 0 ]] || die "run it as your user, not root (it asks for sudo when it needs it)"
+[[ -t 0 && -t 1 ]] || { [[ $MODE == interactive ]] && MODE=defaults; YES=1; }
+run() { ((DRY)) || "$@"; }
+
+# ── checklist screen ──────────────────────────────────────────────────────────
+tui_restore() { printf '\e[?25h\e[?1049l'; stty echo 2>/dev/null || true; }
+tui() {
+    local cur=1 top=0 key rest rows cols i id g line mark tag desc out
+    local -a lines=()      # what each screen row shows: "g:GROUP" or "i:id"
+    g=""
+    for id in "${IDS[@]}"; do
+        [[ ${GROUP[$id]} != "$g" ]] && { g=${GROUP[$id]}; lines+=("g:$g"); }
+        lines+=("i:$id")
+    done
+    trap 'tui_restore; exit 130' INT TERM
+    printf '\e[?1049h\e[?25l'
+    while true; do
+        rows=$(tput lines 2>/dev/null || echo 30); cols=$(tput cols 2>/dev/null || echo 90)
+        ((cols > 100)) && cols=100
+        local view=$((rows - 12)); ((view < 5)) && view=5
+        ((cur < top)) && top=$cur
+        ((cur >= top + view)) && top=$((cur - view + 1))
+        ((top > 0)) && [[ ${lines[top-1]} == g:* && $cur -eq $top ]] && top=$((top - 1))
+
+        out=$'\e[H\e[2J'
+        out+=$(printf ' %s%sMI-SHELL%s %s// INSTALLER%s' "$B" "$A" "$N" "$DIM" "$N")
+        out+=$(printf '%*s' $((cols - 32)) "")$(printf '%s[ 01 ] SELECT%s\n' "$DIM" "$N")$'\n'
+        out+=$(printf ' %s%s · %s · paru %s · Hyprland %s%s\n' "$DIM" "$OS_NAME" "$GPU_NAME" \
+            "$(have paru && echo "✓" || echo "—")" "${HYPR_VER:-not installed}" "$N")$'\n'
+        out+=" $DIM$(printf '─%.0s' $(seq 1 $((cols - 2))))$N"$'\n'
+        for ((i = top; i < top + view && i < ${#lines[@]}; i++)); do
+            line=${lines[i]}
+            if [[ $line == g:* ]]; then
+                out+=$(printf '  %s// %s%s' "$A" "${line#g:}" "$N")$'\n'; continue
+            fi
+            id=${line#i:}
+            if [[ $id == "$LOCKED" ]]; then mark="[■]"
+            elif ((SEL[$id])); then mark="[${A}■${N}]"
+            else mark="[ ]"; fi
+            tag=""
+            is_installed "$id" && tag="installed"
+            [[ -z $tag ]] && is_aur "$id" && tag="AUR"
+            [[ $id == "$LOCKED" ]] && tag="required"
+            if ((i == cur)); then
+                out+=$(printf ' %s>%s %s %s%-28s%s %s%s%s' "$A" "$N" "$mark" "$B" "${TITLE[$id]}" "$N" "$DIM" "$tag" "$N")$'\n'
+            else
+                out+=$(printf '   %s %-28s %s%s%s' "$mark" "${TITLE[$id]}" "$DIM" "$tag" "$N")$'\n'
+            fi
+        done
+        for ((; i < top + view; i++)); do out+=$'\n'; done
+        out+=" $DIM$(printf '─%.0s' $(seq 1 $((cols - 2))))$N"$'\n'
+        id=${lines[cur]#i:}
+        desc=$(fold -s -w $((cols - 4)) <<<"${DESC[$id]}" | head -n 4 | sed 's/^/  /')
+        out+="$desc"$'\n'
+        [[ -n ${PKGS[$id]} ]] && out+=$(printf '  %spackages: %s%s' "$DIM" "${PKGS[$id]}" "$N")$'\n'
+        out+=$'\n'$(printf '  %s↑↓%s move  %sspace%s select  %sd%s defaults  %sa%s all  %sn%s none  %senter%s continue  %sq%s quit' \
+            "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N" "$B" "$N")
+        printf '%s' "$out"
+
+        IFS= read -rsn1 key || key=q
+        if [[ $key == $'\e' ]]; then
+            IFS= read -rsn2 -t 0.05 rest || rest=""
+            key+=$rest
+        fi
+        case $key in
+            $'\e[A'|k) i=$cur; while ((i > 0)); do i=$((i - 1)); [[ ${lines[i]} == i:* ]] && { cur=$i; break; }; done ;;
+            $'\e[B'|j) i=$cur; while ((i < ${#lines[@]} - 1)); do i=$((i + 1)); [[ ${lines[i]} == i:* ]] && { cur=$i; break; }; done ;;
+            ' '|x)     [[ $id != "$LOCKED" ]] && SEL[$id]=$((1 - SEL[$id])) ;;
+            d)         for id in "${IDS[@]}"; do SEL[$id]=${DEF[$id]}; done ;;
+            a)         for id in "${IDS[@]}"; do SEL[$id]=1; done ;;
+            n)         for id in "${IDS[@]}"; do SEL[$id]=0; done ;;
+            '')        break ;;
+            q|$'\e')   tui_restore; echo "Cancelled. Nothing was changed."; exit 1 ;;
+        esac
+    done
+    tui_restore
+    trap - INT TERM
+}
+
+# ── primitives ────────────────────────────────────────────────────────────────
+# move whatever is at $1 out of the way (first backup keeps the plain .mi-shell.bak name)
+backup() {
+    local dst=$1 to=$1$BAK
+    [[ -e $to || -L $to ]] && to=$1$BAK.$(date +%Y%m%d-%H%M%S)
+    step "backup  $(tilde "$dst") → $(basename "$to")"
+    run mv "$dst" "$to"
+}
+
+# symlink repo file $1 to $2
+link() {
+    local src=$REPO/$1 dst=$2
+    [[ -e $src ]] || die "missing in repo: $1"
+    if [[ -L $dst && $(readlink -f "$dst") == "$(readlink -f "$src")" ]]; then
+        skip "ok      $(tilde "$dst")"; return
+    fi
+    [[ -e $dst || -L $dst ]] && backup "$dst"
+    step "link    $(tilde "$dst") → $1"
+    run mkdir -p "$(dirname "$dst")"
+    run ln -s "$src" "$dst"
+}
+
+# undo link(): remove our symlink, put the first backup back
+unlink_() {
+    local src=$REPO/$1 dst=$2
+    if [[ -L $dst && $(readlink -f "$dst") == "$(readlink -f "$src")" ]]; then
+        step "remove  $(tilde "$dst")"
+        run rm "$dst"
+        if [[ -e $dst$BAK || -L $dst$BAK ]]; then
+            step "restore $(tilde "$dst")"
+            run mv "$dst$BAK" "$dst"
+        fi
+    else
+        skip "skip    $(tilde "$dst") (not linked to this repo)"
+    fi
+}
+
+# files rewritten in place: the first time, back up yours, or note that it didn't exist
+# (in $CREATED) so that --uninstall deletes it instead of restoring something
+created() { [[ -f $CREATED ]] && grep -Fx -- "$1" "$CREATED" >/dev/null; }
+keep() {
+    [[ -e $1$BAK ]] && return 0
+    created "$1" && return 0
+    if [[ -f $1 ]]; then
+        step "backup  $(tilde "$1") → $(basename "$1")$BAK"
+        run cp -a "$1" "$1$BAK"
+    elif ! ((DRY)); then
+        mkdir -p "$(dirname "$CREATED")"; printf '%s\n' "$1" >> "$CREATED"
+    fi
+}
+restore() {
+    if [[ -e $1$BAK ]]; then
+        step "restore $(tilde "$1")"; run mv -f "$1$BAK" "$1"
+    elif created "$1"; then
+        step "remove  $(tilde "$1")"
+        ((DRY)) && return
+        rm -f "$1"
+        grep -Fxv -- "$1" "$CREATED" > "$CREATED.tmp" || true
+        mv "$CREATED.tmp" "$CREATED"
+    fi
+}
+
+# ── packages ──────────────────────────────────────────────────────────────────
+REPO_PKGS=() AUR_PKGS=()
+plan_packages() {
+    local id p
+    declare -A seen=()
+    for id in "${IDS[@]}"; do
+        ((SEL[$id])) || continue
+        for p in ${PKGS[$id]}; do
+            [[ -n ${seen[$p]:-} || -n ${INSTALLED[$p]:-} ]] && continue
+            seen[$p]=1
+            if [[ -n ${INREPO[$p]:-} ]]; then REPO_PKGS+=("$p"); else AUR_PKGS+=("$p"); fi
+        done
+    done
+    # paru itself: from the repos (CachyOS) or bootstrapped from the AUR (plain Arch)
+    local i
+    for i in "${!AUR_PKGS[@]}"; do [[ ${AUR_PKGS[i]} == paru ]] && unset 'AUR_PKGS[i]'; done
+    AUR_PKGS=("${AUR_PKGS[@]}")
+}
+
+sudo_keepalive() {
+    sudo -v || die "sudo is needed to install packages"
+    ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+}
+
+bootstrap_paru() {
+    have paru && return 0
+    if [[ -n ${INREPO[paru]:-} ]]; then
+        sudo pacman -S --needed --noconfirm paru
+        return
+    fi
+    say "Building paru from the AUR"
+    sudo pacman -S --needed --noconfirm base-devel git
+    local tmp; tmp=$(mktemp -d)
+    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
+    (cd "$tmp/paru-bin" && makepkg -si --noconfirm)
+    rm -rf "$tmp"
+}
+
+install_packages() {
+    if ((${#REPO_PKGS[@]})); then
+        say "Installing ${#REPO_PKGS[@]} packages from the repos (pacman -Syu)"
+        if ((YES)); then sudo pacman -Syu --needed --noconfirm "${REPO_PKGS[@]}"
+        else sudo pacman -Syu --needed "${REPO_PKGS[@]}"; fi
+    fi
+    if ((SEL[paru])); then bootstrap_paru; fi
+    if ((${#AUR_PKGS[@]})); then
+        if ! have paru; then
+            warn "no AUR helper: skipped ${AUR_PKGS[*]}"
+            return 0
+        fi
+        say "Installing ${#AUR_PKGS[@]} packages from the AUR (paru)"
+        if ((YES)); then paru -S --needed --noconfirm --skipreview "${AUR_PKGS[@]}"
+        else paru -S --needed "${AUR_PKGS[@]}"; fi
+    fi
+}
+
+# ── configs ───────────────────────────────────────────────────────────────────
+# repo path → home path
+# shellcheck disable=SC2034  # read through a nameref in links()
+declare -A LINKS_base=( [quickshell/mi-shell]=$CONFIG/quickshell/mi-shell [hypr/hyprland.lua]=$CONFIG/hypr/hyprland.lua [hypr/hypridle.conf]=$CONFIG/hypr/hypridle.conf )
+# shellcheck disable=SC2034
+declare -A LINKS_kitty=( [kitty/kitty.conf]=$CONFIG/kitty/kitty.conf )
+# shellcheck disable=SC2034
+declare -A LINKS_fonts=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
+# shellcheck disable=SC2034
+declare -A LINKS_bluetooth=( [wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf )
+links() {   # $1 = item, $2 = link|unlink_
+    local -n map=LINKS_$1
+    local k
+    for k in "${!map[@]}"; do "$2" "$k" "${map[$k]}"; done
+}
+
+# ~/.config/hypr/local.lua: this machine's settings, written once, never overwritten
+make_local_lua() {
+    local dst=$CONFIG/hypr/local.lua kb nv=false apps=""
+    if [[ -e $dst ]]; then skip "ok      $(tilde "$dst") (yours, untouched)"; return; fi
+    kb=$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ {print $2; exit}' || true)
+    [[ $kb =~ ^[a-z,]+$ ]] || kb=us
+    [[ $GPU == nvidia ]] && nv=true
+    ((SEL[dolphin])) && apps+='\n        files    = "dolphin",'
+    ((SEL[helium]))  && apps+='\n        browser  = "helium-browser",'
+    step "create  $(tilde "$dst") (keyboard: $kb, nvidia: $nv)"
+    ((DRY)) && return
+    mkdir -p "$(dirname "$dst")"
+    sed -e "s/^    kb_layout = \"us\",/    kb_layout = \"$kb\",/" \
+        -e "s/^    nvidia = false,/    nvidia = $nv,/" \
+        -e "s/^    apps = {\$/    apps = {$apps/" "$REPO/hypr/local.example.lua" > "$dst"
+}
+
+install_base() {
+    links base link
+    # an old hyprland.conf (Hyprland writes a default one on first start) could be picked
+    # instead of hyprland.lua: set it aside
+    [[ -e $CONFIG/hypr/hyprland.conf && ! -L $CONFIG/hypr/hyprland.conf ]] && backup "$CONFIG/hypr/hyprland.conf"
+    make_local_lua
+    if ((PACKAGES)) && have systemctl && ! systemctl is-enabled bluetooth.service >/dev/null 2>&1; then
+        step "enable  bluetooth.service"
+        run sudo systemctl enable --now bluetooth.service
+    fi
+    return 0
+}
+
+GTK_FILES=("$CONFIG/gtk-3.0/gtk.css" "$CONFIG/gtk-3.0/settings.ini" "$CONFIG/gtk-4.0/gtk.css" "$CONFIG/gtk-4.0/settings.ini")
+install_gtk() {
+    local f
+    for f in "${GTK_FILES[@]}"; do keep "$f"; done
+    step "theme   $(tilde "$DATA/themes/MiShell")"
+    run bash "$REPO/scripts/tema-gtk.sh" >/dev/null
+}
+install_icons() {
+    if [[ -d $DATA/icons/YAMIS || -d /usr/share/icons/yet-another-monochrome-icon-set ]] || ((DRY)); then
+        step "icons   $(tilde "$DATA/icons/YAMIS-Nothing")"
+        run bash "$REPO/scripts/tema-iconos.sh" >/dev/null
+    else
+        warn "YAMIS isn't installed: icons skipped (install yamis-icon-theme-git and run this again)"
+    fi
+}
+uninstall_gtk() {
+    local f
+    for f in "${GTK_FILES[@]}"; do restore "$f"; done
+    if [[ -d $DATA/themes/MiShell ]]; then step "remove  $(tilde "$DATA/themes/MiShell")"; run rm -rf "$DATA/themes/MiShell"; fi
+}
+uninstall_icons() {
+    if [[ -d $DATA/icons/YAMIS-Nothing ]]; then step "remove  $(tilde "$DATA/icons/YAMIS-Nothing")"; run rm -rf "$DATA/icons/YAMIS-Nothing"; fi
+}
+
+install_fonts() {
+    links fonts link
+    if font 'Doto'; then skip "ok      Doto"; return; fi
+    step "fetch   Doto → $(tilde "$DATA/fonts/Doto.ttf")"
+    ((DRY)) && return
+    if curl -fsSL --create-dirs -o "$DATA/fonts/Doto.ttf" "$DOTO_URL"; then
+        fc-cache -f "$DATA/fonts" >/dev/null 2>&1 || true
+    else
+        warn "could not download Doto; get it from https://fonts.google.com/specimen/Doto"
+    fi
+}
+
+CLAUDE_SETTINGS=$HOME/.claude/settings.json
+claude_hooks() { sed "s|@DOTFILES@|$REPO|g" "$REPO/claude/hooks.json"; }
+install_hooks() {
+    have jq || die "the hooks item needs jq"
+    local cur='{}'
+    [[ -f $CLAUDE_SETTINGS ]] && { jq -e . "$CLAUDE_SETTINGS" >/dev/null || die "$(tilde "$CLAUDE_SETTINGS") is not valid JSON"; cur=$(<"$CLAUDE_SETTINGS"); }
+    keep "$CLAUDE_SETTINGS"
+    step "merge   hooks → $(tilde "$CLAUDE_SETTINGS")"
+    ((DRY)) && return
+    mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
+    # per event: drop our entries if already there, then append them (idempotent, keeps your own hooks)
+    jq --argjson h "$(claude_hooks)" '
+        .hooks = reduce ($h.hooks | to_entries[]) as $e (.hooks // {};
+            .[$e.key] = (((.[$e.key] // []) - $e.value) + $e.value))' <<<"$cur" > "$CLAUDE_SETTINGS.tmp"
+    mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+}
+uninstall_hooks() {
+    [[ -f $CLAUDE_SETTINGS ]] || { skip "skip    $(tilde "$CLAUDE_SETTINGS") (none)"; return; }
+    step "remove  hooks from $(tilde "$CLAUDE_SETTINGS")"
+    ((DRY)) && return
+    jq --argjson h "$(claude_hooks)" '
+        .hooks = reduce ($h.hooks | to_entries[]) as $e (.hooks // {};
+            .[$e.key] = ((.[$e.key] // []) - $e.value) | if .[$e.key] == [] then del(.[$e.key]) else . end)
+        | if .hooks == {} then del(.hooks) else . end' "$CLAUDE_SETTINGS" > "$CLAUDE_SETTINGS.tmp"
+    mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+}
+
+install_ollama() {
+    if have systemctl && ! systemctl is-enabled ollama.service >/dev/null 2>&1; then
+        step "enable  ollama.service"
+        run sudo systemctl enable --now ollama.service
+    fi
+    return 0
+}
+
+install_bluetooth() {
+    links bluetooth link
+    if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
+        step "enable  loginctl linger for $USER"
+        run loginctl enable-linger "$USER"
+    fi
+    return 0
+}
+
+install_greeter() {
+    local args=()
+    ((YES)) && args+=(-y)
+    step "sudo greeter/instalar.sh ${args[*]}"
+    ((DRY)) && return
+    sudo bash "$REPO/greeter/instalar.sh" "${args[@]}"
+    ((SEL[bluetooth])) && { step "sudo greeter/sin-sonido.sh"; sudo sh "$REPO/greeter/sin-sonido.sh"; }
+    return 0
+}
+
+configure() {   # $1 = item
+    case $1 in
+        base)      install_base ;;
+        kitty)     links kitty link ;;
+        fonts)     install_fonts ;;
+        gtk)       install_gtk ;;
+        icons)     install_icons ;;
+        ollama)    if ((PACKAGES)); then install_ollama; fi ;;
+        hooks)     install_hooks ;;
+        bluetooth) install_bluetooth ;;
+        greeter)   install_greeter ;;
+        *)         skip "nothing to configure" ;;
+    esac
+}
+unconfigure() {
+    case $1 in
+        base)      links base unlink_; restore "$CONFIG/hypr/hyprland.conf"
+                   skip "kept    $(tilde "$CONFIG/hypr/local.lua") (your settings)" ;;
+        kitty)     links kitty unlink_ ;;
+        fonts)     links fonts unlink_; skip "kept    fonts" ;;
+        gtk)       uninstall_gtk ;;
+        icons)     uninstall_icons ;;
+        hooks)     uninstall_hooks ;;
+        bluetooth) links bluetooth unlink_ ;;
+        greeter)   step "sudo greeter/instalar.sh --uninstall"; ((DRY)) || sudo bash "$REPO/greeter/instalar.sh" --uninstall ;;
+        *)         return 0 ;;
+    esac
+}
+CONFIG_ITEMS=" base kitty fonts gtk icons ollama hooks bluetooth greeter "
+
+# ── uninstall ─────────────────────────────────────────────────────────────────
+if ((UNINSTALL)); then
+    # default: everything this script can undo, minus the login screen unless asked for
+    if [[ $MODE != list ]]; then for id in "${IDS[@]}"; do SEL[$id]=1; done; SEL[greeter]=0; fi
+    ((DRY)) && printf '%sdry run: nothing will change%s\n' "$Y" "$N"
+    for id in "${IDS[@]}"; do
+        ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* && $id != ollama ]] || continue
+        say "Removing: ${TITLE[$id]}"
+        unconfigure "$id"
+    done
+    say "Done. Packages were kept (remove them with pacman -Rns if you want)."
+    exit 0
+fi
+
+# ── plan ──────────────────────────────────────────────────────────────────────
+[[ $MODE == interactive ]] && tui
+SEL[base]=1
+((ARCH_LIKE)) || { ((PACKAGES)) && warn "not an Arch-based system: packages skipped, install them by hand (./install.sh --list)"; PACKAGES=0; }
+((PACKAGES)) && plan_packages
+
+# AUR items need paru
+if ((PACKAGES)) && ((${#AUR_PKGS[@]})) && ! ((SEL[paru])) && ! have paru; then
+    warn "AUR packages selected without paru: they will be skipped (${AUR_PKGS[*]})"
+fi
+
+echo
+say "Plan"
+printf '    %s%s · %s%s\n' "$DIM" "$OS_NAME" "$GPU_NAME" "$N"
+for id in "${IDS[@]}"; do ((SEL[$id])) && printf '    %s■%s %s\n' "$A" "$N" "${TITLE[$id]}"; done
+if ((PACKAGES)); then
+    if ((${#REPO_PKGS[@]})); then
+        printf '\n    %srepos (%d):%s %s\n' "$B" "${#REPO_PKGS[@]}" "$N" "$(fold -s -w 80 <<<"${REPO_PKGS[*]}" | sed '2,$s/^/                /')"
+        printf '    %s(pacman -Syu: updates the rest of the system too, as Arch requires)%s\n' "$DIM" "$N"
+    fi
+    ((${#AUR_PKGS[@]})) && printf '    %sAUR (%d):%s %s\n' "$B" "${#AUR_PKGS[@]}" "$N" "${AUR_PKGS[*]}"
+    ((SEL[paru])) && ! have paru && [[ -z ${INREPO[paru]:-} ]] && printf '    %sparu:%s built from the AUR (paru-bin)\n' "$B" "$N"
+    ((${#REPO_PKGS[@]} + ${#AUR_PKGS[@]})) || printf '\n    %spackages: all installed already%s\n' "$DIM" "$N"
+else
+    printf '\n    %spackages: skipped (--no-packages)%s\n' "$DIM" "$N"
+fi
+if [[ -n $HYPR_VER && $(printf '%s\n' 0.55.0 "$HYPR_VER" | sort -V | head -n1) != 0.55.0 ]]; then
+    warn "Hyprland $HYPR_VER is installed; mi-shell needs 0.55+ (it will be updated with -Syu)"
+fi
+echo
+
+if ((DRY)); then
+    printf '%sdry run: nothing will change%s\n' "$Y" "$N"
+elif ! ((YES)); then
+    read -rp "    Install? [Y/n] " r
+    [[ -z $r || $r == [yY]* ]] || { echo "Cancelled. Nothing was changed."; exit 1; }
+fi
+
+# ── do it ─────────────────────────────────────────────────────────────────────
+if ((PACKAGES)) && ! ((DRY)) && { ((${#REPO_PKGS[@]} + ${#AUR_PKGS[@]})) || ((SEL[paru])) || ((SEL[greeter] + SEL[ollama])) || ! systemctl is-enabled bluetooth.service >/dev/null 2>&1; }; then
+    sudo_keepalive
+fi
+if ((PACKAGES)) && ! ((DRY)); then install_packages; fi
+
+for id in "${IDS[@]}"; do
+    ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* ]] || continue
+    say "${TITLE[$id]}"
+    configure "$id"
+done
+
+((DRY)) && exit 0
+echo
+say "Done."
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    echo "    Hyprland reloads by itself; (re)start the shell with:  qs -c mi-shell kill; qs -c mi-shell -d"
+else
+    echo "    Log out and choose Hyprland on the login screen (or run start-hyprland from a TTY)."
+fi
+echo "    Then: Super+I to pick a wallpaper and accent · Super+H for every shortcut"
+echo "    Wallpapers go in ~/Pictures/Wallpapers (none are included)."
+echo "    This machine's monitors, keyboard and apps: $(tilde "$CONFIG/hypr/local.lua")"
+((SEL[ollama])) && echo "    Local AI: ollama pull qwen2.5:7b"
+((SEL[claude])) && echo "    Claude chat: run  claude  once in a terminal to log in"
+exit 0

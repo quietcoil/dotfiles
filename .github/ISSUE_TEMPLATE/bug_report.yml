@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in mi-shell or the installer doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Output
+      description: "Run `qs -c mi-shell` in a terminal (or `./install.sh --dry-run`) and paste the relevant part."
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "`Hyprland --version | head -1`, `qs --version`, and your distro"
+    validations:
+      required: true
+  - type: dropdown
+    id: gpu
+    attributes:
+      label: GPU
+      options: [NVIDIA, AMD, Intel, Other]

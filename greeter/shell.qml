@@ -2,10 +2,10 @@
 //
 // La lanza greetd como usuario "greeter" dentro de un Hyprland mínimo (greeter/hyprland.lua).
 // Instalada en /etc/greetd/mi-shell/ por greeter/instalar.sh (el usuario greeter no puede leer tu $HOME:
-// el fondo va copiado al lado y la fuente Doto en /usr/share/fonts).
+// el fondo va copiado al lado como wallpaper.png y la fuente Doto en /usr/share/fonts).
 //
 // Probar sin instalar (sale en una ventana normal, no inicia nada):
-//     qs -p ~/Projects/dotfiles/greeter/shell.qml
+//     qs -p greeter/shell.qml                      (fondo opcional: GREETER_WALLPAPER=/ruta/imagen.png)
 //
 // Enter = entrar · Esc = borrar · F1 apagar · F2 reiniciar · F3 suspender (F1/F2: pulsar dos veces)
 // Contraseña mal: el campo tiembla; los mensajes de PAM salen tal cual (faillock: "account locked…").
@@ -25,8 +25,8 @@ ShellRoot {
     readonly property var session: ["/usr/bin/start-hyprland"]
     readonly property var sessionEnv: ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"]
     readonly property string dir: Qt.resolvedUrl(".").toString().replace("file://", "")
-    // instalado: archivos al lado; probando desde dotfiles: los de tu $HOME
-    readonly property string wallpaper: testing ? Quickshell.env("HOME") + "/.local/share/wallpapers/EVA-01-ascii.png" : dir + "EVA-01-ascii.png"
+    // instalado: el que copió instalar.sh al lado (si no hay, fondo negro); probando: $GREETER_WALLPAPER
+    readonly property string wallpaper: testing ? (Quickshell.env("GREETER_WALLPAPER") || "") : dir + "wallpaper.png"
 
     // paleta EVA Nothing (copia de quickshell/mi-shell/Theme.qml)
     readonly property color cBg: "#000000"
@@ -126,7 +126,7 @@ ShellRoot {
 
             Image {
                 anchors.fill: parent
-                source: "file://" + root.wallpaper
+                source: root.wallpaper ? "file://" + root.wallpaper : ""
                 fillMode: Image.PreserveAspectCrop
                 opacity: 0.35
             }

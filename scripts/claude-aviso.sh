@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Avisos de agentes de Claude Code (hooks en ~/.claude/settings.json → claude/settings.json).
+# Avisos de agentes de Claude Code (hooks: claude/hooks.json, los instala ./install.sh --with hooks).
 #   claude-aviso.sh UserPromptSubmit  -> apunta cuándo empezó el turno (para decir cuánto tardó)
 #   claude-aviso.sh Notification      -> el agente te necesita (permiso, pregunta) o lleva rato esperando
 #   claude-aviso.sh Stop              -> el agente ha terminado su turno

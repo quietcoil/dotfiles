@@ -1,30 +1,54 @@
 -- ════════════════════════════════════════════════════════════════════════
 --  Hyprland — configuración para mi-shell  (Hyprland 0.55+, configuración en Lua)
---  Enlazado en ~/.config/hypr/hyprland.lua
---  Comprobar sin aplicar:  Hyprland --verify-config -c ~/Projects/dotfiles/hypr/hyprland.lua
+--  Enlazado en ~/.config/hypr/hyprland.lua (./install.sh)
+--  Comprobar sin aplicar:  Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
+--
+--  Lo propio de cada máquina (monitores, teclado, NVIDIA, apps) va en ~/.config/hypr/local.lua,
+--  fuera del repo. Plantilla y opciones: hypr/local.example.lua
 -- ════════════════════════════════════════════════════════════════════════
+
+-- carpeta del repo: la ruta real de este archivo (Hyprland sigue el enlace), sin "/hypr/hyprland.lua"
+local repo = debug.getinfo(1, "S").source:sub(2):match("^(.*)/hypr/[^/]+$") or "."
+
+-- ajustes de esta máquina (si no hay, valores por defecto; si tiene un error, se avisa y se ignora)
+local function load_local()
+    local path = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr/local.lua"
+    local f = io.open(path, "r")
+    if not f then return {} end
+    f:close()
+    local ok, res = pcall(dofile, path)
+    if ok and type(res) == "table" then return res end
+    print("mi-shell: " .. path .. " ignored: " .. tostring(res))
+    return {}
+end
+local user = load_local()
+local apps = user.apps or {}
 
 local qs       = "qs -c mi-shell"
 local ui       = qs .. " ipc call ui "          -- paneles del shell
-local terminal = "kitty"
-local files    = "dolphin"
-local browser  = "helium-browser"
+local terminal = apps.terminal or "kitty"
+local files    = apps.files    or "xdg-open " .. os.getenv("HOME")     -- el gestor de archivos por defecto
+local browser  = apps.browser  or "xdg-open https://"                  -- el navegador por defecto
+local captura  = "'" .. repo .. "/scripts/captura.sh'"
 
 -- ── pantalla ──────────────────────────────────────────────────────────────
-hl.monitor({ output = "", mode = "1920x1080@60", position = "auto", scale = 1 })
+for _, m in ipairs(user.monitors or { { output = "", mode = "preferred", position = "auto", scale = 1 } }) do
+    hl.monitor(m)
+end
 
--- ── entorno (NVIDIA + temas) ──────────────────────────────────────────────
+-- ── entorno (temas, Wayland; NVIDIA si local.lua lo pide) ──────────────────
 hl.env("XCURSOR_THEME",   "Simp1e-Adw-Dark")
 hl.env("XCURSOR_SIZE",    "24")
 hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("NVD_BACKEND", "direct")
-hl.env("QT_QPA_PLATFORMTHEME", "kde")           -- apps Qt (Dolphin, Kate…) con el estilo de KDE: colores EVA Nothing, Klassy cuadrado, Inter
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
-hl.env("SSH_AUTH_SOCK", os.getenv("XDG_RUNTIME_DIR") .. "/ssh-agent.socket")   -- agente SSH (systemctl --user ssh-agent.socket)
-hl.config({ cursor = { no_hardware_cursors = 1 } })   -- NVIDIA: evita el cursor invisible
+if user.nvidia then
+    hl.env("LIBVA_DRIVER_NAME", "nvidia")
+    hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    hl.env("NVD_BACKEND", "direct")
+    hl.config({ cursor = { no_hardware_cursors = 1 } })   -- evita el cursor invisible
+end
+for k, v in pairs(user.env or {}) do hl.env(k, v) end
 
 -- ── arranque ──────────────────────────────────────────────────────────────
 hl.on("hyprland.start", function()
@@ -74,7 +98,7 @@ hl.config({
     master  = { new_status = "master", mfact = 0.55 },
     animations = { enabled = true },
     input = {
-        kb_layout    = "es",
+        kb_layout    = user.kb_layout or "us",
         follow_mouse = 1,
         numlock_by_default = true,
         sensitivity  = 0,
@@ -200,7 +224,7 @@ hl.bind(M .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call wallpaper toggle"))  
 
 -- ventanas
 hl.bind(M .. " + C",         hl.dsp.window.close())
-hl.bind(M .. " + SHIFT + C", hl.dsp.exec_cmd(os.getenv("HOME") .. "/Projects/dotfiles/scripts/cerrar-app.sh"))  -- cierre completo de la app (SIGTERM, y SIGKILL si no responde)
+hl.bind(M .. " + SHIFT + C", hl.dsp.exec_cmd("'" .. repo .. "/scripts/cerrar-app.sh'"))  -- cierre completo de la app (SIGTERM, y SIGKILL si no responde)
 hl.bind(M .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(M .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(M .. " + M",         hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
@@ -226,12 +250,12 @@ end
 hl.bind(M .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(M .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
--- capturas de pantalla, como en Windows (~/.local/bin/captura: grim + slurp; Spectacle no funciona en Hyprland)
-hl.bind(M .. " + SHIFT + S", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura zona"))   -- seleccionar zona
-hl.bind("Print",             hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura"))        -- pantalla entera
-hl.bind(M .. " + SHIFT + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura editar")) -- zona + pintar/tapar (satty)
-hl.bind(M .. " + SHIFT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura texto"))  -- copiar el texto de una zona (OCR)
-hl.bind(M .. " + SHIFT + P", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/captura color"))  -- cuentagotas
+-- capturas de pantalla, como en Windows (scripts/captura.sh: grim + slurp; Spectacle no funciona en Hyprland)
+hl.bind(M .. " + SHIFT + S", hl.dsp.exec_cmd(captura .. " zona"))   -- seleccionar zona
+hl.bind("Print",             hl.dsp.exec_cmd(captura))        -- pantalla entera
+hl.bind(M .. " + SHIFT + E", hl.dsp.exec_cmd(captura .. " editar")) -- zona + pintar/tapar (satty)
+hl.bind(M .. " + SHIFT + T", hl.dsp.exec_cmd(captura .. " texto"))  -- copiar el texto de una zona (OCR)
+hl.bind(M .. " + SHIFT + P", hl.dsp.exec_cmd(captura .. " color"))  -- cuentagotas
 
 -- ratón: SUPER + arrastrar = mover, SUPER + botón derecho = redimensionar
 hl.bind(M .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
@@ -245,3 +269,6 @@ hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("playerctl play-pause"), { locke
 hl.bind("XF86AudioPause",       hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+-- ── al final: lo que local.lua quiera añadir o cambiar (atajos, reglas…) ──
+if type(user.extra) == "function" then user.extra(hl) end

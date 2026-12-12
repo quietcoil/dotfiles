@@ -1,5 +1,5 @@
 // Updates — paquetes por actualizar (checkupdates: repos, sin tocar la base de datos del sistema;
-// paru -Qua: AUR). Se mira al arrancar y cada 30 min. update() abre una terminal con paru -Syu
+// paru -Qua: AUR). Se mira al arrancar y cada 30 min. update() abre una terminal con paru -Syu (o yay, o pacman)
 // y vuelve a mirar al cerrarla.
 pragma Singleton
 
@@ -45,7 +45,8 @@ Singleton {
     Process {
         id: term
         command: ["kitty", "--class", "mi-shell-update", "--title", "UPDATE", "sh", "-c",
-                  "paru -Syu; echo; read -n1 -rsp 'Done · press any key to close'"]
+                  "if command -v paru >/dev/null; then paru -Syu; elif command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi; " +
+                  "echo; read -n1 -rsp 'Done · press any key to close'"]
         onExited: { root.updating = false; root.check(); }
     }
     Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!Extras.game) root.check() }   // en modo juego no

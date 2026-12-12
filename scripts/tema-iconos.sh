@@ -3,7 +3,9 @@
 # de mi-shell (blanco #f0f0f0 / negro, acento rojo). mi-shell lo usa en el dock y el lanzador.
 # Volver a ejecutarlo tras actualizar YAMIS. No toca el YAMIS original.
 set -euo pipefail
+# YAMIS: copia propia en ~/.local/share/icons/YAMIS, o el paquete del AUR (yamis-icon-theme-git)
 SRC="$HOME/.local/share/icons/YAMIS"
+[[ -d $SRC ]] || SRC=/usr/share/icons/yet-another-monochrome-icon-set
 DST="$HOME/.local/share/icons/YAMIS-Nothing"
 [[ -d $SRC ]] || { echo "No encuentro $SRC"; exit 1; }
 

@@ -72,37 +72,143 @@ Full design notes (Spanish): [`quickshell/mi-shell/DISEÑO.md`](quickshell/mi-sh
 ## ✦ Install
 
 > [!NOTE]
-> These are my personal dotfiles, built for my machine (CachyOS, one 1080p monitor, NVIDIA).
-> Expect to adjust paths and apps. Comments in the code are in Spanish.
+> This is my own desktop, built for me and shared in case you want the same. It's made for
+> **CachyOS / Arch** with Hyprland 0.55+ (Lua config). Code comments are in Spanish.
 
-**Requirements:** Hyprland (Lua config), Quickshell, kitty, `cliphist` + `wl-clip-persist`, `hypridle`, the Doto and JetBrains Mono Nerd fonts, Python 3 (for the ASCII wallpapers).
+On a fresh CachyOS install (any edition, even with no desktop) or Arch, from a terminal or a TTY:
 
 ```sh
-git clone https://github.com/quietcoil/dotfiles ~/Projects/dotfiles
-cd ~/Projects/dotfiles
-
-ln -s "$PWD/quickshell/mi-shell" ~/.config/quickshell/mi-shell
-ln -s "$PWD/hypr/hyprland.lua"   ~/.config/hypr/hyprland.lua
-ln -s "$PWD/kitty/kitty.conf"    ~/.config/kitty/kitty.conf
-
-qs -c mi-shell        # or let Hyprland start it
+sudo pacman -S --needed git
+git clone https://github.com/quietcoil/dotfiles ~/dotfiles
+~/dotfiles/install.sh
 ```
 
-Add your own wallpapers to `wallpapers/` or `~/Pictures/Wallpapers` (images aren't included),
-then pick one with `Super+I`.
+You get a checklist. Pick what you want, read what each item does, press Enter, check the plan, confirm:
 
-**Optional:** `satty` (draw on screenshots) · `tesseract` (OCR) · `fd` (file search) · `wf-recorder` (recording) ·
-`hyprsunset` (night light) · `pacman-contrib` (updates) · `libqalculate` (calculator) · `cava` (spectrum) · `ollama` (local AI)
+```
+ MI-SHELL // INSTALLER                                          [ 01 ] SELECT
+ CachyOS · GeForce RTX 2070 · paru ✓ · Hyprland 0.57.2
+ ────────────────────────────────────────────────────────────────────────────
+  // BASE
+   [■] Desktop                      required
+   [■] AUR helper (paru)            installed
+  // LOOK
+ > [■] Fonts
+   [■] Icons                        AUR
+  // FEATURES
+   [■] Audio spectrum
+   [ ] Screen recording
+ ────────────────────────────────────────────────────────────────────────────
+  Inter for the interface, Doto (dot-matrix clock and titles) and font defaults.
+  packages: inter-font
+
+  ↑↓ move  space select  d defaults  a all  n none  enter continue  q quit
+```
+
+Then log out and choose **Hyprland** on the login screen (or run `start-hyprland` from a TTY).
+`Super+I` to pick a wallpaper and accent color, `Super+H` for every shortcut.
+
+**What it does**
+
+- **Packages**: official repos through `pacman -Syu` (a full update, as Arch requires), AUR through
+  [paru](https://github.com/Morganamilo/paru). CachyOS ships paru; on plain Arch it's built first.
+- **Hardware is detected, not assumed.** NVIDIA settings are only written on NVIDIA. The local AI package
+  matches your GPU (`ollama-cuda` / `ollama-rocm` / `ollama`). Screen recording uses the GPU encoder only on NVIDIA.
+- **Configs are symlinked** from the clone into `~/.config`, so keep the clone where it is.
+  **Nothing is deleted**: any file in the way is moved to `<file>.mi-shell.bak`.
+- **Asks for your password once** (for pacman and services). Running it again only does what's missing.
+- Writes `~/.config/hypr/local.lua` with your keyboard layout, GPU and chosen apps.
+
+**Without the checklist:** `./install.sh --yes` installs the defaults, `--with`/`--without`/`--only a,b`
+change the selection, `--no-packages` only links configs, `--dry-run` shows the plan and changes nothing.
+`./install.sh --list` shows every item with its packages.
+
+### What you can install
+
+■ = selected by default. Everything not in **Base** is optional.
+
+| | Item | What for | Packages |
+|---|---|---|---|
+| **Base** | Desktop ■ | Hyprland + the whole shell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard, screenshots | `hyprland` `quickshell` `kitty` `hypridle` `cliphist` `grim` `slurp` and 20 more (`--list`) |
+| | AUR helper ■ | installs the AUR items below | `paru` |
+| **Look** | Terminal theme ■ · GTK theme ■ | kitty and GTK 3/4 apps in the same palette | — |
+| | Fonts ■ | Inter, Doto (downloaded), font defaults | `inter-font` |
+| | Cursor ■ · Icons ■ | Simp1e cursor · YAMIS icons recolored to the palette | AUR: `xcursor-simp1e-adw-dark` `yamis-icon-theme-git` |
+| **Features** | Audio spectrum ■ | live spectrum next to the song | `cava` |
+| | Night light ■ | warmer screen at night | `hyprsunset` |
+| | Annotate screenshots ■ · OCR ■ · Color picker ■ | `Super+Shift+E` · `T` · `P` | `satty` · `tesseract` · `hyprpicker` |
+| | Launcher extras ■ | file search and calculator / unit conversion | `fd` `libqalculate` |
+| | Screen recording ■ | `Super+Shift+R`, with desktop audio | `wf-recorder` |
+| | Update count ■ · Audio extras ■ | pending updates in the bar · mixer and notification sounds | `pacman-contrib` · `pavucontrol` `sound-theme-freedesktop` |
+| **AI** | Claude chat | `Super+A` with Claude (needs an account) | `claude-code` |
+| | Local AI chat | a local model in the same chat | `ollama-cuda` / `ollama-rocm` / `ollama` |
+| | Claude Code notifications | one card per agent: done / needs you, jump to its window | — |
+| **System** | Login screen | replaces SDDM / Plasma Login with mi-shell's (asks first, can be undone) | `greetd` |
+| | Keep Bluetooth on logout | headphones stay connected across sessions | — |
+| **My apps** | Dolphin · Helium · Spotify | what I use; set as `Super+E` / `Super+B` | `dolphin` `helium-browser-bin` `spotify-launcher` |
+
+## ✦ Configuration
+
+| What | Where |
+|---|---|
+| Monitors, keyboard layout, NVIDIA, default apps, extra binds | `~/.config/hypr/local.lua` (template: [`hypr/local.example.lua`](hypr/local.example.lua)). Not tracked, survives updates |
+| Accent color, wallpaper, dock apps, weather city, night light | `Super+I`. Saved instantly |
+| Projects folder, notes vault, AI models, thresholds | [`quickshell/mi-shell/Config.qml`](quickshell/mi-shell/Config.qml) |
+| Wallpapers | `~/.local/share/wallpapers`, `~/Pictures/Wallpapers` or `wallpapers/` in the repo (images aren't included) |
+
+## ✦ Keybindings
+
+| Keys | Action |
+|---|---|
+| `Super+Return` · `Super+E` · `Super+B` | terminal · file manager · browser (set them in `local.lua`) |
+| `Super+R` | launcher: apps, `=` calculator, `>` run, `?` web, `/` files, `:` emoji, `#` clipboard |
+| `Super+A` · `Super+N` | AI chat · notes + clipboard history |
+| `Super+Tab` | overview of every workspace (drag windows, or press 1–9 to move them) |
+| `Super+D` · `Super+Shift+D` | dev workspace with the projects sidebar · send window there |
+| `Super+Esc` · `Super+I` · `Super+H` | control center · settings · cheat sheet |
+| `Super+L` · `Super+W` | lock · switch wallpaper to ASCII and back |
+| `Print` · `Super+Shift+S` · `Super+Shift+E` | screenshot: full · region · region + annotate |
+| `Super+Shift+T` · `Super+Shift+P` | copy text from a region (OCR) · color picker |
+| `Super+Shift+R` · `Super+Shift+G` | record screen (again = stop) · game mode |
+| `Super+C` · `Super+Shift+C` | close window · kill the app (SIGTERM, then SIGKILL) |
+| `Super+V` · `F` · `M` · `J` · `P` | float · fullscreen · maximize · toggle split · pseudotile |
+| `Super+G` · `Super+,` · `Super+.` | group windows into tabs · previous · next tab |
+| `Super+←↑→↓` · `Super+1…9` (+`Shift`) | focus · workspace (move the window there) |
+
+Scripting: `qs -c mi-shell ipc call toggle dnd|caffeine|night|mic|game` and `qs -c mi-shell ipc call ui <panel>`.
+
+## ✦ Updating and uninstalling
+
+```sh
+cd ~/dotfiles && git pull    # Hyprland and the shell reload by themselves
+./install.sh                 # only needed to add items or packages
+
+./install.sh --uninstall     # remove the links and restore your .mi-shell.bak files
+```
+
+`--uninstall` keeps the packages (remove them with `pacman -Rns` if you want), `local.lua` and the fonts.
+The login screen is only undone with `--uninstall --only greeter`.
+
+## ✦ Troubleshooting
+
+- **Nothing shows up / the bar is missing**: run `qs -c mi-shell` in a terminal and read the error.
+  If `~/.config/quickshell/shell.qml` exists, Quickshell ignores named configs: move it away.
+- **Wrong resolution or keyboard layout**: edit `~/.config/hypr/local.lua` (`hyprctl monitors` lists names and modes).
+  A mistake there is logged and the file is skipped, so the desktop still starts.
+- **Invisible cursor or broken video decoding on NVIDIA**: set `nvidia = true` in `local.lua`.
+- **Check the Hyprland config without applying it**: `Hyprland --verify-config -c ~/.config/hypr/hyprland.lua`
+- **Login screen doesn't appear**: `Ctrl+Alt+F3`, log in, run `start-hyprland`. Go back with `sudo greeter/instalar.sh --uninstall`.
 
 ## ✦ Repository
 
 | Path | What |
 |---|---|
 | [`quickshell/mi-shell/`](quickshell/mi-shell) | the shell: `modules/` (UI), `services/` (audio, media, notifications, weather, VPN…), `shaders/` |
-| [`hypr/`](hypr) | Hyprland config (Lua) and hypridle |
-| [`greeter/`](greeter) | login screen (greetd + Quickshell): `sudo bash greeter/instalar.sh` |
+| [`install.sh`](install.sh) | the installer (`--help`) |
+| [`hypr/`](hypr) | Hyprland config (Lua), hypridle, and the `local.lua` template |
+| [`greeter/`](greeter) | login screen (greetd + Quickshell): `./install.sh --with greeter` |
 | [`kitty/`](kitty) · [`gtk/`](gtk) · [`fontconfig/`](fontconfig) | terminal, GTK theme and fonts in the same palette |
-| [`claude/`](claude) | Claude Code hooks for the agent notifications |
+| [`claude/`](claude) | Claude Code hooks for the agent notifications (`--with hooks`) |
 | [`scripts/`](scripts) | GTK/icon theme generators, screenshots, force-quit, Widevine for Helium |
 | [`wallpapers/tools/`](wallpapers/tools) | ASCII wallpaper generator and print-order maps |
 

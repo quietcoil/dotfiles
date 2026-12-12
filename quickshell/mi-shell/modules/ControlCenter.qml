@@ -424,6 +424,7 @@ PanelWindow {
             // copias (btrbk): cuándo fue la última, cuántas hay, espacio libre y la próxima. Clic = abrir la carpeta
             Rectangle {
                 Layout.fillWidth: true
+                visible: Backups.enabled
                 implicitHeight: 46
                 color: bkArea.containsMouse ? Theme.surfaceHi : Theme.surface
                 border.width: Theme.borderWidth

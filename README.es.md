@@ -1,18 +1,37 @@
 # dotfiles
 
-Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
+Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML). English: [README.md](README.md)
+
+## Instalación
+
+En un CachyOS recién instalado (o Arch), desde una terminal o una TTY:
+
+```sh
+sudo pacman -S --needed git
+git clone https://github.com/quietcoil/dotfiles ~/dotfiles
+~/dotfiles/install.sh
+```
+
+Sale una lista para elegir qué instalar (con la descripción de cada cosa y qué es obligatorio); luego
+enseña el plan y pide confirmación. Instala los paquetes (pacman -Syu y, del AUR, paru, que prepara si
+falta), detecta el hardware (NVIDIA, la versión de Ollama según la GPU) y enlaza las configs; lo que
+estorbe se guarda como `<archivo>.mi-shell.bak`. `--yes` instala lo de por defecto sin preguntar,
+`--dry-run` solo enseña el plan, `--list` lista todo, `--uninstall` lo deshace (los paquetes se quedan). Lo propio de cada máquina (monitores, teclado, NVIDIA, apps) va en
+`~/.config/hypr/local.lua`, fuera del repo (plantilla: `hypr/local.example.lua`).
+Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 
 | Ruta | Qué es |
 |---|---|
 | `quickshell/mi-shell/` | el shell (enlazado en `~/.config/quickshell/mi-shell`) |
-| `hypr/hyprland.lua` | config de Hyprland (enlazada en `~/.config/hypr/hyprland.lua`) |
+| `install.sh` | instalador: enlaces, copias de seguridad, `--dry-run`, `--uninstall` |
+| `hypr/hyprland.lua` | config de Hyprland (enlazada en `~/.config/hypr/hyprland.lua`); lo de cada máquina en `~/.config/hypr/local.lua` |
 | `hypr/hypridle.conf` | bloqueo y apagado de pantalla por inactividad |
 | `kitty/kitty.conf` | terminal con la paleta EVA Nothing |
 | `gtk/MiShell/` | tema GTK (lo instala `scripts/tema-gtk.sh`) |
-| `claude/settings.json` | hooks de Claude Code: avisos de agentes (`scripts/claude-aviso.sh`): una tarjeta por agente que se actualiza (✓ DONE / ● NEEDS YOU), título de la sesión, resumen de la respuesta, cuánto tardó, sonido y botón GO TO WINDOW |
+| `claude/hooks.json` | hooks de Claude Code (`./install.sh --with hooks`): avisos de agentes (`scripts/claude-aviso.sh`): una tarjeta por agente que se actualiza (✓ DONE / ● NEEDS YOU), título de la sesión, resumen de la respuesta, cuánto tardó, sonido y botón GO TO WINDOW |
 | `scripts/tema-gtk.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/tema-iconos.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
-| `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `sudo bash greeter/instalar.sh` |
+| `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `./install.sh --with greeter` (o `sudo greeter/instalar.sh [fondo.png]`; `--uninstall` vuelve al gestor de antes) |
 | `scripts/helium-widevine.sh` | DRM en Helium (Netflix…): copia Widevine de `chromium-widevine` al perfil; repetir al actualizar ese paquete |
 | `scripts/captura.sh` | capturas con grim/slurp: guarda en ~/Pictures/Capturas, copia y avisa |
 | `scripts/cerrar-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |
@@ -23,7 +42,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Atajo | Acción |
 |---|---|
 | Super+Enter / Super+Q | terminal (kitty) |
-| Super+E · Super+B | Dolphin · Helium |
+| Super+E · Super+B | gestor de archivos · navegador (`apps` en `local.lua`) |
 | Super+R | lanzador: apps (también por iniciales, «vsc»), `= 2^10` / `10 usd to eur` calculadora (Enter copia), `> cmd` ejecutar (Ctrl+Enter en terminal), `? texto` buscar en la web |
 | Super+A | chat IA (Claude / local): ↑ recupera la pregunta anterior, Esc para la respuesta, COPY en cada mensaje |
 | Super+N | notas (vault en ~/Documents/notas, un .md por nota) + portapapeles |
@@ -45,7 +64,7 @@ Mi escritorio: CachyOS + Hyprland + **mi-shell** (Quickshell/QML).
 | Super+G · , · . | agrupar en pestañas · pestaña anterior · siguiente |
 | Super+flechas (+Shift) | mover foco (mover ventana) |
 | Super+1…9 (+Shift) | ir a escritorio (llevar ventana) |
-| Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/captura.sh`, enlazado en `~/.local/bin/captura`) |
+| Impr · Super+Shift+S | captura de pantalla entera · de una zona (`scripts/captura.sh`) |
 
 Además: aviso en pantalla al cambiar el volumen (teclas multimedia, rueda en la barra); notificaciones con
 icono, acciones de la app y pausa al pasar el ratón; clic central en el dock = otra ventana de esa app.
@@ -58,7 +77,7 @@ Lanzador (Super+R): `=` calculadora · `>` ejecutar · `?` web · `/` archivos �
 ## Bluetooth al cerrar sesión
 Para que los auriculares no se desconecten al cerrar sesión hacen falta tres cosas:
 `loginctl enable-linger` (el sonido sigue vivo entre sesiones),
-`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (enlazado en `~/.config/wireplumber/`)
+`wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf` (`./install.sh --with bluetooth`)
 y `sudo greeter/sin-sonido.sh` (la pantalla de login no arranca su propio sonido).
 
 ## Dependencias opcionales

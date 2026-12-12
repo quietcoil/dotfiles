@@ -8,7 +8,7 @@
 //   services/                datos (música, audio, sensores, chat…)
 //   components/              bloques reutilizables (botones, textos, iconos)
 //
-// Atajos (ver ~/Projects/dotfiles/hypr/hyprland.lua):
+// Atajos (ver hypr/hyprland.lua en el repo):
 //   Super+A chat IA · Super+N notas/portapapeles · Super+Tab ventanas · Super+D código
 //   Super+R lanzador · Super+Escape centro de control · Super+H chuleta de atajos · Super+I ajustes 
 import QtQuick

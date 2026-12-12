@@ -34,7 +34,7 @@ Singleton {
     function reset() {
         a.accent = "#d71921";
         a.wallpaper = home + "/.local/share/wallpapers/EVA-01.jpg";
-        a.dockApps = ["org.kde.dolphin", "helium", "steam"];
+        a.dockApps = ["kitty"];
         a.nightTemp = 4000;
         a.weatherLocation = "";
         a.clockSeconds = true;
@@ -57,7 +57,7 @@ Singleton {
             id: a
             property string accent: "#d71921"
             property string wallpaper: root.home + "/.local/share/wallpapers/EVA-01.jpg"
-            property var dockApps: ["org.kde.dolphin", "helium", "steam"]
+            property var dockApps: ["kitty"]
             property int nightTemp: 4000
             property string weatherLocation: ""
             property bool clockSeconds: true
