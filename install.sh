@@ -130,20 +130,27 @@ have Hyprland && HYPR_VER=$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[
 # id | group | on by default | packages | title | description
 # Packages found in the official repos go to pacman; the rest come from the AUR (paru).
 ITEMS_TABLE="
-base|BASE|1|hyprland quickshell kitty hypridle hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland cliphist wl-clipboard wl-clip-persist jq curl git grim slurp playerctl pipewire pipewire-pulse wireplumber libpulse libnotify networkmanager xdg-user-dirs python-numpy python-pillow ttf-jetbrains-mono-nerd|Desktop|Required. Hyprland and Quickshell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard history, screenshots and media keys. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected).
+base|BASE|1|hyprland quickshell kitty hyprpolkitagent xdg-desktop-portal-hyprland qt6-wayland wl-clipboard jq curl git playerctl pipewire pipewire-pulse wireplumber libpulse libnotify xdg-user-dirs ttf-jetbrains-mono-nerd|Desktop|Required: the rest builds on it. Hyprland and Quickshell (bar, dock, launcher, notifications, control center, lock screen, overview, media keys), with audio (PipeWire) and kitty, the terminal the shell opens for updates, projects and commands. Links the shell and Hyprland configs and writes ~/.config/hypr/local.lua for this machine (keyboard layout and GPU detected).
 paru|BASE|1|paru|AUR helper (paru)|Installs the packages marked AUR below. CachyOS ships it; on plain Arch it is built from the AUR (paru-bin). Without it, AUR items are skipped.
 drivers|HARDWARE|1|$DRV_PKGS|Graphics drivers|$DRV_NOTE Also the CPU microcode ($UCODE). A reboot loads new drivers.
 bluetooth|HARDWARE|$BT|bluez bluez-utils|Bluetooth|$( ((BT)) && echo "Adapter found." || echo "No adapter found: leave it off unless you'll plug one in.") Bluetooth service and the Bluetooth section in the control center (pair, connect, battery of your headphones).
 laptop|HARDWARE|$LAPTOP|brightnessctl upower|Laptop|$( ((LAPTOP)) && echo "Laptop detected." || echo "No battery or backlight found.") Battery in the bar (warning at 10 %) and the brightness keys, with the on-screen bar.
 kitty|LOOK|1||Terminal theme|kitty config in the shell's palette, with the accent color you pick in Super+I.
-fonts|LOOK|1|inter-font|Fonts|Inter for the interface, Doto (dot-matrix clock and titles, downloaded from Google Fonts) and font defaults (fontconfig).
+fonts|LOOK|1|inter-font|Fonts|Doto (the dot-matrix clock and titles, downloaded from Google Fonts) and Inter for the interface.
+fontconfig|LOOK|1||Font defaults|Makes Inter and JetBrains Mono Nerd Font the system-wide defaults (sans and monospace), with tuned rendering. Leave it off to keep your own defaults.
 gtk|LOOK|1||GTK theme|MiShell theme for GTK 3/4 apps: same palette, square corners, dark.
 cursor|LOOK|1|xcursor-simp1e-adw-dark|Cursor|Simp1e Adwaita Dark cursor.
 icons|LOOK|1|yamis-icon-theme-git|Icons|YAMIS monochrome icons, recolored to the shell's palette (YAMIS-Nothing). Used in the dock and the launcher; without them, app icons are shown in black and white.
+screenshots|FEATURES|1|grim slurp|Screenshots|Print: full screen · Super+Shift+S: a region. Saved to Pictures/Capturas and copied to the clipboard.
+clipboard|FEATURES|1|cliphist wl-clip-persist|Clipboard history|# in the launcher and in the notes panel, with images. Copied text also survives closing the app it came from.
+idle|FEATURES|1|hypridle|Auto lock|Locks after 10 minutes, turns the screen off after 15, and locks before suspending. Videos and games keep it awake.
+network|FEATURES|1|networkmanager|Network panel|Wi-Fi, connections and VPN toggles in the control center (NetworkManager, the CachyOS default).
+ascii|FEATURES|1|python-numpy python-pillow|ASCII wallpapers|Super+W turns the wallpaper into colored ASCII art that prints itself line by line. Generated the first time you pick each wallpaper.
+monitor|FEATURES|1|btop|System monitor|Click on the CPU/GPU/RAM sensors or MONITOR in the control center. Opens your own system monitor if you have one (Plasma, GNOME, Mission Center), otherwise btop.
 spectrum|FEATURES|1|cava|Audio spectrum|Live spectrum next to the song in the bar and the music panel.
 night|FEATURES|1|hyprsunset|Night light|Warmer screen at night, from the control center (temperature in Super+I).
-annotate|FEATURES|1|satty|Annotate screenshots|Super+Shift+E: select a region and draw, blur or crop on it. Also an EDIT button on every screenshot.
-ocr|FEATURES|1|tesseract $TESS|Text from screen (OCR)|Super+Shift+T: select a region and copy the text in it.
+annotate|FEATURES|1|satty grim slurp|Annotate screenshots|Super+Shift+E: select a region and draw, blur or crop on it. Also an EDIT button on every screenshot.
+ocr|FEATURES|1|tesseract $TESS grim slurp|Text from screen (OCR)|Super+Shift+T: select a region and copy the text in it.
 picker|FEATURES|1|hyprpicker|Color picker|Super+Shift+P: copy the color of any pixel.
 search|FEATURES|1|fd libqalculate|Launcher extras|File search (/ in the launcher) and calculator with unit and currency conversion (=).
 record|FEATURES|1|wf-recorder|Screen recording|Super+Shift+R, with desktop audio. Uses the NVIDIA encoder if there is one, the CPU otherwise.
@@ -191,7 +198,7 @@ list_items() {
     local id g=""
     for id in "${IDS[@]}"; do
         [[ ${GROUP[$id]} != "$g" ]] && { g=${GROUP[$id]}; printf '\n%s// %s%s\n' "$A" "$g" "$N"; }
-        printf '  %s %-10s %-26s %s%s%s\n' "$( ((DEF[$id])) && echo "$ON" || echo "$OFF")" "$id" "${TITLE[$id]}" "$DIM" "${PKGS[$id]:-—}" "$N"
+        printf '  %s %-12s %-26s %s%s%s\n' "$( ((DEF[$id])) && echo "$ON" || echo "$OFF")" "$id" "${TITLE[$id]}" "$DIM" "${PKGS[$id]:-—}" "$N"
     done
     printf '\n%s = selected by default (hardware items: when that hardware was found)\n' "$ON"
 }
@@ -412,11 +419,13 @@ install_packages() {
 # ── configs ───────────────────────────────────────────────────────────────────
 # repo path → home path
 # shellcheck disable=SC2034  # read through a nameref in links()
-declare -A LINKS_base=( [quickshell/mi-shell]=$CONFIG/quickshell/mi-shell [hypr/hyprland.lua]=$CONFIG/hypr/hyprland.lua [hypr/hypridle.conf]=$CONFIG/hypr/hypridle.conf )
+declare -A LINKS_base=( [quickshell/mi-shell]=$CONFIG/quickshell/mi-shell [hypr/hyprland.lua]=$CONFIG/hypr/hyprland.lua )
+# shellcheck disable=SC2034
+declare -A LINKS_idle=( [hypr/hypridle.conf]=$CONFIG/hypr/hypridle.conf )
 # shellcheck disable=SC2034
 declare -A LINKS_kitty=( [kitty/kitty.conf]=$CONFIG/kitty/kitty.conf )
 # shellcheck disable=SC2034
-declare -A LINKS_fonts=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
+declare -A LINKS_fontconfig=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
 # shellcheck disable=SC2034
 declare -A LINKS_btsession=( [wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-sesion.conf )
 links() {   # $1 = item, $2 = link|unlink_
@@ -458,6 +467,18 @@ enable_service() {
     run sudo systemctl enable --now "$1"
 }
 
+# NetworkManager: only turned on if nothing else manages the network (two managers fight)
+install_network() {
+    local other
+    for other in systemd-networkd.service connman.service netctl.service; do
+        if systemctl is-enabled "$other" >/dev/null 2>&1; then
+            warn "$other is managing the network: NetworkManager left off (the network panel needs it)"
+            return 0
+        fi
+    done
+    enable_service NetworkManager.service
+}
+
 install_drivers() {
     if ((CHWD)) && ((CHWD_TODO)) && ((PACKAGES)); then
         step "sudo chwd -a (CachyOS hardware detection)"
@@ -493,7 +514,6 @@ uninstall_icons() {
 }
 
 install_fonts() {
-    links fonts link
     if font 'Doto'; then skip "ok      Doto"; return; fi
     step "fetch   Doto → $(tilde "$DATA/fonts/Doto.ttf")"
     ((DRY)) && return
@@ -557,6 +577,9 @@ configure() {   # $1 = item
         base)      install_base ;;
         kitty)     links kitty link ;;
         fonts)     install_fonts ;;
+        fontconfig) links fontconfig link ;;
+        idle)      links idle link ;;
+        network)   install_network ;;
         gtk)       install_gtk ;;
         icons)     install_icons ;;
         ollama)    if ((PACKAGES)); then install_ollama; fi ;;
@@ -573,7 +596,9 @@ unconfigure() {
         base)      links base unlink_; restore "$CONFIG/hypr/hyprland.conf"
                    skip "kept    $(tilde "$CONFIG/hypr/local.lua") (your settings)" ;;
         kitty)     links kitty unlink_ ;;
-        fonts)     links fonts unlink_; skip "kept    fonts" ;;
+        fonts)     skip "kept    fonts" ;;
+        fontconfig) links fontconfig unlink_ ;;
+        idle)      links idle unlink_ ;;
         gtk)       uninstall_gtk ;;
         icons)     uninstall_icons ;;
         hooks)     uninstall_hooks ;;
@@ -582,7 +607,7 @@ unconfigure() {
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base drivers bluetooth kitty fonts gtk icons ollama hooks bt-session greeter "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ollama hooks bt-session greeter "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then
@@ -590,7 +615,7 @@ if ((UNINSTALL)); then
     if [[ $MODE != list ]]; then for id in "${IDS[@]}"; do SEL[$id]=1; done; SEL[greeter]=0; fi
     ((DRY)) && printf '%sdry run: nothing will change%s\n' "$Y" "$N"
     for id in "${IDS[@]}"; do
-        ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* && ! " ollama drivers bluetooth " == *" $id "* ]] || continue
+        ((SEL[$id])) && [[ $CONFIG_ITEMS == *" $id "* && ! " ollama drivers bluetooth network " == *" $id "* ]] || continue
         say "Removing: ${TITLE[$id]}"
         unconfigure "$id"
     done
@@ -599,8 +624,8 @@ if ((UNINSTALL)); then
 fi
 
 # ── plan ──────────────────────────────────────────────────────────────────────
-[[ $MODE == interactive ]] && tui
-SEL[base]=1
+if [[ $MODE == interactive ]]; then tui; SEL[base]=1; fi
+((SEL[base])) || [[ -L $CONFIG/quickshell/mi-shell ]] || warn "Desktop not selected: the other items assume the shell and Hyprland config are installed"
 ((ARCH_LIKE)) || { ((PACKAGES)) && warn "not an Arch-based system: packages skipped, install them by hand (./install.sh --list)"; PACKAGES=0; }
 ((PACKAGES)) && plan_packages
 
@@ -645,7 +670,7 @@ needs_sudo() {
     ((SEL[greeter])) && return 0
     ((SEL[drivers])) && ((CHWD_TODO)) && return 0
     local svc
-    for svc in bluetooth:bluetooth.service ollama:ollama.service; do
+    for svc in bluetooth:bluetooth.service ollama:ollama.service network:NetworkManager.service; do
         ((SEL[${svc%%:*}])) && ! systemctl is-enabled "${svc#*:}" >/dev/null 2>&1 && return 0
     done
     return 1

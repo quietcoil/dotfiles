@@ -22,6 +22,12 @@ First public release.
 - Laptops: battery in the bar (warning at 10 %), brightness keys with the on-screen bar
 - Control center hides the Bluetooth section when there's no adapter
 - Plain-text checklist on the Linux console (TTY)
+- Fully modular: Desktop is a minimal core; screenshots, clipboard history, auto lock, network panel,
+  ASCII wallpapers, system monitor and font defaults are their own items. Hyprland and the GTK settings
+  only apply the theme, icons and cursor that are installed, so declined items don't override yours
+- Shell fallbacks: normal wallpaper if the ASCII one can't be made, any installed system monitor
+  (or btop / top), a clear message if the screenshot tools are missing
+- NetworkManager is only turned on if no other network manager is in use
 - Works on any GPU: screen recording uses NVENC only with NVIDIA (libx264 otherwise)
 - Update button uses paru, yay or pacman, whichever is installed
 - Backup status (btrbk) only appears if btrbk is configured; no false warnings without it

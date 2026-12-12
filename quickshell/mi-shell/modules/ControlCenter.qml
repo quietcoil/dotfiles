@@ -470,7 +470,7 @@ PanelWindow {
                 Btn { Layout.fillWidth: true; text: "SETTINGS";   onClicked: Ui.toggle("settings") }
                 Btn { Layout.fillWidth: true; text: "SYSTEM";     onClicked: { Ui.control = false; Quickshell.execDetached(["systemsettings"]); } }
                 Btn { Layout.fillWidth: true; text: "AUDIO";     onClicked: { Ui.control = false; Quickshell.execDetached(["pavucontrol"]); } }
-                Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Quickshell.execDetached(["plasma-systemmonitor"]); } }
+                Btn { Layout.fillWidth: true; text: "MONITOR";   onClicked: { Ui.control = false; Config.openMonitor(); } }
                 Btn { Layout.fillWidth: true; text: "NOTES";     onClicked: { Ui.control = false; Ui.notes = true; } }
                 Btn { Layout.fillWidth: true; text: "AI";        onClicked: { Ui.control = false; Ui.chat = true; } }
             }

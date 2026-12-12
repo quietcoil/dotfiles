@@ -71,6 +71,8 @@ Scope {
                 asynchronous: false        // ya está en caché (la cargó "next"): cambio instantáneo, sin parpadeo
                 // se fija al arrancar y al terminar cada dibujado (mientras, sigue la imagen vieja)
                 Component.onCompleted: if (root.loaded) source = win.src(root.dots)
+                // sin versión ASCII (aún no hecha, o falta python-numpy/pillow): la normal
+                onStatusChanged: if (status === Image.Error && root.dots) source = win.src(false)
             }
 
             // capa de arriba: la imagen nueva, "impresa" por el shader
@@ -80,7 +82,11 @@ Scope {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 visible: false
-                onStatusChanged: win.tryStart()
+                onStatusChanged: {
+                    // la versión ASCII no existe: volver al fondo normal en vez de quedarse en negro
+                    if (status === Image.Error && root.dots) { root.dots = false; return; }
+                    win.tryStart();
+                }
             }
             Image {
                 id: orderImg                     // orden del contorno (wallpapers/tools/print_order.py)

@@ -30,10 +30,12 @@ jobs:
           unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME   # the runner points them at its real home
           ./install.sh --list
           ./install.sh --dry-run --no-packages --with bt-session,hooks
-          ./install.sh -y --no-packages --only base,kitty,fonts
+          ./install.sh -y --no-packages --only base,kitty,fontconfig,idle
           test -L "$HOME/.config/quickshell/mi-shell"
           test -L "$HOME/.config/kitty/kitty.conf"
+          test -L "$HOME/.config/hypr/hypridle.conf"
+          test -L "$HOME/.config/fontconfig/fonts.conf"
           test -f "$HOME/.config/hypr/local.lua"
-          ./install.sh -y --no-packages --only base,kitty,fonts   # idempotent
-          ./install.sh --uninstall --only base,kitty,fonts
+          ./install.sh -y --no-packages --only base,kitty,fontconfig,idle   # idempotent
+          ./install.sh --uninstall --only base,kitty,fontconfig,idle
           test ! -e "$HOME/.config/quickshell/mi-shell"

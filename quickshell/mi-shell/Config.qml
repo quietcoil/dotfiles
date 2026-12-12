@@ -52,6 +52,14 @@ Singleton {
     readonly property string localUrl: "http://127.0.0.1:11434/api/chat"
     readonly property string localKeepAlive: "5m"                     // tras esto sin usarlo, sale de la VRAM (y al abrir un juego, al momento)
 
+    // monitor del sistema (clic en los sensores de la barra, MONITOR en el centro de control):
+    // el primero que esté instalado; si no hay ninguno, btop (o top) en la terminal
+    function openMonitor() {
+        Quickshell.execDetached(["sh", "-c",
+            "for m in plasma-systemmonitor gnome-system-monitor missioncenter; do command -v $m >/dev/null && exec $m; done; " +
+            "command -v btop >/dev/null && exec kitty --title btop btop; exec kitty --title top top"]);
+    }
+
     // música: la app que se abre desde el panel (y la que manda en la barra)
     readonly property string musicApp: "spotify-launcher"
 

@@ -7,6 +7,8 @@
 set -e
 src="$1"
 [ -f "$src" ] || { echo "no existe: $src" >&2; exit 1; }
+# sin python-numpy / python-pillow no se puede: el fondo se ve igual, solo sin versión ASCII
+python3 -c 'import numpy, PIL' 2>/dev/null || exit 0
 tools="$(dirname "$(readlink -f "$0")")"
 stem="$(basename "${src%.*}")"
 alt="${src%.*}-ascii.png"

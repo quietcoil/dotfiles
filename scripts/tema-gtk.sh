@@ -19,24 +19,28 @@ windowcontrols > button, headerbar .titlebutton { min-width: 0; min-height: 0; p
 CSS
 cp "$HOME/.config/gtk-4.0/gtk.css" "$HOME/.config/gtk-3.0/gtk.css"
 sed -i -e '/-gtk-icon-size/s/ -gtk-icon-size: 0;//' -e '/@import/d' "$HOME/.config/gtk-3.0/gtk.css"
+# iconos, cursor y fuente: solo si están instalados (si no, se quedan los que tengas)
+hay_tema() { [[ -f $HOME/.local/share/icons/$1/index.theme || -f /usr/share/icons/$1/index.theme ]]; }
+ICONOS=""; hay_tema YAMIS-Nothing && ICONOS=YAMIS-Nothing
+CURSOR=""; hay_tema Simp1e-Adw-Dark && CURSOR=Simp1e-Adw-Dark
+FUENTE=""; fc-list : family 2>/dev/null | grep -i '^Inter' >/dev/null && FUENTE="Inter 10"
 for v in 3.0 4.0; do
-    cat > "$HOME/.config/gtk-$v/settings.ini" <<INI
-[Settings]
-gtk-theme-name=MiShell
-gtk-icon-theme-name=YAMIS-Nothing
-gtk-font-name=Inter 10
-gtk-cursor-theme-name=Simp1e-Adw-Dark
-gtk-cursor-theme-size=24
-gtk-application-prefer-dark-theme=1
-gtk-decoration-layout=:
-gtk-enable-primary-paste=false
-INI
+    {
+        echo "[Settings]"
+        echo "gtk-theme-name=MiShell"
+        [[ -n $ICONOS ]] && echo "gtk-icon-theme-name=$ICONOS"
+        [[ -n $FUENTE ]] && echo "gtk-font-name=$FUENTE"
+        [[ -n $CURSOR ]] && printf 'gtk-cursor-theme-name=%s\ngtk-cursor-theme-size=24\n' "$CURSOR"
+        echo "gtk-application-prefer-dark-theme=1"
+        echo "gtk-decoration-layout=:"
+        echo "gtk-enable-primary-paste=false"
+    } > "$HOME/.config/gtk-$v/settings.ini"
 done
 
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface gtk-theme MiShell
-    gsettings set org.gnome.desktop.interface icon-theme YAMIS-Nothing
-    gsettings set org.gnome.desktop.interface font-name "Inter 10"
+    [[ -n $ICONOS ]] && gsettings set org.gnome.desktop.interface icon-theme "$ICONOS"
+    [[ -n $FUENTE ]] && gsettings set org.gnome.desktop.interface font-name "$FUENTE"
     gsettings set org.gnome.desktop.interface color-scheme prefer-dark
     gsettings set org.gnome.desktop.interface accent-color red 2>/dev/null || true
 fi

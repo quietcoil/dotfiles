@@ -131,23 +131,25 @@ change the selection, `--no-packages` only links configs, `--dry-run` shows the 
 
 ### What you can install
 
-■ = selected by default. Everything not in **Base** is optional.
+■ = selected by default. Everything except **Desktop** is optional, and what you leave out isn't installed
+or configured: the shell hides or explains what's missing, and the theme, icons and cursor are only applied if installed.
 
 | | Item | What for | Packages |
 |---|---|---|---|
-| **Base** | Desktop ■ | Hyprland + the whole shell: bar, dock, launcher, notifications, control center, lock screen, overview, clipboard, screenshots | `hyprland` `quickshell` `kitty` `hypridle` `cliphist` `grim` `slurp` and 20 more (`--list`) |
+| **Base** | Desktop (required) | Hyprland + Quickshell: bar, dock, launcher, notifications, control center, lock screen, overview, media keys, audio. kitty too: the shell opens it for updates, projects and commands | `hyprland` `quickshell` `kitty` `pipewire` … 18 in all (`--list`) |
 | | AUR helper ■ | installs the AUR items below | `paru` |
 | **Hardware** | Graphics drivers ■ | right driver for each GPU + CPU microcode (CachyOS: `chwd`) | detected: `mesa` `vulkan-intel` / `vulkan-radeon` / `nvidia-open-dkms` … |
 | | Bluetooth ■ if found | Bluetooth service + control center section | `bluez` `bluez-utils` |
 | | Laptop ■ if found | battery in the bar, brightness keys with the on-screen bar | `brightnessctl` `upower` |
 | **Look** | Terminal theme ■ · GTK theme ■ | kitty and GTK 3/4 apps in the same palette | — |
-| | Fonts ■ | Inter, Doto (downloaded), font defaults | `inter-font` |
+| | Fonts ■ · Font defaults ■ | Doto + Inter · make them the system-wide defaults (leave off to keep yours) | `inter-font` |
 | | Cursor ■ · Icons ■ | Simp1e cursor · YAMIS icons recolored to the palette | AUR: `xcursor-simp1e-adw-dark` `yamis-icon-theme-git` |
-| **Features** | Audio spectrum ■ | live spectrum next to the song | `cava` |
-| | Night light ■ | warmer screen at night | `hyprsunset` |
-| | Annotate screenshots ■ · OCR ■ · Color picker ■ | `Super+Shift+E` · `T` · `P` | `satty` · `tesseract` · `hyprpicker` |
-| | Launcher extras ■ | file search and calculator / unit conversion | `fd` `libqalculate` |
-| | Screen recording ■ | `Super+Shift+R`, with desktop audio | `wf-recorder` |
+| **Features** | Screenshots ■ · Clipboard history ■ | `Print` / `Super+Shift+S` · `#` in the launcher, with images | `grim` `slurp` · `cliphist` `wl-clip-persist` |
+| | Auto lock ■ · Network panel ■ | lock after 10 min, screen off after 15 · Wi-Fi and VPN in the control center | `hypridle` · `networkmanager` |
+| | ASCII wallpapers ■ · System monitor ■ | `Super+W` · click on the sensors (yours if you have one, else btop) | `python-numpy` `python-pillow` · `btop` |
+| | Audio spectrum ■ · Night light ■ | live spectrum next to the song · warmer screen at night | `cava` · `hyprsunset` |
+| | Annotate ■ · OCR ■ · Color picker ■ | `Super+Shift+E` · `T` · `P` | `satty` · `tesseract` · `hyprpicker` |
+| | Launcher extras ■ · Screen recording ■ | file search and calculator · `Super+Shift+R` with desktop audio | `fd` `libqalculate` · `wf-recorder` |
 | | Update count ■ · Audio extras ■ | pending updates in the bar · mixer and notification sounds | `pacman-contrib` · `pavucontrol` `sound-theme-freedesktop` |
 | **AI** | Claude chat | `Super+A` with Claude (needs an account) | `claude-code` |
 | | Local AI chat | a local model in the same chat | `ollama-cuda` / `ollama-rocm` / `ollama` |

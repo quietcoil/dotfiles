@@ -335,7 +335,7 @@ PanelWindow {
             spacing: 12
             readonly property bool open: sensHover.hovered
             HoverHandler { id: sensHover }
-            TapHandler { onTapped: Quickshell.execDetached(["plasma-systemmonitor"]) }
+            TapHandler { onTapped: Config.openMonitor() }
             Repeater {
                 model: [
                     { name: "CPU", main: SysMon.cpuTemp + "°", use: SysMon.cpuUse, lvl: SysMon.cpuLevel },
@@ -395,14 +395,15 @@ PanelWindow {
                                                                                      : (dev.percentage <= 1 ? dev.percentage * 100 : dev.percentage))
             readonly property bool charging: present && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged
                                                          || dev.state === UPowerDeviceState.PendingCharge)
-            readonly property int lvl: charging ? 0 : (pct <= 10 ? 2 : (pct <= 20 ? 1 : 0))
+            // sin batería (PC de sobremesa) el nivel es siempre 0: nada de avisos
+            readonly property int lvl: !present || charging || !dev.ready ? 0 : (pct <= 10 ? 2 : (pct <= 20 ? 1 : 0))
             readonly property int secs: !present ? 0 : (charging ? dev.timeToFull : dev.timeToEmpty)
             visible: present
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: batRow.implicitWidth
             implicitHeight: bar.itemH
             HoverHandler { id: batHover }
-            onLvlChanged: if (lvl === 2) Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution",
+            onLvlChanged: if (present && lvl === 2) Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution",
                                                                    "Battery low · " + pct + "%", "Plug in the charger"])
             Row {
                 id: batRow

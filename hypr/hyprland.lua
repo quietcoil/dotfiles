@@ -36,10 +36,23 @@ for _, m in ipairs(user.monitors or { { output = "", mode = "preferred", positio
     hl.monitor(m)
 end
 
--- ── entorno (temas, Wayland; NVIDIA si local.lua lo pide) ──────────────────
-hl.env("XCURSOR_THEME",   "Simp1e-Adw-Dark")
-hl.env("XCURSOR_SIZE",    "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- ── temas: solo los que estén instalados (./install.sh los deja elegir; si no, los tuyos) ──
+local home = os.getenv("HOME")
+local function exists(p) local f = io.open(p, "r"); if f then f:close(); return true end; return false end
+local function installed(kind, name)     -- en tu carpeta o en la del sistema
+    local d = os.getenv("XDG_DATA_HOME") or (home .. "/.local/share")
+    return exists(d .. "/" .. kind .. "/" .. name .. "/index.theme") or exists("/usr/share/" .. kind .. "/" .. name .. "/index.theme")
+end
+local cursor   = installed("icons", "Simp1e-Adw-Dark") and "Simp1e-Adw-Dark" or nil
+local gtkTheme = installed("themes", "MiShell")
+local icons    = installed("icons", "YAMIS-Nothing")
+
+-- ── entorno (Wayland; NVIDIA si local.lua lo pide) ─────────────────────────
+if cursor then
+    hl.env("XCURSOR_THEME",   cursor)
+    hl.env("XCURSOR_SIZE",    "24")
+    hl.env("HYPRCURSOR_SIZE", "24")
+end
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 if user.nvidia then
@@ -58,11 +71,13 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-clip-persist --clipboard regular")               -- lo copiado sobrevive al cerrar la app
     hl.exec_cmd("wl-paste --type text  --watch cliphist store")      -- historial del portapapeles
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    hl.exec_cmd("hyprctl setcursor Simp1e-Adw-Dark 24")
+    if cursor then hl.exec_cmd("hyprctl setcursor " .. cursor .. " 24") end
     -- apps GTK con el tema MiShell (scripts/tema-gtk.sh); KDE puede cambiarlo al iniciar su sesión
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme MiShell")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme YAMIS-Nothing")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
+    if gtkTheme then
+        hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme MiShell")
+        hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
+    end
+    if icons then hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme YAMIS-Nothing") end
 end)
 
 -- ── aspecto: cuadrado, bordes finos, transparencia suave ──────────────────

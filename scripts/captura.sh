@@ -28,6 +28,8 @@ avisar() {
   ) >/dev/null 2>&1 &
 }
 
+[ "$1" = color ] || { command -v grim >/dev/null && command -v slurp >/dev/null; } || falta "grim / slurp" "grim slurp"
+
 case "$1" in
   zona)
     g="$(slurp)" || exit 0
