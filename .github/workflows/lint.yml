@@ -27,6 +27,7 @@ jobs:
       - name: installer (clean home, no packages)
         run: |
           export HOME="$(mktemp -d)"
+          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME   # the runner points them at its real home
           ./install.sh --list
           ./install.sh --dry-run --no-packages --with bluetooth,hooks
           ./install.sh -y --no-packages --only base,kitty,fonts
