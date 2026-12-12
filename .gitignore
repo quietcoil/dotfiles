@@ -7,3 +7,6 @@ helium/*/Cached Theme.pak
 # fondos: no se suben (imágenes de otros artistas); solo las herramientas
 wallpapers/*
 !wallpapers/tools/
+
+# fondo de la nueva pestaña de Helium (versión ASCII de un fondo): tampoco se sube
+helium/eva-nothing-theme/images/ntp.png
