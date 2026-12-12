@@ -39,6 +39,8 @@ First public release.
   (they used to wait forever); the network section hides without NetworkManager; the lock screen
   falls back to the normal wallpaper; the wallpaper picker explains where to put images
 - Login screen `--uninstall` works on systems that had no display manager (back to the TTY)
+- No display manager (a minimal install that boots to the text console): the login screen is
+  preselected, and if it's left out the installer says to type `start-hyprland` after logging in
 - Works on any GPU: screen recording uses NVENC only with NVIDIA (libx264 otherwise)
 - Update button uses paru, yay or pacman, whichever is installed
 - Backup status (btrbk) only appears if btrbk is configured; no false warnings without it

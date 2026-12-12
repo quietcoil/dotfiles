@@ -83,6 +83,8 @@ BT=0;     compgen -G "$R/sys/class/bluetooth/hci*" >/dev/null && BT=1
 LAPTOP=0
 if compgen -G "$R/sys/class/backlight/*" >/dev/null; then LAPTOP=1; fi
 for b in "$R"/sys/class/power_supply/*; do [[ -r $b/type && $(<"$b/type") == Battery && ! -e $b/scope ]] && LAPTOP=1; done
+# the display manager that starts at boot, if any (none: you log in on the text console)
+DM=$(readlink "$R/etc/systemd/system/display-manager.service" 2>/dev/null || true); DM=${DM##*/}
 UCODE=""
 case $(grep -m1 vendor_id "$R/proc/cpuinfo" 2>/dev/null) in
     *GenuineIntel*) UCODE=intel-ucode ;;
@@ -160,7 +162,7 @@ audio|FEATURES|1|pavucontrol sound-theme-freedesktop|Audio extras|Full audio mix
 claude|AI|0|claude-code|Claude chat|Super+A: quick questions to Claude from the bar. Needs a Claude account (run claude once to log in).
 ollama|AI|0|$OLLAMA|Local AI chat|A local model in the same chat ($OLLAMA for your GPU). Starts the Ollama service; then run: ollama pull qwen2.5:7b (about 5 GB).
 hooks|AI|0||Claude Code notifications|One card per Claude Code agent: done / needs you, with a button to jump to its window. Merged into ~/.claude/settings.json.
-greeter|SYSTEM|0|greetd|Login screen|Replaces your login screen (SDDM, Plasma Login…) with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/install.sh --uninstall.
+greeter|SYSTEM|$([[ -z $DM ]] && echo 1 || echo 0)|greetd|Login screen|$([[ -z $DM ]] && echo "No login screen found: right now you log in on the text console." || echo "Current one: ${DM%.service}.") Replaces it with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/install.sh --uninstall.
 bt-session|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
 dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
 helium|APPS|0|helium-browser-bin|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking.
@@ -703,8 +705,11 @@ else
 fi
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     echo "    Hyprland reloads by itself; (re)start the shell with:  qs -c mi-shell kill; qs -c mi-shell -d"
+elif ((SEL[greeter])) || [[ -n $DM ]]; then
+    echo "    Log out (or reboot) and choose Hyprland on the login screen."
 else
-    echo "    Log out and choose Hyprland on the login screen (or run start-hyprland from a TTY)."
+    echo "    There's no login screen: log in on the text console and type  start-hyprland"
+    echo "    (or run ./install.sh --only greeter for mi-shell's login screen)."
 fi
 echo "    Then: Super+I to pick a wallpaper and accent · Super+H for every shortcut"
 echo "    Wallpapers go in ~/Pictures/Wallpapers (none are included)."
