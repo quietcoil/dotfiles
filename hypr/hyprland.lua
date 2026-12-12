@@ -7,8 +7,15 @@
 --  fuera del repo. Plantilla y opciones: hypr/local.example.lua
 -- ════════════════════════════════════════════════════════════════════════
 
--- carpeta del repo: la ruta real de este archivo (Hyprland sigue el enlace), sin "/hypr/hyprland.lua"
-local repo = debug.getinfo(1, "S").source:sub(2):match("^(.*)/hypr/[^/]+$") or "."
+-- carpeta del repo: la ruta real de este archivo, sin "/hypr/hyprland.lua". Hyprland lo carga por el
+-- enlace (~/.config/hypr/hyprland.lua), así que hay que seguirlo hasta el repo con readlink -f
+local function realpath(p)
+    local ok, h = pcall(io.popen, "readlink -f '" .. p:gsub("'", "'\\''") .. "'")
+    if not ok or not h then return p end
+    local r = h:read("*l"); h:close()
+    return (r and r ~= "") and r or p
+end
+local repo = realpath(debug.getinfo(1, "S").source:sub(2)):match("^(.*)/hypr/[^/]+$") or "."
 
 -- ajustes de esta máquina (si no hay, valores por defecto; si tiene un error, se avisa y se ignora)
 local function load_local()
