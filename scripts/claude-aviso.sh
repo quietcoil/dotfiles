@@ -76,7 +76,7 @@ if [[ $event == Notification ]]; then
         sound message-new-instant
     fi
 else
-    kind=done; urgency=normal
+    kind='done'; urgency=normal
     took="" s=0 start=0
     if [[ -f $state/$session.start ]]; then
         start=$(cat "$state/$session.start")
@@ -86,7 +86,7 @@ else
     echo "$now" > "$state/$session.stopped"
     # turno corto (< 20 s): acabas de irte de la ventana; basta con marcar el escritorio en la barra
     if [[ -f $state/$session.start ]] && (( s < 20 )) && [[ -z $CLAUDE_AVISO_FORCE ]]; then
-        qs -c mi-shell ipc call agents mark "$ws" done "$addr" >/dev/null 2>&1
+        qs -c mi-shell ipc call agents mark "$ws" "done" "$addr" >/dev/null 2>&1
         exit 0
     fi
     (( s >= 30 )) && sound complete

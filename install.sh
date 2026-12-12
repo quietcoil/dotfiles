@@ -29,9 +29,9 @@ if [[ -t 1 ]]; then
     else
         A=$'\e[31m' OK=$'\e[32m' DIM=$'\e[2m'
     fi
-    Y=$'\e[33m' B=$'\e[1m' N=$'\e[0m' REV=$'\e[7m'
+    Y=$'\e[33m' B=$'\e[1m' N=$'\e[0m'
 else
-    A= OK= DIM= Y= B= N= REV=
+    A='' OK='' DIM='' Y='' B='' N=''
 fi
 say()  { printf '%s==>%s %s%s%s\n' "$A" "$N" "$B" "$*" "$N"; }
 step() { printf '    %s%s%s\n' "$OK" "$*" "$N"; }
