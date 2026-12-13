@@ -67,7 +67,8 @@ Singleton {
     }
 
     // when a wallpaper is picked: its ASCII version as an image, for the lock screen (the wallpaper
-    // itself is drawn by glyphcast). Only if missing; prepared goes up when done
+    // itself is drawn by glyphcast). Only if missing or older than glyphcast (a new version draws
+    // differently); prepared goes up when done
     property int prepared: 0
     property bool ready: false
     // one at a time: if the wallpaper changes while one is being made (at startup it changes from
@@ -75,7 +76,7 @@ Singleton {
     onWallpaperChanged: if (!prep.running) prepare()
     function prepare() {
         prep.target = root.wallpaper;
-        prep.command = ["sh", "-c", '[ -s "$3" ] || { [ -x "$1" ] && mkdir -p "$(dirname "$3")" && "$1" render "$2" "$3"; }; exit 0',
+        prep.command = ["sh", "-c", '[ -s "$3" ] && [ "$3" -nt "$1" ] || { [ -x "$1" ] && mkdir -p "$(dirname "$3")" && "$1" render "$2" "$3"; }; exit 0',
                         "sh", Config.glyphcast, root.wallpaper, Config.asciiFor(root.wallpaper)];
         prep.running = true;
     }

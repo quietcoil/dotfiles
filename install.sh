@@ -592,6 +592,9 @@ install_glyphcast() {
     if ! log=$(cargo install --locked --git "$GLYPHCAST_GIT" --root "$HOME/.local" glyphcast 2>&1); then
         printf '%s\n' "$log" | tail -n 5 >&2
         warn "could not build glyphcast: the plain wallpaper is used"
+    elif [[ $log == *Replac* ]] && have qs; then
+        # updated: the daemon still running is the old one; mi-shell starts the new one
+        qs -c mi-shell ipc call wallpaper restart >/dev/null 2>&1 || true
     fi
     return 0
 }

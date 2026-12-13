@@ -198,6 +198,7 @@ Scripting: `qs -c mi-shell ipc call toggle dnd|caffeine|night|mic|game` and `qs 
 ```sh
 cd ~/dotfiles && git pull    # Hyprland and the shell reload by themselves
 ./install.sh                 # only needed to add items or packages
+./install.sh --only ascii    # update glyphcast (the wallpaper) to its latest version
 
 ./install.sh --uninstall     # remove the links and restore your .mi-shell.bak files
 ```

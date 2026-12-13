@@ -97,6 +97,13 @@ Scope {
         function toggle(): void { root.send(["toggle"]); }
         function ascii(): void { root.send(["ascii"]); }
         function normal(): void { root.send(["normal"]); }
+        // after updating glyphcast (install.sh calls it): the running one is the old binary
+        function restart(): void { if (root.started) stop.running = true; }
+    }
+    Process {
+        id: stop
+        command: ["pkill", "-f", "^" + Config.glyphcast + " daemon "]
+        onExited: launch.running = true
     }
 
     // fallback: no glyphcast, the plain wallpaper
