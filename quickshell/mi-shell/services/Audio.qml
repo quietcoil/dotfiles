@@ -4,6 +4,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
@@ -14,6 +15,17 @@ Singleton {
     readonly property bool muted: ready ? sink.audio.muted : false
     readonly property bool bluetooth: sink !== null && (sink.name || "").startsWith("bluez")
     readonly property string name: sink ? shortName(sink) : "—"
+
+    // battery of the Bluetooth output (headphones), from UPower. They are matched by the address:
+    // PipeWire calls the output "bluez_output.58_18_62_79_47_70.1" and UPower ".../dev_58_18_62_79_47_70".
+    // -1 = no battery (not Bluetooth, or the device doesn't report it).
+    readonly property string btAddr: bluetooth ? ((sink.name.match(/^bluez_output\.([0-9A-Fa-f_]+)/) || [])[1] || "") : ""
+    readonly property var btDevice: btAddr === "" ? null
+        : (UPower.devices.values.find(d => (d.nativePath || "").endsWith("dev_" + btAddr)) ?? null)
+    readonly property int btBattery: !btDevice ? -1
+        : Math.round(btDevice.percentage <= 1 ? btDevice.percentage * 100 : btDevice.percentage)
+    readonly property bool btCharging: btDevice !== null && (btDevice.state === UPowerDeviceState.Charging
+        || btDevice.state === UPowerDeviceState.FullyCharged || btDevice.state === UPowerDeviceState.PendingCharge)
 
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio !== null)
 

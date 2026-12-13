@@ -36,7 +36,7 @@ Singleton {
     readonly property int gpuLevel: level(gpuTemp, Config.gpuTemp)
     readonly property int ramLevel: level(ramUse, Config.ramUse)
     function word(l) { return ["OK", "HIGH", "CRIT"][l]; }
-    function color(l) { return [Theme.ok, Theme.warn, Theme.accent][l]; }
+    function color(l) { return [Theme.ok, Theme.warn, Theme.danger][l]; }
 
     Process {
         running: true

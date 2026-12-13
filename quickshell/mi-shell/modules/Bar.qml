@@ -287,10 +287,19 @@ PanelWindow {
         Sep {}
 
         // audio output.  Wheel = volume, click = mute
+        // With Bluetooth headphones: their battery as a small dot-matrix glyph after the volume
+        // (components/BatteryGlyph.qml); hover shows the %. Amber ≤ 20 %, red ≤ 10 % (the % stays
+        // visible and one warning goes out); green while charging.
         Item {
+            id: audioItem
+            readonly property bool hasBat: Audio.btBattery >= 0
+            readonly property int batLvl: !hasBat || Audio.btCharging ? 0 : (Audio.btBattery <= 10 ? 2 : (Audio.btBattery <= 20 ? 1 : 0))
+            onBatLvlChanged: if (batLvl === 2) Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution",
+                                                                     "Headphones low · " + Audio.btBattery + "%", "Charge them soon"])
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: audioRow.implicitWidth
             implicitHeight: bar.itemH
+            HoverHandler { id: audioHover }
             RowLayout {
                 id: audioRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -313,6 +322,22 @@ PanelWindow {
                     text: Math.round(Audio.volume * 100) + "%"
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
+                }
+                BatteryGlyph {
+                    visible: audioItem.hasBat
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.leftMargin: 4
+                    percent: Audio.btBattery
+                    level: audioItem.batLvl
+                    charging: Audio.btCharging
+                }
+                Label {
+                    visible: audioItem.hasBat && (audioHover.hovered || audioItem.batLvl > 0 || Audio.btCharging)
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.leftMargin: -2
+                    text: Audio.btBattery + "%"
+                    color: audioItem.batLvl > 0 ? SysMon.color(audioItem.batLvl) : (Audio.btCharging ? Theme.ok : Theme.textDim)
+                    font.pixelSize: 9
                 }
             }
             MouseArea {

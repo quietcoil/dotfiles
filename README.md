@@ -32,7 +32,7 @@ automatically the first time you pick a wallpaper.
 
 | | |
 |---|---|
-| **Bar** | workspaces, active window, clock, weather, now playing with a live audio spectrum (cava), Bluetooth, CPU/GPU/RAM, updates, toggles |
+| **Bar** | workspaces, active window, clock, weather, now playing with a live audio spectrum (cava), Bluetooth headphones with their battery, CPU/GPU/RAM, updates, toggles |
 | **Launcher** `Super+R` | apps (fuzzy, also by initials: `vsc`), with one-character modes: `=` calculator and unit/currency conversion · `>` run · `?` web · `/` files · `:` emoji · `#` clipboard |
 | **AI chat** `Super+A` | quick questions to Claude or to a local model through Ollama |
 | **Notes** `Super+N` | Markdown vault, one `.md` per note, plus clipboard history |

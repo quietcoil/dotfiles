@@ -15,6 +15,7 @@ Singleton {
     readonly property color accent:    Settings.accent   // EVA red by default: active / important (changed in Settings)
     readonly property color ok:        "#7fb03a"   // EVA green
     readonly property color warn:      "#e28c2f"   // orange
+    readonly property color danger:    "#d71921"   // EVA red, fixed: critical states stay red whatever the accent
 
     // backgrounds with soft transparency (the bar and the panels)
     readonly property color glass:     Qt.rgba(0, 0, 0, 0.82)
