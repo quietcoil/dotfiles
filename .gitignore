@@ -7,5 +7,7 @@ helium/*/Cached Theme.pak
 # wallpapers: not uploaded (other artists' images)
 wallpapers/*
 
-# Helium's new tab background (ASCII version of a wallpaper): not uploaded either
-helium/eva-nothing-theme/images/ntp.png
+# Helium's theme: made on each machine by scripts/helium-theme.py from your accent and wallpaper
+helium/eva-nothing-theme/manifest.json
+helium/eva-nothing-theme/images/
+helium/eva-nothing-theme/.stamp

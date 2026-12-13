@@ -165,7 +165,7 @@ hooks|AI|0||Claude Code notifications|One card per Claude Code agent: done / nee
 greeter|SYSTEM|$([[ -z $DM ]] && echo 1 || echo 0)|greetd|Login screen|$([[ -z $DM ]] && echo "No login screen found: right now you log in on the text console." || echo "Current one: ${DM%.service}.") Replaces it with mi-shell's, twin of the lock screen. Asks before switching; undo with greeter/install.sh --uninstall.
 bt-session|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you log out or switch session (WirePlumber setting + loginctl linger).
 dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
-helium|APPS|0|helium-browser-bin|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking.
+helium|APPS|0|helium-browser-bin python-pillow|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking. With a theme that follows your accent and wallpaper.
 spotify|APPS|0|spotify-launcher|Spotify|Shown in the bar and the music panel, with search.
 "
 IDS=()
@@ -616,6 +616,8 @@ configure() {   # $1 = item
         bt-session) install_bt_session ;;
         greeter)   install_greeter ;;
         ascii)     install_glyphcast ;;
+        helium)    step "theme   helium/eva-nothing-theme (load it once: chrome://extensions → Load unpacked)"
+                   ((DRY)) || python3 -I "$REPO/scripts/helium-theme.py" --force >/dev/null || warn "could not make the Helium theme" ;;
         *)         skip "nothing to configure" ;;
     esac
 }
@@ -638,7 +640,7 @@ unconfigure() {
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter helium "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then

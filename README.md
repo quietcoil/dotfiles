@@ -226,7 +226,7 @@ The login screen is only undone with `--uninstall --only greeter`.
 | [`greeter/`](greeter) | login screen (greetd + Quickshell): `./install.sh --with greeter` |
 | [`kitty/`](kitty) · [`gtk/`](gtk) · [`fontconfig/`](fontconfig) | terminal, GTK theme and fonts in the same palette |
 | [`claude/`](claude) | Claude Code hooks for the agent notifications (`--with hooks`) |
-| [`scripts/`](scripts) | GTK/icon theme generators, screenshots, force-quit, Widevine for Helium |
+| [`scripts/`](scripts) | GTK/icon theme generators, the Helium theme (follows your accent and wallpaper), screenshots, force-quit, Widevine for Helium |
 
 ## ✦ Credits
 
