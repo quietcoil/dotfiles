@@ -4,9 +4,8 @@
 # Helium generates it when it loads the theme
 helium/*/Cached Theme.pak
 
-# wallpapers: not uploaded (other artists' images); only the tools
+# wallpapers: not uploaded (other artists' images)
 wallpapers/*
-!wallpapers/tools/
 
 # Helium's new tab background (ASCII version of a wallpaper): not uploaded either
 helium/eva-nothing-theme/images/ntp.png

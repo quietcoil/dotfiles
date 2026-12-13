@@ -7,17 +7,14 @@ import Quickshell
 Singleton {
     readonly property string home: Quickshell.env("HOME")
 
-    // wallpaper: two versions; Super+W switches between them by "printing" them (modules/Wallpaper.qml)
-    //   ASCII version:  wallpapers/tools/ascii_wallpaper.py
-    //   drawing order:  wallpapers/tools/print_order.py  (the grid ascii_wallpaper.py prints)
+    // wallpaper: two versions, the image and its ASCII art; Super+W switches between them by
+    // "printing" them. Drawn by glyphcast (modules/Wallpaper.qml), a separate program
+    readonly property string glyphcast:      home + "/.local/bin/glyphcast"     // install.sh puts it there
     readonly property string wallpaper:      Settings.wallpaper                  // picked in Settings (Super+I)
-    // each wallpaper's ASCII version sits next to it: EVA-01.jpg → EVA-01-ascii.png (Settings makes it if missing)
-    readonly property string wallpaperAlt:   wallpaper.replace(/\.[^.\/]+$/, "") + "-ascii.png"
-    // "printing" order of each version (made by wallpapers/tools/prepare.sh in the cache);
-    // until it exists, Wallpaper.qml uses the generic one in assets/wallpaper/
-    readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/mi-shell/wallpaper/"
-    function wallpaperOrder(ascii) {
-        return wallpaperCache + wallpaper.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + (ascii ? "-ascii.png" : "-lines.png");
+    // the ASCII version as an image, for the lock screen (Settings makes it with glyphcast render)
+    readonly property string wallpaperAlt:   asciiFor(wallpaper)
+    function asciiFor(path) {
+        return (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/mi-shell/lock/" + path.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + ".png";
     }
     readonly property int wallpaperDrawMs: 4000       // how long the "printing" takes (outline + fill)
 

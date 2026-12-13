@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The wallpaper is drawn by [glyphcast](https://github.com/quietcoil/glyphcast), a separate Rust
+  program (`ascii` item: built into `~/.local/bin`). The ASCII art follows the image's contours
+  with line glyphs, is made at each monitor's resolution and needs no pre-generated files; the
+  print traces each line and jumps to the nearest next one. Replaces `Wallpaper.qml`'s shader and the
+  Python tools (`wallpapers/tools/`, `shaders/print.frag`, python-numpy/pillow no longer needed)
+- The nozzle follows the accent color; the lock screen's ASCII background is made with `glyphcast render`
+- Bar: battery of the Bluetooth headphones next to the volume
+
 ## 1.0.0 — 2026-12-12
 
 First public release.

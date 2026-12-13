@@ -148,7 +148,7 @@ screenshots|FEATURES|1|grim slurp|Screenshots|Print: full screen · Super+Shift+
 clipboard|FEATURES|1|cliphist wl-clip-persist|Clipboard history|# in the launcher and in the notes panel, with images. Copied text also survives closing the app it came from.
 idle|FEATURES|1|hypridle|Auto lock|Locks after 10 minutes, turns the screen off after 15, and locks before suspending. Videos and games keep it awake.
 network|FEATURES|1|networkmanager|Network panel|Wi-Fi, connections and VPN toggles in the control center (NetworkManager, the CachyOS default).
-ascii|FEATURES|1|python-numpy python-pillow|ASCII wallpapers|Super+W turns the wallpaper into colored ASCII art that prints itself line by line. Generated the first time you pick each wallpaper.
+ascii|FEATURES|1||ASCII wallpapers|Super+W turns the wallpaper into colored ASCII art that prints itself line by line, like a 3D printer. Draws the wallpaper with glyphcast, built from source into ~/.local/bin (installs Rust if missing). Without it, the plain wallpaper.
 monitor|FEATURES|1|btop|System monitor|Click on the CPU/GPU/RAM sensors or MONITOR in the control center. Opens your own system monitor if you have one (Plasma, GNOME, Mission Center), otherwise btop.
 spectrum|FEATURES|1|cava|Audio spectrum|Live spectrum next to the song in the bar and the music panel.
 night|FEATURES|1|hyprsunset|Night light|Warmer screen at night, from the control center (temperature in Super+I).
@@ -577,6 +577,25 @@ install_greeter() {
     return 0
 }
 
+GLYPHCAST_GIT=https://github.com/quietcoil/glyphcast
+install_glyphcast() {
+    if ! have cargo; then
+        ((PACKAGES)) || { warn "glyphcast needs Rust (cargo): skipped"; return 0; }
+        step "sudo pacman -S rust"
+        run sudo pacman -S --needed --noconfirm rust || { warn "could not install Rust: no ASCII wallpaper"; return 0; }
+    fi
+    # rustup without a toolchain yet
+    if have rustup && ! rustup default >/dev/null 2>&1; then step "rustup default stable"; run rustup default stable; fi
+    step "build   glyphcast → $(tilde "$HOME/.local/bin/glyphcast")"
+    ((DRY)) && return
+    local log
+    if ! log=$(cargo install --locked --git "$GLYPHCAST_GIT" --root "$HOME/.local" glyphcast 2>&1); then
+        printf '%s\n' "$log" | tail -n 5 >&2
+        warn "could not build glyphcast: the plain wallpaper is used"
+    fi
+    return 0
+}
+
 configure() {   # $1 = item
     case $1 in
         base)      install_base ;;
@@ -593,6 +612,7 @@ configure() {   # $1 = item
         hooks)     install_hooks ;;
         bt-session) install_bt_session ;;
         greeter)   install_greeter ;;
+        ascii)     install_glyphcast ;;
         *)         skip "nothing to configure" ;;
     esac
 }
@@ -609,10 +629,13 @@ unconfigure() {
         hooks)     uninstall_hooks ;;
         bt-session) links btsession unlink_ ;;
         greeter)   step "sudo greeter/install.sh --uninstall"; ((DRY)) || sudo bash "$REPO/greeter/install.sh" --uninstall ;;
+        ascii)     if [[ -x $HOME/.local/bin/glyphcast ]]; then
+                       step "remove  $(tilde "$HOME/.local/bin/glyphcast")"; run cargo uninstall --root "$HOME/.local" glyphcast
+                   fi ;;
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ollama hooks bt-session greeter "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then

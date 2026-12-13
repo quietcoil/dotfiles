@@ -66,20 +66,23 @@ Singleton {
         }
     }
 
-    // when a wallpaper is picked: make what it lacks (ASCII version for Super+W and the "printing" maps)
-    // with wallpapers/tools/prepare.sh. When done, prepared goes up and the wallpaper reloads its maps
+    // when a wallpaper is picked: its ASCII version as an image, for the lock screen (the wallpaper
+    // itself is drawn by glyphcast). Only if missing; prepared goes up when done
     property int prepared: 0
     property bool ready: false
-    // (the path is set here, not with a binding on command: the binding could update AFTER the
-    //  process started, which then prepared the previous wallpaper)
-    onWallpaperChanged: {
-        prep.running = false;
-        prep.command = ["sh", "-c", 'sh "$(readlink -f "$2/../../wallpapers/tools/prepare.sh")" "$1"', "sh", root.wallpaper, Quickshell.shellDir];
+    // one at a time: if the wallpaper changes while one is being made (at startup it changes from
+    // the default to yours right away), the next one starts when it ends
+    onWallpaperChanged: if (!prep.running) prepare()
+    function prepare() {
+        prep.target = root.wallpaper;
+        prep.command = ["sh", "-c", '[ -s "$3" ] || { [ -x "$1" ] && mkdir -p "$(dirname "$3")" && "$1" render "$2" "$3"; }; exit 0',
+                        "sh", Config.glyphcast, root.wallpaper, Config.asciiFor(root.wallpaper)];
         prep.running = true;
     }
     Process {
         id: prep
-        onExited: root.prepared++
+        property string target
+        onExited: { root.prepared++; if (target !== root.wallpaper) root.prepare(); }
     }
 
     // the accent in Hyprland too (active window border) and in kitty (cursor, selection,

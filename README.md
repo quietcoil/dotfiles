@@ -20,9 +20,10 @@ EVA-01 × Nothing × brutalism: dot-matrix type, square corners, dark glass, one
 
 ## ✦ ASCII wallpaper
 
-`Super+W` turns the wallpaper into colored ASCII art. It "prints" itself line by line, following
-the shapes of the image like a 3D printer. The ASCII version and its print order are generated
-automatically the first time you pick a wallpaper.
+`Super+W` turns the wallpaper into colored ASCII art. It "prints" itself like a 3D printer: the
+outlines first, then the fill growing out from them, with a nozzle in your accent color. The
+wallpaper is drawn by [glyphcast](https://github.com/quietcoil/glyphcast), its own program, at
+each monitor's resolution. Nothing to generate: pick a wallpaper and it's ready.
 
 <div align="center">
 <img src="docs/ascii.gif" alt="the wallpaper printing itself as ASCII art" width="100%">
@@ -148,7 +149,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | | Cursor ■ · Icons ■ | Simp1e cursor · YAMIS icons recolored to the palette | AUR: `xcursor-simp1e-adw-dark` `yamis-icon-theme-git` |
 | **Features** | Screenshots ■ · Clipboard history ■ | `Print` / `Super+Shift+S` · `#` in the launcher, with images | `grim` `slurp` · `cliphist` `wl-clip-persist` |
 | | Auto lock ■ · Network panel ■ | lock after 10 min, screen off after 15 · Wi-Fi and VPN in the control center | `hypridle` · `networkmanager` |
-| | ASCII wallpapers ■ · System monitor ■ | `Super+W` · click on the sensors (yours if you have one, else btop) | `python-numpy` `python-pillow` · `btop` |
+| | ASCII wallpapers ■ · System monitor ■ | `Super+W` · click on the sensors (yours if you have one, else btop) | [glyphcast](https://github.com/quietcoil/glyphcast) (built with Rust) · `btop` |
 | | Audio spectrum ■ · Night light ■ | live spectrum next to the song · warmer screen at night | `cava` · `hyprsunset` |
 | | Annotate ■ · OCR ■ · Color picker ■ | `Super+Shift+E` · `T` · `P` | `satty` · `tesseract` · `hyprpicker` |
 | | Launcher extras ■ · Screen recording ■ | file search and calculator · `Super+Shift+R` with desktop audio | `fd` `libqalculate` · `wf-recorder` |
@@ -218,14 +219,13 @@ The login screen is only undone with `--uninstall --only greeter`.
 
 | Path | What |
 |---|---|
-| [`quickshell/mi-shell/`](quickshell/mi-shell) | the shell: `modules/` (UI), `services/` (audio, media, notifications, weather, VPN…), `shaders/` |
+| [`quickshell/mi-shell/`](quickshell/mi-shell) | the shell: `modules/` (UI), `services/` (audio, media, notifications, weather, VPN…) |
 | [`install.sh`](install.sh) | the installer (`--help`) |
 | [`hypr/`](hypr) | Hyprland config (Lua), hypridle, and the `local.lua` template |
 | [`greeter/`](greeter) | login screen (greetd + Quickshell): `./install.sh --with greeter` |
 | [`kitty/`](kitty) · [`gtk/`](gtk) · [`fontconfig/`](fontconfig) | terminal, GTK theme and fonts in the same palette |
 | [`claude/`](claude) | Claude Code hooks for the agent notifications (`--with hooks`) |
 | [`scripts/`](scripts) | GTK/icon theme generators, screenshots, force-quit, Widevine for Helium |
-| [`wallpapers/tools/`](wallpapers/tools) | ASCII wallpaper generator and print-order maps |
 
 ## ✦ Credits
 
