@@ -83,16 +83,17 @@ Singleton {
     Process {
         id: prep
         property string target
-        onExited: { root.prepared++; if (target !== root.wallpaper) root.prepare(); else root.themeHelium(); }
+        onExited: { root.prepared++; if (target !== root.wallpaper) root.prepare(); else root.themeApps(); }
     }
 
-    // Helium's theme follows the accent and the wallpaper (its ASCII version, made above):
-    // dotfiles/scripts/helium-theme.py, which does nothing if neither changed. Helium shows it
-    // the next time it starts. Only where Helium is installed
-    function themeHelium() {
+    // Helium's and Vesktop's themes follow the accent and the wallpaper (its ASCII version, made
+    // above): dotfiles/scripts/{helium,vesktop}-theme.py, which do nothing if neither changed.
+    // Helium shows it the next time it starts, Vesktop at once. Only for the apps installed
+    function themeApps() {
         Quickshell.execDetached(["sh", "-c",
-            'command -v helium-browser >/dev/null || exit 0; exec python3 -I "$1"',
-            "sh", Quickshell.shellDir + "/../../scripts/helium-theme.py"]);
+            'command -v helium-browser >/dev/null && python3 -I "$1/helium-theme.py"; ' +
+            'command -v vesktop >/dev/null && python3 -I "$1/vesktop-theme.py"; exit 0',
+            "sh", Quickshell.shellDir + "/../../scripts"]);
     }
 
     // the accent in Hyprland too (active window border) and in kitty (cursor, selection,
@@ -107,6 +108,6 @@ Singleton {
             'new=$(printf "# written by mi-shell (Settings.qml) when the accent changes\\ncursor %s\\nselection_background %s\\nactive_tab_background %s\\nactive_border_color %s\\n" "$1" "$1" "$1" "$1"); ' +
             '[ "$(cat "$f" 2>/dev/null)" = "$new" ] && exit 0; printf "%s\\n" "$new" > "$f"; pkill -USR1 -x kitty; exit 0',
             "sh", accent]);
-        if (!prep.running) themeHelium();
+        if (!prep.running) themeApps();
     }
 }

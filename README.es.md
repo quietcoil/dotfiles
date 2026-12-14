@@ -35,6 +35,7 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | `scripts/gtk-theme.sh` | tema GTK "MiShell" (paleta EVA Nothing, cuadrado) para Nautilus y demás |
 | `scripts/icon-theme.sh` | crea el tema de iconos YAMIS-Nothing (YAMIS con la paleta) |
 | `greeter/` | pantalla de inicio de sesión (greetd + Quickshell), gemela del bloqueo; `./install.sh --with greeter` (o `sudo greeter/install.sh [fondo.png]`; `--uninstall` vuelve al gestor de antes) |
+| `vesktop/mi-shell.css` | tema de Vesktop (Discord) con el diseño del shell: negro y grises, esquinas rectas, letra mono, etiquetas `// HUD`; `scripts/vesktop-theme.py` le añade tu acento y el fondo en ASCII y lo escribe en `~/.config/vesktop/themes/` (mi-shell lo rehace al cambiar acento o fondo) |
 | `scripts/helium-widevine.sh` | DRM en Helium (Netflix…): copia Widevine de `chromium-widevine` al perfil; repetir al actualizar ese paquete |
 | `scripts/screenshot.sh` | capturas con grim/slurp: guarda en ~/Pictures/Screenshots, copia y avisa |
 | `scripts/kill-app.sh` | cierre completo de la app de la ventana activa (Super+Shift+C) |

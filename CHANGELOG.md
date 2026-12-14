@@ -9,6 +9,12 @@
   Python tools (`wallpapers/tools/`, `shaders/print.frag`, python-numpy/pillow no longer needed)
 - The nozzle follows the accent color; the lock screen's ASCII background is made with `glyphcast render`
 - Bar: battery of the Bluetooth headphones next to the volume
+- Vesktop (Discord) theme in the shell's look (`vesktop` item): black and the shell's grays,
+  square corners with 1 px borders instead of shadows, JetBrains Mono, `// CATEGORY` labels, the
+  accent only for what's active (open channel, mentions, unread badges, primary buttons, focus),
+  destructive buttons outlined in red, and the ASCII wallpaper dimmed behind the title bar and
+  server rail. `scripts/vesktop-theme.py` builds it from `vesktop/mi-shell.css`; mi-shell runs it
+  when the accent or wallpaper changes and Vesktop picks it up at once
 
 ## 1.0.0 — 2026-12-12
 

@@ -159,7 +159,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | | Claude Code notifications | one card per agent: done / needs you, jump to its window | — |
 | **System** | Login screen ■ if none | replaces SDDM / Plasma Login with mi-shell's (asks first, can be undone); preselected when there's no login screen | `greetd` |
 | | Keep Bluetooth on logout | headphones stay connected across sessions | — |
-| **My apps** | Dolphin · Helium · Spotify | what I use; set as `Super+E` / `Super+B` | `dolphin` `helium-browser-bin` `spotify-launcher` |
+| **My apps** | Dolphin · Helium · Spotify · Vesktop | what I use; set as `Super+E` / `Super+B`. Helium and Vesktop (Discord) get a theme in the shell's look | `dolphin` `helium-browser-bin` `spotify-launcher` `vesktop-bin` |
 
 ## ✦ Configuration
 
@@ -226,7 +226,8 @@ The login screen is only undone with `--uninstall --only greeter`.
 | [`greeter/`](greeter) | login screen (greetd + Quickshell): `./install.sh --with greeter` |
 | [`kitty/`](kitty) · [`gtk/`](gtk) · [`fontconfig/`](fontconfig) | terminal, GTK theme and fonts in the same palette |
 | [`claude/`](claude) | Claude Code hooks for the agent notifications (`--with hooks`) |
-| [`scripts/`](scripts) | GTK/icon theme generators, the Helium theme (follows your accent and wallpaper), screenshots, force-quit, Widevine for Helium |
+| [`vesktop/`](vesktop) | Vesktop (Discord) theme: the shell's palette, square shapes, mono type, HUD labels |
+| [`scripts/`](scripts) | GTK/icon theme generators, the Helium and Vesktop themes (follow your accent and wallpaper), screenshots, force-quit, Widevine for Helium |
 
 ## ✦ Credits
 

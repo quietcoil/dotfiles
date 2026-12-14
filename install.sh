@@ -167,6 +167,7 @@ bt-session|SYSTEM|0||Keep Bluetooth on logout|Headphones stay connected when you
 dolphin|APPS|0|dolphin|Dolphin|The file manager I use (Super+E).
 helium|APPS|0|helium-browser-bin python-pillow|Helium|The browser I use (Super+B). Chromium-based, no ads or tracking. With a theme that follows your accent and wallpaper.
 spotify|APPS|0|spotify-launcher|Spotify|Shown in the bar and the music panel, with search.
+vesktop|APPS|0|vesktop-bin python-pillow|Vesktop|Discord with Vencord. With a theme in the shell's look that follows your accent and wallpaper.
 "
 IDS=()
 declare -A GROUP DEF PKGS TITLE DESC SEL
@@ -618,6 +619,8 @@ configure() {   # $1 = item
         ascii)     install_glyphcast ;;
         helium)    step "theme   helium/eva-nothing-theme (load it once: chrome://extensions → Load unpacked)"
                    ((DRY)) || python3 -I "$REPO/scripts/helium-theme.py" --force >/dev/null || warn "could not make the Helium theme" ;;
+        vesktop)   step "theme   ~/.config/vesktop/themes/mi-shell.theme.css (on in Vencord → Themes)"
+                   ((DRY)) || python3 -I "$REPO/scripts/vesktop-theme.py" --force --enable || warn "could not make the Vesktop theme" ;;
         *)         skip "nothing to configure" ;;
     esac
 }
@@ -640,7 +643,7 @@ unconfigure() {
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter helium "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter helium vesktop "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then

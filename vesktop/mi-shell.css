@@ -1,0 +1,353 @@
+/* mi-shell for Vesktop (Discord): the shell's design in the chat client.
+ *
+ * This file is the hand-written part. scripts/vesktop-theme.py puts it after a generated block
+ * (the accent, Discord's blurple ramp redone in the accent, the ASCII wallpaper) and writes
+ * the result to ~/.config/vesktop/themes/mi-shell.theme.css, which Vesktop reloads on the spot.
+ *
+ *   palette    black and the shell's grays; the accent only for what is active or important
+ *   shape      0 px corners, 1 px borders instead of shadows (avatars and status dots stay round)
+ *   type       JetBrains Mono everywhere, Doto for the title bar; UPPERCASE HUD labels (// TEXT)
+ *   frame      title bar and server rail over the ASCII wallpaper, dimmed (like the bar's glass)
+ *   danger     destructive buttons are outlined in red, so they never look like the accent
+ *
+ * Selectors: Discord's design tokens first (stable), class prefixes ([class*="name_"]) only for
+ * a few details; if Discord renames one, that detail is lost and nothing else breaks.
+ * :not(#mi) only raises specificity above Discord's own .theme-* rules.
+ */
+
+:is(:root, .theme-dark, .theme-darker, .theme-midnight, .theme-light):not(#mi) {
+    /* ── mi-shell palette (quickshell/mi-shell/Theme.qml) ── */
+    --mi-bg: #000000;
+    --mi-surface: #0e0e0e;
+    --mi-surface-hi: #1a1a1a;
+    --mi-border: #2a2a2a;
+    --mi-text: #f0f0f0;
+    --mi-text-dim: #808080;
+    --mi-ok: #7fb03a;
+    --mi-warn: #e28c2f;
+    --mi-danger: #d71921;
+    --mi-font: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+    --mi-font-dot: "Doto", var(--mi-font);
+    --mi-accent-soft: color-mix(in srgb, var(--mi-accent) 16%, transparent);
+    --mi-accent-faint: color-mix(in srgb, var(--mi-accent) 8%, transparent);
+    --mi-accent-light: color-mix(in srgb, var(--mi-accent) 70%, white);
+    --mi-white-a: 255 255 255;
+
+    /* ── surfaces: frame #000, lists #0e0e0e, chat #000, popouts #1a1a1a ── */
+    --background-base-lowest: var(--mi-bg);
+    --background-base-lower: var(--mi-surface);
+    --background-base-low: var(--mi-surface);
+    --background-surface-high: var(--mi-surface-hi);
+    --background-surface-higher: var(--mi-surface-hi);
+    --background-surface-highest: #222222;
+    --background-secondary-alt: var(--mi-surface);
+    --background-accent: var(--mi-surface-hi);
+    --bg-surface-raised: var(--mi-surface-hi);
+    --background-code: var(--mi-surface);
+    --background-mod-muted: rgb(var(--mi-white-a) / .03);
+    --background-mod-subtle: rgb(var(--mi-white-a) / .05);
+    --background-mod-normal: rgb(var(--mi-white-a) / .08);
+    --background-mod-strong: rgb(var(--mi-white-a) / .12);
+    --background-scrim: rgb(0 0 0 / .82);           /* Theme.glass */
+    --background-scrim-lightbox: rgb(0 0 0 / .94);
+    --background-brand: var(--mi-accent);
+    --chat-background: var(--mi-bg);
+    --chat-background-default: var(--mi-bg);
+    --channel-background-default: var(--mi-bg);
+    --home-background: var(--mi-bg);
+    --panel-bg: var(--mi-surface);
+    --modal-background: var(--mi-surface);
+    --modal-footer-background: var(--mi-surface);
+    --embed-background: var(--mi-surface);
+    --embed-background-alternate: var(--mi-surface-hi);
+    --app-frame-background: var(--mi-bg);
+    --card-background-default: var(--mi-surface);
+    --card-border-default: var(--mi-border);
+    --user-profile-border: var(--mi-border);
+
+    /* ── borders: visible, 1 px, never a shadow ── */
+    --app-frame-border: var(--mi-border);
+    --border-subtle: var(--mi-border);
+    --border-muted: var(--mi-border);
+    --border-normal: var(--mi-border);
+    --border-strong: #4a4a4a;
+    --border-focus: var(--mi-accent);
+    --shadow-low: 0 0 0 1px var(--mi-border);
+    --shadow-medium: 0 0 0 1px var(--mi-border);
+    --shadow-high: 0 0 0 1px var(--mi-border);
+    --shadow-border: 0 0 0 1px var(--mi-border);
+    --shadow-ledge: none;
+    --elevation-low: none;
+    --elevation-medium: 0 0 0 1px var(--mi-border);
+    --elevation-high: 0 0 0 1px var(--mi-border);
+    --elevation-stroke: 0 0 0 1px var(--mi-border);
+
+    /* ── text: four steps, so the hierarchy reads without color ── */
+    --text-strong: var(--mi-text);
+    --text-default: #dcdcdc;
+    --text-subtle: #a8a8a8;
+    --text-muted: var(--mi-text-dim);
+    --text-link: var(--mi-accent-light);
+    --text-brand: var(--mi-accent-light);
+    --chat-text-muted: var(--mi-text-dim);
+    --channels-default: var(--mi-text-dim);
+    --channel-icon: var(--mi-text-dim);
+    --interactive-text-default: var(--mi-text-dim);    /* read channels, idle icons */
+    --interactive-text-hover: var(--mi-text);
+    --interactive-text-active: var(--mi-text);         /* unread and selected */
+    --interactive-muted: #4a4a4a;                       /* muted channels: there, but quiet */
+    --interactive-icon-default: var(--mi-text-dim);
+    --interactive-icon-hover: var(--mi-text);
+    --interactive-icon-active: var(--mi-text);
+    --interactive-background-default: transparent;
+    --interactive-background-hover: rgb(var(--mi-white-a) / .05);
+    --interactive-background-active: rgb(var(--mi-white-a) / .09);
+    --interactive-background-selected: rgb(var(--mi-white-a) / .08);
+    --icon-default: #b4b4b4;
+    --icon-strong: var(--mi-text);
+    --icon-subtle: var(--mi-text-dim);
+    --icon-muted: #5a5a5a;
+    --icon-brand: var(--mi-accent);
+    --icon-link: var(--mi-accent-light);
+
+    /* ── states: EVA green ok, orange warning, red danger (fixed, whatever the accent) ── */
+    --text-feedback-positive: var(--mi-ok);
+    --text-feedback-warning: var(--mi-warn);
+    --text-feedback-critical: #ff4a50;
+    --icon-feedback-positive: var(--mi-ok);
+    --icon-feedback-warning: var(--mi-warn);
+    --icon-feedback-critical: var(--mi-danger);
+    --status-positive: var(--mi-ok);
+    --status-online: var(--mi-ok);
+    --status-warning: var(--mi-warn);
+    --status-danger: var(--mi-danger);
+    --text-status-online: var(--mi-ok);
+    --text-status-idle: var(--mi-warn);
+    --text-status-dnd: var(--mi-danger);
+    --text-status-offline: var(--mi-text-dim);
+    --icon-status-online: var(--mi-ok);
+    --icon-status-idle: var(--mi-warn);
+    --icon-status-dnd: var(--mi-danger);
+    --icon-status-offline: #5a5a5a;
+    --background-feedback-positive: color-mix(in srgb, var(--mi-ok) 12%, transparent);
+    --background-feedback-warning: color-mix(in srgb, var(--mi-warn) 12%, transparent);
+    --background-feedback-critical: color-mix(in srgb, var(--mi-danger) 12%, transparent);
+    --border-feedback-positive: var(--mi-ok);
+    --border-feedback-warning: var(--mi-warn);
+    --border-feedback-critical: var(--mi-danger);
+
+    /* ── the accent: active and important only ── */
+    --mention-background: var(--mi-accent-soft);
+    --mention-foreground: var(--mi-accent-light);
+    --message-mentioned-background-default: var(--mi-accent-faint);
+    --message-mentioned-background-hover: var(--mi-accent-soft);
+    --message-highlight-background-default: var(--mi-accent-faint);
+    --message-highlight-background-hover: var(--mi-accent-soft);
+    --message-background-hover: rgb(var(--mi-white-a) / .025);
+    --badge-notification-background: var(--mi-accent);    /* unread mentions, like the dock's dot */
+    --badge-notification-text: var(--mi-on-accent);
+    --background-feedback-notification: var(--mi-accent);
+    --badge-critical-background: var(--mi-danger);
+    --tabs-indicator-default: var(--mi-accent);
+    --reaction-background-reacted-default: var(--mi-accent-soft);
+    --reaction-background-reacted-hover: var(--mi-accent-soft);
+    --reaction-border-reacted-default: var(--mi-accent);
+    --reaction-text-reacted-default: var(--mi-text);
+    --reaction-background-default: transparent;
+    --reaction-border-default: var(--mi-border);
+    --keyword-highlight-background: var(--mi-accent-soft);
+
+    /* ── controls: like Btn.qml / Field.qml / Tile.qml ── */
+    --control-primary-background-default: var(--mi-accent);
+    --control-primary-background-hover: color-mix(in srgb, var(--mi-accent) 85%, white);
+    --control-primary-background-active: color-mix(in srgb, var(--mi-accent) 77%, black);
+    --control-primary-text-default: var(--mi-on-accent);
+    --control-primary-text-hover: var(--mi-on-accent);
+    --control-primary-text-active: var(--mi-on-accent);
+    --control-primary-border-default: var(--mi-accent);
+    --control-secondary-background-default: transparent;
+    --control-secondary-background-hover: var(--mi-surface-hi);
+    --control-secondary-background-active: var(--mi-border);
+    --control-secondary-border-default: var(--mi-border);
+    --control-secondary-border-hover: var(--mi-text-dim);
+    --control-secondary-text-default: var(--mi-text);
+    --control-secondary-text-hover: var(--mi-text);
+    /* destructive: red text in a red frame (Btn.qml "danger"), never a filled accent look-alike */
+    --control-critical-primary-background-default: transparent;
+    --control-critical-primary-background-hover: color-mix(in srgb, var(--mi-danger) 18%, transparent);
+    --control-critical-primary-background-active: color-mix(in srgb, var(--mi-danger) 30%, transparent);
+    --control-critical-primary-border-default: var(--mi-danger);
+    --control-critical-primary-border-hover: var(--mi-danger);
+    --control-critical-primary-border-active: var(--mi-danger);
+    --control-critical-primary-text-default: #ff4a50;
+    --control-critical-primary-text-hover: var(--mi-text);
+    --control-critical-primary-text-active: var(--mi-text);
+    --control-critical-primary-icon-default: #ff4a50;
+    --control-critical-primary-icon-hover: var(--mi-text);
+    --input-background-default: var(--mi-bg);
+    --input-border-default: var(--mi-border);
+    --input-border-hover: var(--mi-text-dim);
+    --input-border-active: var(--mi-accent);
+    --input-placeholder-text-default: #5a5a5a;
+    --input-text-default: var(--mi-text);
+    --input-icon-default: var(--mi-text-dim);
+    --checkbox-background-selected-default: var(--mi-accent);
+    --checkbox-background-selected-hover: var(--mi-accent);
+    --checkbox-border-selected-default: var(--mi-accent);
+    --checkbox-border-default: var(--mi-text-dim);
+    --checkbox-icon-active: var(--mi-on-accent);
+    --radio-background-selected-default: var(--mi-accent);
+    --radio-foreground-active: var(--mi-accent);
+    --switch-background-default: var(--mi-surface-hi);
+    --switch-background-selected-default: var(--mi-accent);
+    --switch-background-selected-hover: var(--mi-accent);
+    --switch-border-default: var(--mi-border);
+    --switch-border-selected-default: var(--mi-accent);
+    --switch-thumb-icon-active: var(--mi-accent);
+    --slider-indicator-background: var(--mi-accent);
+    --slider-track-background: var(--mi-border);
+    --togglebutton-border-selected: var(--mi-accent);
+    --togglebutton-background-selected: var(--mi-accent-soft);
+    --spoiler-hidden-background: var(--mi-surface-hi);
+    --spoiler-hidden-background-hover: var(--mi-border);
+    --spoiler-revealed-background: var(--mi-surface-hi);
+    --scrollbar-thin-thumb: var(--mi-border);
+    --scrollbar-thin-track: transparent;
+    --scrollbar-auto-thumb: var(--mi-border);
+    --scrollbar-auto-track: transparent;
+    --scrollbar-auto-scrollbar-color-thumb: var(--mi-border);
+    --scrollbar-auto-scrollbar-color-track: transparent;
+
+    /* ── shape and type ── */
+    --radius-none: 0;
+    --radius-xs: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-xl: 0;
+    --radius-xxl: 0;           /* --radius-round stays: avatars, status dots, badges */
+    --custom-button-transition-duration: 120ms;
+    --font-primary: var(--mi-font);
+    --font-display: var(--mi-font);
+    --font-headline: var(--mi-font);
+    --font-code: var(--mi-font);
+}
+
+/* ── whole app ─────────────────────────────────────────────────────────────── */
+::selection { background: var(--mi-accent); color: var(--mi-on-accent); }   /* like kitty */
+:focus-visible { outline-color: var(--mi-accent); }
+
+::-webkit-scrollbar-thumb { border-radius: 0 !important; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--mi-text-dim) !important; }
+
+/* Box.qml: popouts, menus and dialogs get the shell's 24×2 accent mark in the top-left corner */
+[role="menu"],
+[role="dialog"][class*="root_"],
+[role="dialog"][class*="popout_"] {
+    background-image: linear-gradient(var(--mi-accent), var(--mi-accent)) !important;
+    background-size: 24px 2px !important;
+    background-position: 0 0 !important;
+    background-repeat: no-repeat !important;
+}
+[role="menu"] { border: 1px solid var(--mi-border) !important; }
+[role="menu"] [role^="menuitem"]:is(:hover, [class*="focused_"]) {     /* keyboard and mouse look the same */
+    background: var(--mi-surface-hi) !important;
+    color: var(--mi-text) !important;
+    box-shadow: inset 2px 0 var(--mi-accent);
+}
+[role="menu"] [class*="colorDanger_"]:is(:hover, [class*="focused_"]) {
+    background: color-mix(in srgb, var(--mi-danger) 18%, transparent) !important;
+    box-shadow: inset 2px 0 var(--mi-danger);
+}
+
+[class*="tooltip_"][role="tooltip"], [class*="tooltipPrimary_"] {
+    border: 1px solid var(--mi-border) !important;
+}
+
+/* ── frame: title bar over the ASCII wallpaper ─────────────────────────────── */
+/* the app's back layer: it shows only around the title bar and the server rail */
+[class^="bg_"] { background: var(--mi-frame, var(--mi-bg)) !important; }
+[class*="guilds_"] :is([class^="wrapper_"], [class^="tree_"]) { background: transparent !important; }
+[class*="base_"] > [class^="bar_"] [class^="title_"] {
+    font-family: var(--mi-font-dot);
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--mi-text);
+}
+[class*="guildSeparator_"] { background-color: var(--mi-border) !important; border-radius: 0 !important; }
+
+/* ── channel list ──────────────────────────────────────────────────────────── */
+/* Section.qml: categories as  // TEXT CHANNELS  */
+[class*="wrapperCommon_"] [class*="mainContent_"] [class*="name_"] {
+    text-transform: uppercase !important;
+    letter-spacing: .08em !important;
+    font-size: 11px !important;
+    color: var(--mi-text-dim) !important;
+}
+[class*="wrapperCommon_"] [class*="mainContent_"] [class*="name_"]::before {
+    content: "// ";
+    color: #5a5a5a;
+}
+[class*="wrapperCommon_"]:hover [class*="mainContent_"] [class*="name_"] { color: var(--mi-text) !important; }
+
+/* the open channel: a 2 px accent edge, like the focused app in the dock */
+[class*="modeSelected_"] > [class*="link_"],
+[class*="modeSelected_"] [class*="link_"] {
+    box-shadow: inset 2px 0 var(--mi-accent) !important;
+}
+
+/* user panel (bottom left): a box like the shell's panels */
+[class*="panels_"] {
+    border: 1px solid var(--mi-border) !important;
+    background: var(--mi-surface) !important;
+}
+
+/* ── chat ──────────────────────────────────────────────────────────────────── */
+/* @mention of you: accent edge and tint, not Discord's yellow */
+[class*="message_"][class*="mentioned_"]::before { background: var(--mi-accent) !important; }
+
+/* the message box: Field.qml, gray frame that turns accent while you type */
+[class*="channelTextArea_"] {
+    border: 1px solid var(--mi-border) !important;
+    background: var(--mi-bg) !important;
+    transition: border-color 120ms linear !important;
+}
+[class*="channelTextArea_"]:hover { border-color: var(--mi-text-dim) !important; }
+[class*="channelTextArea_"]:focus-within { border-color: var(--mi-accent) !important; }
+[class*="channelTextArea_"] [class*="scrollableContainer_"] { border-radius: 0 !important; background: transparent !important; }
+
+/* code: the terminal's look */
+[class*="markup_"] code.inline {
+    background: var(--mi-surface-hi) !important;
+    border: 1px solid var(--mi-border) !important;
+    border-radius: 0 !important;
+}
+[class*="markup_"] pre > code, [class*="codeContainer_"] code {
+    border: 1px solid var(--mi-border) !important;
+    border-radius: 0 !important;
+    background: var(--mi-surface) !important;
+}
+[class*="blockquoteDivider_"] { background-color: var(--mi-border) !important; border-radius: 0 !important; }
+
+/* embeds and attachments: square cards with a visible frame */
+[class*="embedFull_"] {           /* the left edge keeps the embed's own color */
+    border-top: 1px solid var(--mi-border) !important;
+    border-inline-end: 1px solid var(--mi-border) !important;
+    border-bottom: 1px solid var(--mi-border) !important;
+}
+[class*="imageWrapper_"], [class*="mosaicItem_"], [class*="attachment_"] { border-radius: 0 !important; }
+
+/* "new messages" bar: accent, not blurple */
+[class*="newMessagesBar_"] { background: var(--mi-accent) !important; color: var(--mi-on-accent) !important; border-radius: 0 !important; }
+[class*="divider_"][class*="isUnread_"] { border-color: var(--mi-accent) !important; }
+[class*="divider_"][class*="isUnread_"] [class*="unreadPill_"] { background: var(--mi-accent) !important; color: var(--mi-on-accent) !important; }
+
+/* ── headings and labels: HUD style ────────────────────────────────────────── */
+[class*="membersGroup_"], [class*="privateChannelsHeaderContainer_"] {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 11px !important;
+    color: var(--mi-text-dim) !important;
+}
+[class*="membersGroup_"]::before { content: "// "; color: #5a5a5a; }
