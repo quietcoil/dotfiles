@@ -157,6 +157,7 @@ ocr|FEATURES|1|tesseract $TESS grim slurp|Text from screen (OCR)|Super+Shift+T: 
 picker|FEATURES|1|hyprpicker|Color picker|Super+Shift+P: copy the color of any pixel.
 search|FEATURES|1|fd libqalculate|Launcher extras|File search (/ in the launcher) and calculator with unit and currency conversion (=).
 record|FEATURES|1|wf-recorder|Screen recording|Super+Shift+R, with desktop audio. Uses the NVIDIA encoder if there is one, the CPU otherwise.
+gaming|FEATURES|0|mangohud power-profiles-daemon|Gaming|Game mode (Super+Shift+G) also puts the CPU on the performance power profile while you play. MangoHud caps games at 60 FPS (Shift_L+F1: no cap) so voice chat and a Discord stream don't stutter; add mangohud %command% to a game's Steam launch options. Overlay hidden, Shift_R+F12 shows it.
 updates|FEATURES|1|pacman-contrib|Update count|Pending updates in the bar (repos + AUR); click to update.
 audio|FEATURES|1|pavucontrol sound-theme-freedesktop|Audio extras|Full audio mixer (AUDIO in the control center) and notification sounds.
 claude|AI|0|claude-code|Claude chat|Super+A: quick questions to Claude from the bar. Needs a Claude account (run claude once to log in).
@@ -434,6 +435,8 @@ declare -A LINKS_kitty=( [kitty/kitty.conf]=$CONFIG/kitty/kitty.conf )
 # shellcheck disable=SC2034
 declare -A LINKS_fontconfig=( [fontconfig/fonts.conf]=$CONFIG/fontconfig/fonts.conf )
 # shellcheck disable=SC2034
+declare -A LINKS_gaming=( [mangohud/MangoHud.conf]=$CONFIG/MangoHud/MangoHud.conf )
+# shellcheck disable=SC2034
 declare -A LINKS_btsession=( [wireplumber/wireplumber.conf.d/90-bluetooth-session.conf]=$CONFIG/wireplumber/wireplumber.conf.d/90-bluetooth-session.conf )
 links() {   # $1 = item, $2 = link|unlink_
     local -n map=LINKS_$1
@@ -607,6 +610,7 @@ configure() {   # $1 = item
         fonts)     install_fonts ;;
         fontconfig) links fontconfig link ;;
         idle)      links idle link ;;
+        gaming)    links gaming link; enable_service power-profiles-daemon.service ;;
         network)   install_network ;;
         gtk)       install_gtk ;;
         icons)     install_icons ;;
@@ -632,6 +636,7 @@ unconfigure() {
         fonts)     skip "kept    fonts" ;;
         fontconfig) links fontconfig unlink_ ;;
         idle)      links idle unlink_ ;;
+        gaming)    links gaming unlink_ ;;
         gtk)       uninstall_gtk ;;
         icons)     uninstall_icons ;;
         hooks)     uninstall_hooks ;;
@@ -643,7 +648,7 @@ unconfigure() {
         *)         return 0 ;;
     esac
 }
-CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network ascii ollama hooks bt-session greeter helium vesktop "
+CONFIG_ITEMS=" base drivers bluetooth kitty fonts fontconfig gtk icons idle network gaming ascii ollama hooks bt-session greeter helium vesktop "
 
 # ── uninstall ─────────────────────────────────────────────────────────────────
 if ((UNINSTALL)); then

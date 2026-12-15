@@ -154,6 +154,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | | Annotate ■ · OCR ■ · Color picker ■ | `Super+Shift+E` · `T` · `P` | `satty` · `tesseract` · `hyprpicker` |
 | | Launcher extras ■ · Screen recording ■ | file search and calculator · `Super+Shift+R` with desktop audio | `fd` `libqalculate` · `wf-recorder` |
 | | Update count ■ · Audio extras ■ | pending updates in the bar · mixer and notification sounds | `pacman-contrib` · `pavucontrol` `sound-theme-freedesktop` |
+| | Gaming | game mode also sets the CPU to full speed · MangoHud caps games at 60 FPS so voice and a Discord stream don't stutter (`mangohud %command%` in Steam) | `power-profiles-daemon` `mangohud` |
 | **AI** | Claude chat | `Super+A` with Claude (needs an account) | `claude-code` |
 | | Local AI chat | a local model in the same chat | `ollama-cuda` / `ollama-rocm` / `ollama` |
 | | Claude Code notifications | one card per agent: done / needs you, jump to its window | — |
@@ -184,7 +185,7 @@ or configured: the shell hides or explains what's missing, and the theme, icons 
 | `Super+L` · `Super+W` | lock · switch wallpaper to ASCII and back |
 | `Print` · `Super+Shift+S` · `Super+Shift+E` | screenshot: full · region · region + annotate |
 | `Super+Shift+T` · `Super+Shift+P` | copy text from a region (OCR) · color picker |
-| `Super+Shift+R` · `Super+Shift+G` | record screen (again = stop) · game mode |
+| `Super+Shift+R` · `Super+Shift+G` | record screen (again = stop) · game mode (CPU at full speed) |
 | Volume · media · brightness keys | with an on-screen bar (brightness on laptops) |
 | `Super+C` · `Super+Shift+C` | close window · kill the app (SIGTERM, then SIGKILL) |
 | `Super+V` · `F` · `M` · `J` · `P` | float · fullscreen · maximize · toggle split · pseudotile |
@@ -226,6 +227,7 @@ The login screen is only undone with `--uninstall --only greeter`.
 | [`greeter/`](greeter) | login screen (greetd + Quickshell): `./install.sh --with greeter` |
 | [`kitty/`](kitty) · [`gtk/`](gtk) · [`fontconfig/`](fontconfig) | terminal, GTK theme and fonts in the same palette |
 | [`claude/`](claude) | Claude Code hooks for the agent notifications (`--with hooks`) |
+| [`mangohud/`](mangohud) | MangoHud: 60 FPS cap (`Shift_L+F1` = no cap), overlay hidden (`Shift_R+F12`) |
 | [`vesktop/`](vesktop) | Vesktop (Discord) theme: the shell's palette, square shapes, mono type, HUD labels |
 | [`scripts/`](scripts) | GTK/icon theme generators, the Helium and Vesktop themes (follow your accent and wallpaper), screenshots, force-quit, Widevine for Helium |
 

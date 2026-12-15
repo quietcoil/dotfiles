@@ -56,7 +56,7 @@ Paquetes necesarios y opcionales: ver [README.md](README.md#-install).
 | Super+H (o Super+F1) | chuleta con todos los atajos |
 | Super+I | ajustes del shell: color de acento, fondo, apps del dock, barra, luz nocturna, ciudad del tiempo |
 | Super+Shift+R | grabar la pantalla con sonido (wf-recorder; NVENC en NVIDIA) → ~/Videos/Recordings; otra vez = parar |
-| Super+Shift+G | modo juego: sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
+| Super+Shift+G | modo juego: CPU a máxima velocidad (perfil «performance»), sin animaciones, blur ni transparencias, sin avisos (salvo urgentes) ni espectro; otra vez = volver |
 | Super+Shift+E | captura de zona y pintar / tapar encima (satty) |
 | Super+Shift+T | copiar el texto de una zona de la pantalla (OCR, tesseract) |
 | Super+Shift+P | cuentagotas: copia el color del píxel (hyprpicker) |
@@ -87,6 +87,7 @@ y `sudo greeter/no-sound.sh` (la pantalla de login no arranca su propio sonido).
 ## Dependencias opcionales
 - `satty` — pintar sobre capturas · `tesseract-data-spa` — OCR en español · `fd` — archivos en el lanzador
 - `wf-recorder` — grabar la pantalla · `hyprsunset` — luz nocturna · `pacman-contrib` (`checkupdates`) — actualizaciones en la barra
+- `mangohud` — límite de 60 FPS en los juegos (`mangohud %command%` en Steam; `Shift_L+F1` = sin límite) para que la voz y un stream de Discord no se corten · `power-profiles-daemon` — el modo juego pone la CPU en «performance»
 - `libqalculate` (`qalc`) — calculadora y conversiones del lanzador
 - `cava` — espectro de audio en la barra
 - `spotify-launcher` — Spotify (aparece en la barra vía MPRIS)

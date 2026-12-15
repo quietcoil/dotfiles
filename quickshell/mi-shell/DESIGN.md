@@ -98,7 +98,7 @@ Each phase is small and ends with something that works. Mark `[x]` when done.
 - [x] Keyboard in the panels (Tab + focus frame) · filter in Super+Tab · thumbnails in the clipboard
 - [x] Notification history on disk, with expiry (1·3·7·30 days in Settings)
 - [x] Compact sensors in the bar: temperature + usage line; details on hover
-- [x] Game mode (Super+Shift+G): restores Hyprland's exact values, even if the shell restarts
+- [x] Game mode (Super+Shift+G): restores Hyprland's exact values and the power profile, even if the shell restarts
 - [x] Per-app mixer in the control center: volume, mute and output for each one
 - [x] Backup status (btrbk) in the control center, warning if they fail or are >2 days old
 - [x] Audio outputs in a drop-down row

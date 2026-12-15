@@ -51,7 +51,7 @@ PanelWindow {
             ["Super+Shift+T", "copy text from area (OCR)"],
             ["Super+Shift+P", "color picker"],
             ["Super+Shift+R", "record screen · again = stop"],
-            ["Super+Shift+G", "game mode · max FPS, no popups"]
+            ["Super+Shift+G", "game mode · CPU at full speed, no popups"]
         ]},
         { title: "windows", keys: [
             ["Super+C", "close"],

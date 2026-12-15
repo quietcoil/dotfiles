@@ -16,6 +16,12 @@
   server rail. `scripts/vesktop-theme.py` builds it from `vesktop/mi-shell.css`; mi-shell runs it
   when the accent or wallpaper changes and Vesktop picks it up at once
 
+- Game mode also puts the CPU on the `performance` power profile (power-profiles-daemon) and puts
+  the previous one back when it ends, so the game, voice chat and a Discord stream don't fight
+  over a slow CPU
+- `gaming` item: MangoHud config (`mangohud/MangoHud.conf`) with a 60 FPS cap, `Shift_L+F1` for no
+  cap, and the overlay hidden (`Shift_R+F12`). Turn it on per game with `mangohud %command%`
+
 ## 1.0.0 — 2026-12-12
 
 First public release.

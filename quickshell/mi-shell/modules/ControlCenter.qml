@@ -141,7 +141,7 @@ PanelWindow {
                     Layout.columnSpan: 3
                     icon: "󰊴"
                     label: "GAME MODE"
-                    sub: Extras.game ? "no animations · blur · popups · Super+Shift+G to exit" : "max FPS: no animations, blur or popups"
+                    sub: Extras.game ? "CPU at full speed · no animations · popups · Super+Shift+G to exit" : "max FPS: CPU at full speed, no animations, blur or popups"
                     on: Extras.game
                     onClicked: Extras.setGame(!Extras.game)
                 }
